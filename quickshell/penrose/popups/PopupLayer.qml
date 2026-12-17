@@ -56,6 +56,7 @@ Scope {
                     case "mixer": return mixer;
                     case "tray": return tray;
                     case "wifi": return wifi;
+                    case "notifications": return notifications;
                     }
                     return null;
                 }
@@ -76,6 +77,7 @@ Scope {
             Component { id: sound; SoundPopup {} }
             Component { id: mixer; MixerPopup {} }
             Component { id: wifi; WifiPopup {} }
+            Component { id: notifications; NotificationsPopup {} }
             Component { id: tray; TrayMenuPopup { item: Popups.trayItem } }
         }
     }

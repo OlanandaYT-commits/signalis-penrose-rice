@@ -11,6 +11,7 @@ Pieces so far:
 - **Session menu**: lock, sleep, log out, restart, shut down. The last three ask once more.
 - **Administrator password window** (polkit agent).
 - **Key cheatsheet**: a drawn keyboard with your niri binds, per modifier layer.
+- **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
 
@@ -50,7 +51,16 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 
 ## Turn it on in place of the Noctalia bar
 
-`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps notifications, the lock screen, its launcher and the password window. `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
+`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps the lock screen, its launcher and the password window; notifications move to Penrose. `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
+
+## Notifications
+
+Only one program can show notifications. With `PENROSE_NOTIFICATIONS=on` the bar takes that job; `penrose-shell on` sets it and switches Noctalia's off (`notification.enable_daemon = false`), `penrose-shell off` gives it back. `PENROSE_NOTIFICATIONS=off penrose-shell on` keeps Noctalia's notifications.
+
+- A card hides after the app's timeout (6 s if the app gives none) and waits while the pointer is on it. Left click runs the app's main action, right click or × dismisses it.
+- Everything not dismissed stays in the list behind the bell. Left click on the bell opens it, right click switches "do not disturb".
+- Text is shown as plain text; links and markup from apps are not rendered.
+- `qs -c penrose ipc call notifications toggleDnd`, `clear` and `dismissLatest` for key binds.
 
 The session menu's **Sleep** locks first with whichever lock screen runs (Penrose, then Noctalia, then logind) and does not sleep at all if none of them answers.
 
@@ -77,12 +87,14 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 | `power/` | Session menu |
 | `polkit/` | Administrator password window |
 | `keys/` | Key cheatsheet |
+| `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
 | `assets/` | Logo and lock screen wallpaper |
 | `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
 
 ## Controls
 
 - Workspaces: click to focus, wheel to move up and down.
+- Notifications bell: left click opens the list, right click switches "do not disturb".
 - Clock: click toggles seconds.
 - Keyboard layout: click switches to the next layout.
 - Tray: left click activates, right click opens the menu, middle click is the secondary action.

@@ -3,7 +3,7 @@ import qs.config
 
 // Small pixel-grid icons in the SIGNALIS terminal style, drawn from text
 // maps ('#' = lit pixel, '+' = dim pixel). Crisp at any scale, one colour.
-//   kind: "cpu", "memory", "speaker", "wifi"
+//   kind: "cpu", "memory", "speaker", "wifi", "bell"
 //   level: 0..1 for "speaker" (waves) and "wifi" (bars); off crosses them out
 Canvas {
     id: root
@@ -63,6 +63,28 @@ Canvas {
                     const lit = level > i / 3 + 0.01;
                     for (let y = w[1]; y <= w[2]; y++) put(w[0], y, lit ? "#" : "+");
                 });
+            }
+            return rows.map(r => r.join(""));
+        }
+        case "bell": {
+            const rows = [
+                ".....#.....",
+                "....###....",
+                "...#####...",
+                "..#######..",
+                "..#######..",
+                "..#######..",
+                "..#######..",
+                ".#########.",
+                "###########",
+                "...........",
+                "....###...."].map(r => r.split(""));
+            // Do not disturb: dim bell, crossed out.
+            if (off) {
+                for (const r of rows)
+                    for (let x = 0; x < r.length; x++)
+                        if (r[x] === "#") r[x] = "+";
+                for (let i = 0; i < 11; i++) rows[i][i] = "#";
             }
             return rows.map(r => r.join(""));
         }

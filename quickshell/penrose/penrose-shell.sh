@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Turns the Penrose bar on in place of the Noctalia bar, and back.
 #
-#   penrose-shell.sh on       Penrose bar + Penrose wallpaper, Noctalia keeps the rest
+#   penrose-shell.sh on       Penrose bar, notifications and wallpaper, Noctalia keeps the rest
 #   penrose-shell.sh off      everything back as it was
 #   penrose-shell.sh status
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
 # ~/.local/bin/penrose-shell, so "penrose-shell off" works from any terminal.
-# Noctalia keeps running for notifications, the lock screen, the launcher and
-# the password window; its bar and its sound/brightness level are hidden.
+# Noctalia keeps running for the lock screen, the launcher and the password
+# window; its bar, sound/brightness level and notifications are turned off.
+# PENROSE_NOTIFICATIONS=off penrose-shell.sh on   leaves notifications to Noctalia.
 set -euo pipefail
 
 src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -27,6 +28,9 @@ include_marker='// Penrose bar (added by penrose-shell.sh)'
 wallpaper="$data/signalis-penrose/penrose-wallpaper.png"
 saved_wallpaper="$state/wallpaper-before-penrose-shell"
 bin="$HOME/.local/bin/penrose-shell"
+# Penrose shows notifications unless PENROSE_NOTIFICATIONS=off is set for "on".
+notifications="${PENROSE_NOTIFICATIONS:-on}"
+[[ "$notifications" == off ]] || notifications=on
 
 say() { printf '▌ %s\n' "$*"; }
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
@@ -95,7 +99,7 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        'spawn-at-startup "env" "PENROSE_POLKIT=off" "qs" "-n" "-c" "penrose"' > "$niri_file"
+        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
@@ -109,6 +113,10 @@ turn_on() {
     # The Penrose bar draws its own sound/brightness level, so Noctalia's is off too.
     printf '%s\n%s\n%s\n\n%s\n%s\n' "# Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
         "[bar.default]" "enabled = false" "[osd]" "enabled = false" > "$noctalia_file"
+    # Only one notification daemon can run: Noctalia lets go of it on reload.
+    if [[ "$notifications" == on ]]; then
+        printf '\n%s\n%s\n' "[notification]" "enable_daemon = false" >> "$noctalia_file"
+    fi
     noctalia msg config-reload >/dev/null 2>&1 || true
 
     say "Setting the Penrose wallpaper"
@@ -120,7 +128,7 @@ turn_on() {
 
     stop_bar
     # Noctalia keeps the password window; two polkit agents would fight.
-    niri msg action spawn -- env PENROSE_POLKIT=off qs -n -c penrose >/dev/null
+    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
@@ -156,5 +164,5 @@ case "${1:-}" in
         ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
-    *) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
