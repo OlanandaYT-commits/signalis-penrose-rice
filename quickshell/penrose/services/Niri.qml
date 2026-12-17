@@ -40,15 +40,29 @@ Singleton {
     }
 
     // Named workspaces are addressed by name, which works from any output.
-    // Unnamed ones fall back to their index, which niri resolves on the
-    // focused output. GUESS: fine for one monitor; multi-monitor setups with
-    // unnamed workspaces may need focus-monitor first.
+    // Unnamed ones are addressed by index, which niri resolves on the focused
+    // output, so that output is focused first (a click on another monitor's
+    // bar would otherwise switch the wrong monitor).
     function focusWorkspace(ws) {
-        action(["focus-workspace", ws.name ? ws.name : String(ws.idx)]);
+        if (ws.name)
+            action(["focus-workspace", ws.name]);
+        else
+            root._onOutput(ws.output, ["focus-workspace", String(ws.idx)]);
     }
 
-    function focusWorkspaceRelative(delta) {
-        action([delta > 0 ? "focus-workspace-down" : "focus-workspace-up"]);
+    // Wheel over a bar: move on that bar's output.
+    function focusWorkspaceRelative(delta, outputName) {
+        root._onOutput(outputName, [delta > 0 ? "focus-workspace-down" : "focus-workspace-up"]);
+    }
+
+    function _onOutput(outputName, args) {
+        const focused = root.workspaces.find(w => w.is_focused);
+        if (!outputName || (focused && focused.output === outputName)) {
+            action(args);
+            return;
+        }
+        Quickshell.execDetached(["sh", "-c", 'niri msg action focus-monitor "$1" && shift && niri msg action "$@"',
+            "sh", outputName].concat(args));
     }
 
     function switchKeyboardLayout() {
