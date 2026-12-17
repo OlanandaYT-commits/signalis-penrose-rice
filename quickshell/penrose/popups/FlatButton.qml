@@ -25,6 +25,8 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, root.width - 20)
+        elide: Text.ElideRight
         text: root.text
         color: root.selected ? Theme.fg : Theme.fgVariant
         font.family: Theme.fontSans

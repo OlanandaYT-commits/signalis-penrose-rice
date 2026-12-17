@@ -7,6 +7,7 @@
 import QtQuick
 import Quickshell
 import qs.bar
+import qs.clipboard
 import qs.keys
 import qs.launcher
 import qs.notifications
@@ -41,4 +42,6 @@ ShellRoot {
     // Notification cards; only active with PENROSE_NOTIFICATIONS=on
     // (penrose-shell on sets it and turns Noctalia's daemon off).
     Toasts {}
+    // Clipboard history (cliphist); opens from the quick panel or IPC.
+    ClipboardPanel {}
 }

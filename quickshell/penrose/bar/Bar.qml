@@ -6,7 +6,7 @@ import qs.services
 
 // Top bar for one screen, design "Протокол": 40 px on the surface colour.
 //   left:  logo, workspaces
-//   right: tray, keyboard layout, Wi-Fi, sound, CPU, memory, battery, notifications, clock
+//   right: music, tray, keyboard layout, Wi-Fi, sound, CPU, memory, battery, quick panel, notifications, clock
 PanelWindow {
     id: bar
 
@@ -61,6 +61,10 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
+        NowPlaying {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
         Tray {
             anchors.verticalCenter: parent.verticalCenter
             barWindow: bar
@@ -94,6 +98,10 @@ PanelWindow {
             value: Math.round(SystemStats.memory * 100) + "%"
         }
         Battery {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
+        QuickButton {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
         }

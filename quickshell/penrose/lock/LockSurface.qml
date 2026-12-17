@@ -10,6 +10,10 @@ import qs.services
 Item {
     id: root
 
+    // Read the Caps Lock light while the lock screen is up.
+    Component.onCompleted: CapsLock.watching = true
+    Component.onDestruction: CapsLock.watching = false
+
     // Shared with other screens through LockScreen.qml.
     required property var context
 
@@ -272,7 +276,7 @@ Item {
 
                         Item {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - fieldLabel.width - layoutBadge.width - enterKey.width - parent.spacing * 3
+                            width: parent.width - fieldLabel.width - capsBadge.width - layoutBadge.width - enterKey.width - parent.spacing * 4
                             height: 30
 
                             TextInput {
@@ -292,6 +296,10 @@ Item {
                                 Keys.onReturnPressed: root.context.tryUnlock()
                                 Keys.onEnterPressed: root.context.tryUnlock()
                                 Keys.onEscapePressed: root.context.text = ""
+                                Keys.onPressed: event => {
+                                    CapsLock.checkSoon();
+                                    event.accepted = false;
+                                }
                                 Component.onCompleted: forceActiveFocus()
                             }
 
@@ -303,6 +311,29 @@ Item {
                                 height: 22
                                 color: Theme.primary
                                 visible: password.activeFocus
+                            }
+                        }
+
+                        // Caps Lock warning. Static: it never blinks.
+                        Rectangle {
+                            id: capsBadge
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: CapsLock.on
+                            width: visible ? capsText.implicitWidth + 12 : 0
+                            height: capsText.implicitHeight + 4
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.error
+                            radius: 2
+
+                            Text {
+                                id: capsText
+                                anchors.centerIn: parent
+                                text: "Caps Lock"
+                                color: Theme.error
+                                font.family: Theme.fontSans
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
                             }
                         }
 

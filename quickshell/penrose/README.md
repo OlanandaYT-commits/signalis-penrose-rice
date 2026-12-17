@@ -11,6 +11,10 @@ Pieces so far:
 - **Session menu**: lock, sleep, log out, restart, shut down. The last three ask once more.
 - **Administrator password window** (polkit agent).
 - **Key cheatsheet**: a drawn keyboard with your niri binds, per modifier layer.
+- **Music** in the bar (MPRIS): what plays, with a card for previous / play / next and the player choice.
+- **Quick panel**: Wi-Fi, Bluetooth, microphone and "do not disturb" switches, sound and brightness sliders, Bluetooth devices.
+- **Clipboard history** with search (cliphist).
+- **Caps Lock warning** on the lock screen.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
@@ -25,7 +29,7 @@ qs -c penrose                                # bar, launcher, menus
 qs -p "$cfg/quickshell/penrose/lock.qml"     # lock and auto-lock
 ```
 
-Hide the Noctalia bar while testing, or both bars reserve space. Test the lock screen in a nested niri session first. Only one polkit agent can run at a time, so turn off Noctalia's before relying on this one. Brightness needs `brightnessctl`.
+Hide the Noctalia bar while testing, or both bars reserve space. Test the lock screen in a nested niri session first. Only one polkit agent can run at a time, so turn off Noctalia's before relying on this one. Brightness needs `brightnessctl`, Bluetooth needs BlueZ, music needs a player with MPRIS (most do).
 
 To start both at login and use Penrose instead of Noctalia, add to your niri config:
 
@@ -62,6 +66,10 @@ Only one program can show notifications. With `PENROSE_NOTIFICATIONS=on` the bar
 - Text is shown as plain text; links and markup from apps are not rendered.
 - `qs -c penrose ipc call notifications toggleDnd`, `clear` and `dismissLatest` for key binds.
 
+## Clipboard history
+
+Needs `cliphist` and `wl-clipboard` (`sudo pacman -S cliphist wl-clipboard`). The bar feeds cliphist with everything copied (text and pictures); `PENROSE_CLIPBOARD=off` stops that when another history already runs. Open it from the quick panel or with `qs -c penrose ipc call clipboard toggle`: type to search, ↑ ↓ to choose, Enter puts it back on the clipboard (paste with Ctrl+V), Delete removes it, Esc closes. Your Mod+V still opens the Noctalia clipboard; Penrose does not take keys you use.
+
 The session menu's **Sleep** locks first with whichever lock screen runs (Penrose, then Noctalia, then logind) and does not sleep at all if none of them answers.
 
 ## Settings
@@ -87,6 +95,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 | `power/` | Session menu |
 | `polkit/` | Administrator password window |
 | `keys/` | Key cheatsheet |
+| `clipboard/` | Clipboard history window |
 | `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
 | `assets/` | Logo and lock screen wallpaper |
 | `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
@@ -94,6 +103,8 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 ## Controls
 
 - Workspaces: click to focus, wheel to move up and down.
+- Music: left click opens the player card, middle click plays or pauses, the wheel switches tracks. The title is cut to fit; nothing scrolls.
+- Quick panel (sliders icon): click opens it.
 - Notifications bell: left click opens the list, right click switches "do not disturb".
 - Clock: click toggles seconds.
 - Keyboard layout: click switches to the next layout.

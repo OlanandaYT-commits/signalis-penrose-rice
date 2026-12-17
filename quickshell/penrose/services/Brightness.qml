@@ -23,6 +23,19 @@ Singleton {
         setter.running = true;
     }
 
+    // Absolute level 0..1, for the quick panel slider. Never fully dark.
+    property real _pending: -1
+    function set(v) {
+        // While a change is running, keep only the newest value for later.
+        if (setter.running) {
+            root._pending = v;
+            return;
+        }
+        const pct = Math.round(Math.max(0.01, Math.min(1, v)) * 100);
+        setter.command = ["brightnessctl", "-m", "-c", "backlight", "set", pct + "%"];
+        setter.running = true;
+    }
+
     function _parse(text) {
         // Machine output: device,class,current,percent,max
         const parts = text.trim().split("\n")[0]?.split(",") ?? [];
@@ -46,6 +59,13 @@ Singleton {
 
     Process {
         id: setter
+        onExited: {
+            if (root._pending >= 0) {
+                const v = root._pending;
+                root._pending = -1;
+                root.set(v);
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 root._parse(text);
