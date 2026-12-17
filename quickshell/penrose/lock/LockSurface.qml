@@ -47,21 +47,27 @@ Item {
         color: Qt.rgba(0, 0, 0, 0.25)
     }
 
-    Column {
+    // Clock and date. The date hangs off the clock's baseline so the font's
+    // internal leading does not open a big gap (board: 16 px).
+    Item {
         x: 120
         y: 112
-        spacing: 16
+        width: Math.max(clockText.width, dateText.width)
+        height: dateText.y + dateText.height
 
         Text {
+            id: clockText
             text: Qt.formatTime(clock.date, "HH:mm")
             color: Theme.fg
             font.family: Theme.fontCondensed
             font.pixelSize: 136
             font.weight: Font.DemiBold
-            lineHeight: 0.85
         }
 
         Text {
+            id: dateText
+            anchors.top: clockText.baseline
+            anchors.topMargin: 22
             text: {
                 const s = clock.date.toLocaleDateString(Strings.locale, "dddd, d MMMM");
                 return s.charAt(0).toUpperCase() + s.slice(1);
@@ -173,20 +179,24 @@ Item {
                     width: details.width - 52
                     height: Math.max(titleCol.implicitHeight, 44)
 
-                    Column {
+                    Item {
                         id: titleCol
-                        spacing: 8
+                        implicitWidth: Math.max(titleText.width, roleText.width)
+                        implicitHeight: roleText.y + roleText.height
 
                         Text {
+                            id: titleText
                             text: Profile.dossierTitle
                             color: Theme.surface
                             font.family: Theme.fontCondensed
                             font.pixelSize: 64
                             font.weight: Font.Bold
-                            lineHeight: 0.9
                         }
 
                         Text {
+                            id: roleText
+                            anchors.top: titleText.baseline
+                            anchors.topMargin: 12
                             text: Profile.dossierRole[Strings.lang] ?? ""
                             color: Theme.hover
                             font.family: Theme.fontSans

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import qs.config
@@ -37,6 +38,12 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             implicitSize: 40
             source: Quickshell.iconPath(root.entry?.icon ?? "", "application-x-executable")
+            // Tint to the palette so colourful app icons do not break it.
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: root.selected ? Theme.fg : Theme.fgVariant
+            }
         }
 
         Text {

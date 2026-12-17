@@ -51,9 +51,9 @@ Singleton {
     readonly property color fgFaint: "#788780"          // terminal bright black
     readonly property color borderInactive: "#3B4741"   // terminal selection_bg
 
-    // Derived: dimmed text that is still readable on the surface (the palette's
-    // outline colour is only ~2.3:1, too dim for text).
-    readonly property color textMuted: Qt.tint(fgVariant, Qt.rgba(surface.r, surface.g, surface.b, 0.35))
+    // Dimmed text that is still readable on the surface: terminal bright
+    // black, 4.9:1 on #101413 (the palette's outline is only ~2.3:1).
+    readonly property color textMuted: fgFaint
 
     // Typography (design "Протокол"):
     //   Plex Sans for text, Plex Sans Condensed for large figures (clock),

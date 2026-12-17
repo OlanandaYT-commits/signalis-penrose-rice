@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
@@ -37,6 +38,11 @@ Row {
                 anchors.centerIn: parent
                 implicitSize: 16
                 source: cell.modelData.icon
+                // Desaturate so tray icons stay within the palette.
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    saturation: -1.0
+                }
             }
 
             MouseArea {
