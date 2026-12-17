@@ -418,6 +418,12 @@ turn_on() {
 
     stop_bar
     start_bar
+    # The lock process read the old files (and saw them half-copied): start
+    # it again. Only reached from a command typed in an unlocked session.
+    if noctalia_off; then
+        stop_lock
+        start_lock || say "The Penrose lock screen did not start; run: penrose-shell noctalia on"
+    fi
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
