@@ -41,17 +41,36 @@ Singleton {
     readonly property string today: ru ? "сегодня" : "today"
     readonly property string yesterday: ru ? "вчера" : "yesterday"
 
-    // Lock screen
-    readonly property string dossier: ru ? "Личное дело" : "Personnel file"
-    readonly property string model: ru ? "Модель" : "Model"
-    readonly property string unit: ru ? "Приписка" : "Assigned to"
-    readonly property string operator: ru ? "Оператор" : "Operator"
+    // Lock screen card and other SIGNALIS-styled text. The style is
+    // decoration (the onboard terminal of the Penrose-512); the user is
+    // never given an in-world role. Sources: docs/lore.md. No plot.
+    readonly property string vesselName: ru ? "Пенроуз-512" : "Penrose-512"
+    readonly property string terminalTitle: ru ? "Бортовой терминал «Пенроуз-512»" : "Penrose-512 onboard terminal"
+    readonly property string computer: ru ? "Компьютер" : "Computer"
+    readonly property string account: ru ? "Учётная запись" : "Account"
     readonly property string lockedAt: ru ? "Заблокировано" : "Locked"
     readonly property string lockedStamp: ru ? "Заблокировано" : "Locked"
     readonly property string password: ru ? "Пароль" : "Password"
+    // The account is named here, so the card itself can stay decoration.
+    function passwordFor(user) { return user ? (ru ? "Пароль для " : "Password for ") + user : password; }
     readonly property string checking: ru ? "Проверка…" : "Checking…"
     readonly property string wrongPassword: ru ? "Неверный пароль" : "Wrong password"
-    readonly property string avatarSlot: ru ? "Аватар" : "Avatar"
+    readonly property string plainRole: ru ? "Доступ по паролю" : "Password access"
+    readonly property string plainTag: ru ? "ТЕРМ" : "TERM"
+    readonly property string cycle: ru ? "Цикл" : "Cycle"
+    readonly property string avatarSlot: ru ? "Фото" : "Photo"
+
+    // "Ariane Yeong" card (Profile.arianeCard, the default): the game
+    // character's crew pass, premise facts only (signalis.wiki.gg,
+    // Penrose-512 page). GUESS: Russian spellings «Ариана Йонг» and
+    // «Эльстер» are ours, not from an official translation.
+    readonly property string arianeName: ru ? "Ариана Йонг" : "Ariane Yeong"
+    readonly property string arianeRole: ru ? "Пилот" : "Pilot"
+    readonly property string arianeTag: "512"
+    readonly property string arianeInitials: ru ? "АЙ" : "AY"
+    readonly property string vessel: ru ? "Корабль" : "Vessel"
+    readonly property string crewmate: ru ? "Напарник" : "Crewmate"
+    readonly property string elster: ru ? "Эльстер, LSTR-512" : "Elster, LSTR-512"
     function at(time) { return ru ? "в " + time : "at " + time; }
 
     // On-screen display

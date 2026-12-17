@@ -330,6 +330,12 @@ Card {
             font.pixelSize: 14
             font.weight: Font.DemiBold
         }
+        PopupText {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: Strings.terminalTitle
+            color: Theme.textMuted
+            font.pixelSize: 12
+        }
 
         Repeater {
             model: [
