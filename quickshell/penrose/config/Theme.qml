@@ -58,15 +58,18 @@ Singleton {
     // Typography (design "Протокол"):
     //   Plex Sans for text, Plex Sans Condensed for large figures (clock),
     //   Plex Mono only for paths, commands and key caps.
-    readonly property string fontSans: "IBM Plex Sans"
-    readonly property string fontCondensed: "IBM Plex Sans Condensed"
+    // In the pixel look with the pixel font on, Sans and Condensed become
+    // Tiny5 (OFL, bundled in assets/fonts, has Cyrillic). Mono stays Plex
+    // Mono so paths and commands stay easy to read.
+    readonly property string fontSans: pixelText ? tiny5.name : "IBM Plex Sans"
+    readonly property string fontCondensed: pixelText ? tiny5.name : "IBM Plex Sans Condensed"
     readonly property string fontMono: "IBM Plex Mono"
 
     // Plex Sans Condensed has Latin only. Cyrillic set in it falls back to
     // whatever fontconfig picks (a pixel font on some systems), so text that
     // may be Russian goes through this and gets regular Plex Sans instead.
     function displayFont(text) {
-        return /[^\u0000-\u024F\u2000-\u206F]/.test(text ?? "") ? fontSans : fontCondensed;
+        return pixelText || /[^\u0000-\u024F\u2000-\u206F]/.test(text ?? "") ? fontSans : fontCondensed;
     }
     readonly property int fontSize: 13
     readonly property int fontSizeSmall: 11
@@ -79,6 +82,8 @@ Singleton {
     //   PENROSE_PIXEL=on|off  wins when set;
     //   otherwise $XDG_CONFIG_HOME/penrose/look.json {"pixel": true}, which
     //   `penrose-shell pixel on|off` and the quick panel write. Live.
+    // Inside the pixel look the pixel font is a second switch, off by default:
+    //   PENROSE_PIXEL_FONT=on|off, or {"pixelFont": true} in look.json.
     readonly property string configDir: {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         return (xdg ? xdg : Quickshell.env("HOME") + "/.config") + "/penrose";
@@ -89,11 +94,34 @@ Singleton {
     property bool _pixelFile: false
     readonly property bool pixel: pixelLocked ? ["on", "1", "yes", "true"].indexOf(_pixelEnv) >= 0 : _pixelFile
 
+    readonly property string _fontEnv: (Quickshell.env("PENROSE_PIXEL_FONT") ?? "").toLowerCase()
+    readonly property bool pixelFontLocked: _fontEnv !== ""
+    property bool _pixelFontFile: false
+    readonly property bool pixelFont: pixelFontLocked ? ["on", "1", "yes", "true"].indexOf(_fontEnv) >= 0 : _pixelFontFile
+    // The pixel font is used only inside the pixel look, once it has loaded.
+    readonly property bool pixelText: pixel && pixelFont && tiny5.status === FontLoader.Ready
+
+    function _writeLook() {
+        // The folder may not exist yet; the file watcher picks the change up.
+        lookWriter.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/look.json"', "sh", root.configDir,
+                              JSON.stringify({ pixel: root._pixelFile, pixelFont: root._pixelFontFile })];
+        lookWriter.running = true;
+    }
     function setPixel(on) {
         root._pixelFile = on;
-        // The folder may not exist yet; the file watcher picks the change up.
-        lookWriter.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/look.json"', "sh", root.configDir, JSON.stringify({ pixel: on })];
-        lookWriter.running = true;
+        root._writeLook();
+    }
+    function setPixelFont(on) {
+        root._pixelFontFile = on;
+        root._writeLook();
+    }
+
+    FontLoader {
+        id: tiny5
+        source: Qt.resolvedUrl("../assets/fonts/Tiny5-Regular.ttf")
+    }
+    FontLoader {
+        source: Qt.resolvedUrl("../assets/fonts/Tiny5-Bold.ttf")
     }
 
     Process {
@@ -101,6 +129,7 @@ Singleton {
     }
 
     // qs -c penrose ipc call look pixel on|off   (or: look toggle)
+    // qs -c penrose ipc call look font on|off    (pixel font inside the pixel look)
     IpcHandler {
         target: "look"
 
@@ -109,6 +138,9 @@ Singleton {
         }
         function toggle(): void {
             root.setPixel(!root.pixel);
+        }
+        function font(on: string): void {
+            root.setPixelFont(["on", "1", "yes", "true"].indexOf(on.toLowerCase()) >= 0);
         }
     }
 
@@ -165,9 +197,12 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             try {
-                root._pixelFile = JSON.parse(text()).pixel === true;
+                const look = JSON.parse(text());
+                root._pixelFile = look.pixel === true;
+                root._pixelFontFile = look.pixelFont === true;
             } catch (e) {
                 root._pixelFile = false;
+                root._pixelFontFile = false;
             }
         }
     }

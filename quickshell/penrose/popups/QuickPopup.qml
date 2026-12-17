@@ -182,6 +182,18 @@ Card {
             current: Theme.pixel
             onPicked: value => Theme.setPixel(value)
         }
+
+        // Second switch, only in the pixel look: the pixel font.
+        Segmented {
+            visible: Theme.pixel
+            width: parent.width
+            fill: true
+            enabled: !Theme.pixelFontLocked
+            opacity: enabled ? 1 : 0.5
+            model: [[false, Strings.t("Обычный шрифт", "Normal font")], [true, Strings.t("Пиксельный шрифт", "Pixel font")]]
+            current: Theme.pixelFont
+            onPicked: value => Theme.setPixelFont(value)
+        }
     }
 
     Row {

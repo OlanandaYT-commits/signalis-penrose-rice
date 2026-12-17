@@ -5,6 +5,7 @@
 #   penrose-shell.sh off      everything back as it was
 #   penrose-shell.sh status
 #   penrose-shell.sh pixel on|off   pixel look (stepped corners, hard shadows) or smooth
+#   penrose-shell.sh pixel-font on|off   pixel font (Tiny5) inside the pixel look
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
@@ -209,18 +210,28 @@ case "${1:-}" in
         ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
-    pixel)
+    pixel|pixel-font)
         case "${2:-}" in
             on) value=true ;;
             off) value=false ;;
-            *) die "Usage: penrose-shell pixel on|off" ;;
+            *) die "Usage: penrose-shell $1 on|off" ;;
         esac
         look_dir="${XDG_CONFIG_HOME:-$HOME/.config}/penrose"
+        look_file="$look_dir/look.json"
         mkdir -p "$look_dir"
-        printf '{\n  "pixel": %s\n}\n' "$value" > "$look_dir/look.json"
+        # Keep the other switch as it is.
+        pixel=false pixel_font=false
+        grep -q '"pixel": *true' "$look_file" 2>/dev/null && pixel=true
+        grep -q '"pixelFont": *true' "$look_file" 2>/dev/null && pixel_font=true
+        if [[ "$1" == pixel ]]; then pixel=$value; else pixel_font=$value; fi
+        printf '{"pixel": %s, "pixelFont": %s}\n' "$pixel" "$pixel_font" > "$look_file"
         # A running bar switches at once; otherwise the next start reads the file.
-        qs -c penrose ipc call look pixel "$2" >/dev/null 2>&1 || true
-        say "Pixel look: $2"
+        if [[ "$1" == pixel ]]; then
+            qs -c penrose ipc call look pixel "$2" >/dev/null 2>&1 || true
+        else
+            qs -c penrose ipc call look font "$2" >/dev/null 2>&1 || true
+        fi
+        say "$1: $2"
         ;;
-    *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

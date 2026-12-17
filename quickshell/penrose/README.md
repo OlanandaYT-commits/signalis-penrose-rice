@@ -80,7 +80,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 - Pinned apps, the lock card text and the avatar (`~/.face`) are in `config/Profile.qml`.
 - The lock screen checks passwords with PAM service `login`.
 - `PENROSE_LOCK_AFTER` and `PENROSE_SCREEN_OFF_AFTER` set the idle times in seconds (`0` turns one off).
-- Look: smooth by default (soft corners, a light edge on raised surfaces, soft shadows). The pixel look swaps them for stepped corners, full bevels, hard offset shadows and block meters. Switch it under "Look" in the quick panel, with `penrose-shell pixel on|off`, or `qs -c penrose ipc call look pixel on`. It is kept in `$cfg/penrose/look.json`; `PENROSE_PIXEL=on|off` in the environment overrides the file. Neither look moves or blinks.
+- Look: smooth by default (soft corners, a light edge on raised surfaces, soft shadows). The pixel look swaps them for stepped corners, full bevels, hard offset shadows and block meters. Switch it under "Look" in the quick panel, with `penrose-shell pixel on|off`, or `qs -c penrose ipc call look pixel on`. It is kept in `$cfg/penrose/look.json`; `PENROSE_PIXEL=on|off` in the environment overrides the file. Neither look moves or blinks. Inside the pixel look there is a second switch, off by default: the pixel font Tiny5 (bundled, OFL, with Cyrillic) for text, while paths and commands stay in Plex Mono. Turn it on in the quick panel, with `penrose-shell pixel-font on`, `qs -c penrose ipc call look font on`, or `PENROSE_PIXEL_FONT=on`.
 
 ## Layout
 
@@ -100,7 +100,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 | `keys/` | Key cheatsheet |
 | `clipboard/` | Clipboard history window |
 | `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
-| `assets/` | Logo and lock screen wallpaper |
+| `assets/` | Logo, lock screen wallpaper, the Tiny5 pixel font (`fonts/`, OFL) |
 | `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
 
 ## Controls
