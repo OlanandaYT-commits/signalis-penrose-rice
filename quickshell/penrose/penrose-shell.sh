@@ -234,7 +234,9 @@ bar_env() {
 }
 
 other_agent_running() {
-    pgrep -f 'polkit-gnome-authentication-agent|polkit-kde-authentication-agent|polkit-mate-authentication-agent|hyprpolkitagent|lxpolkit|mate-polkit' >/dev/null 2>&1
+    # Process names (at most 15 characters), not command lines: a command
+    # line that only mentions an agent is not one.
+    pgrep -x 'hyprpolkitagent|polkit-gnome-au|polkit-kde-auth|polkit-mate-aut|lxpolkit|mate-polkit' >/dev/null 2>&1
 }
 
 # True when the running bar logged that its password agent could not register.
@@ -259,6 +261,7 @@ polkit_penrose() {
     mkdir -p "$state"
     printf '%s\n' "${stopped[@]}" > "$polkit_mark"
     (( ${#stopped[@]} )) && { say "Stopping ${stopped[*]}"; systemctl --user stop "${stopped[@]}"; }
+    for _ in $(seq 1 10); do other_agent_running || break; sleep 0.5; done
     if other_agent_running; then
         rm -f "$polkit_mark"
         (( ${#stopped[@]} )) && systemctl --user start "${stopped[@]}"
