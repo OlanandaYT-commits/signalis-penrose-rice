@@ -58,6 +58,20 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 
 `./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps the lock screen, its launcher and the password window; notifications move to Penrose. `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
 
+## Without Noctalia
+
+`penrose-shell noctalia off` lets Penrose do the rest too: the lock screen (also before sleep and when the lid closes), the launcher, the session menu, the password window and the wallpaper. Noctalia stops and no longer starts with niri.
+
+- First the Penrose lock screen is started; Noctalia only stops once it answers. If it does not, nothing changes.
+- `config.kdl` is copied to `~/.local/state/signalis-penrose/config.kdl.before-noctalia-off`; the only change in it is the `spawn-at-startup "noctalia"` line, which is commented out.
+- Keys that started Noctalia actions are pointed at Penrose in `penrose-shell.kdl` with their own options: launcher, lock, session menu, settings, clipboard, screenshots, sound, microphone, music (`playerctl`) and brightness. Keys with no Penrose counterpart (wallpaper panel, light/dark switch) stay as they are.
+- Closing the lid locks and then sleeps (`penrose-session suspend`), but only when the old lid action went through Noctalia.
+- The colour theme picked in the logo menu is remembered in `~/.local/state/signalis-penrose/palette`.
+
+`penrose-shell noctalia on` brings Noctalia back exactly as before; `penrose-shell off` does that too.
+
+If the lock screen ever fails while locked, niri keeps the screen locked and blank: press Ctrl+Alt+F2, log in, and run `penrose-shell noctalia on`.
+
 ## Notifications
 
 Only one program can show notifications. With `PENROSE_NOTIFICATIONS=on` the bar takes that job; `penrose-shell on` sets it and switches Noctalia's off (`notification.enable_daemon = false`), `penrose-shell off` gives it back. `PENROSE_NOTIFICATIONS=off penrose-shell on` keeps Noctalia's notifications.
