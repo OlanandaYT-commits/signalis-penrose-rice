@@ -7,6 +7,7 @@
 #   ./install.sh --dry-run       show what would change, change nothing
 #   ./install.sh --uninstall     remove Penrose and restore what it replaced
 #   ./install.sh --yes           do not ask questions (language from $LANG)
+#   ./install.sh --penrose-keys  let Penrose keys replace yours (default: yours stay)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,6 +31,7 @@ mode="install"
 dry_run=0
 assume_yes=0
 with_vscodium=0
+penrose_keys=0
 warnings=0
 
 # ---------- output ----------
@@ -69,7 +71,7 @@ ask_yes() { # ask_yes "question en" "вопрос ru" -> 0 for yes
 }
 
 usage() {
-    sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -83,6 +85,7 @@ while (( $# )); do
         --dry-run|-n) dry_run=1 ;;
         --uninstall) mode="uninstall" ;;
         --yes|-y) assume_yes=1 ;;
+        --penrose-keys) penrose_keys=1 ;;
         -h|--help) usage 0 ;;
         *) echo "unknown option: $1" >&2; usage 2 ;;
     esac
@@ -172,6 +175,25 @@ bind_keys() {
     ' "$1" | sort -u
 }
 
+# Prints a KDL file without the binds whose key (lower case) is listed in the second file.
+without_binds() {
+    awk '
+        NR == FNR { skip[$0] = 1; next }
+        /^[[:space:]]*binds[[:space:]]*\{/ { inside = 1; depth = 0 }
+        inside {
+            line = $0
+            if (depth == 1 && match(line, /^[[:space:]]*[A-Za-z0-9_+]+([[:space:]]|\{)/)) {
+                key = substr(line, RSTART, RLENGTH); gsub(/[[:space:]{]/, "", key)
+                if (tolower(key) in skip) next
+            }
+            n = gsub(/\{/, "{", line); m = gsub(/\}/, "}", line)
+            depth += n - m
+            if (depth <= 0 && n + m > 0) inside = 0
+        }
+        { print }
+    ' "$2" "$1"
+}
+
 workspace_names() {
     sed -n 's/^[[:space:]]*workspace[[:space:]]*"\([^"]*\)".*/\1/p' "$1" | sort -u
 }
@@ -190,9 +212,14 @@ check_niri_config() {
 
     local overlaps
     overlaps="$(comm -12 <(bind_keys "$niri_cfg") <(bind_keys "$root/niri/$lang.kdl") | tr '\n' ' ')"
-    if [[ -n "$overlaps" ]]; then
+    if [[ -n "$overlaps" ]] && (( penrose_keys )); then
         warn "these keys are also bound in config.kdl, Penrose will take them over: $overlaps" \
              "эти клавиши уже заняты в config.kdl, Penrose их перехватит: $overlaps"
+    elif [[ -n "$overlaps" ]]; then
+        ok "your own shortcuts stay; Penrose only adds keys you do not use yet" \
+           "ваши сочетания клавиш остаются, Penrose добавит только свободные"
+        info "to use the Penrose keys instead, run with --penrose-keys" \
+             "чтобы взять клавиши Penrose вместо своих, запустите с --penrose-keys"
     else
         ok "no conflicting shortcuts" "конфликтов клавиш нет"
     fi
@@ -272,7 +299,11 @@ validate() {
             tmp="$(mktemp -d)"
             { grep -Ev "$include_re" "$niri_cfg" | grep -Fxv "$include_marker" || true; } > "$tmp/config.kdl"
             printf '\n%s\n' "$include_line" >> "$tmp/config.kdl"
-            cp "$root/niri/$lang.kdl" "$tmp/penrose.kdl"
+            if (( penrose_keys )); then
+                cp "$root/niri/$lang.kdl" "$tmp/penrose.kdl"
+            else
+                without_binds "$root/niri/$lang.kdl" <(bind_keys "$niri_cfg") > "$tmp/penrose.kdl"
+            fi
             if niri validate -c "$tmp/config.kdl" >/dev/null 2>&1; then
                 ok "niri validate would pass" "niri validate пройдёт"
             else
@@ -320,7 +351,16 @@ install_files() {
     run install -Dm644 "$root/noctalia/palettes/Penrose.json" "$dest_palette"
     run install -Dm644 "$root/noctalia/penrose.toml" "$dest_theme"
     run install -Dm644 "$root/noctalia/$lang.toml" "$dest_lang"
-    run install -Dm644 "$root/niri/$lang.kdl" "$dest_niri"
+    if (( penrose_keys )); then
+        run install -Dm644 "$root/niri/$lang.kdl" "$dest_niri"
+    else
+        # Leave out every Penrose bind whose key config.kdl already uses.
+        local tmp_niri
+        tmp_niri="$(mktemp)"
+        without_binds "$root/niri/$lang.kdl" <(bind_keys "$niri_cfg") > "$tmp_niri"
+        run install -Dm644 "$tmp_niri" "$dest_niri"
+        rm -f "$tmp_niri"
+    fi
     ok "4 files copied" "скопировано 4 файла"
 
     # Includes are positional: Penrose binds and layout only win over config.kdl when the
@@ -371,8 +411,7 @@ do_install() {
         step "Dry run finished, nothing was changed." "Пробный запуск завершён, ничего не изменено."
         return
     fi
-    step "Done. Try Mod+Space, Mod+1–4, Print and Mod+Shift+/ for all shortcuts." \
-         "Готово. Попробуйте Mod+Space, Mod+1–4, Print и Mod+Shift+/ для списка клавиш."
+    step "Done. Mod+Shift+/ shows all shortcuts." "Готово. Mod+Shift+/ показывает все сочетания клавиш."
     info "Undo with ./install.sh --uninstall" "Откатить: ./install.sh --uninstall"
     (( warnings == 0 )) || info "$warnings warning(s) above" "предупреждений выше: $warnings"
 }
