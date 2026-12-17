@@ -69,7 +69,7 @@ Only one program can show notifications. With `PENROSE_NOTIFICATIONS=on` the bar
 
 ## Clipboard history
 
-Needs `cliphist` and `wl-clipboard` (`sudo pacman -S cliphist wl-clipboard`), and `wtype` to paste by itself. The bar feeds cliphist with everything copied (text and pictures); passwords from password managers are skipped. `PENROSE_CLIPBOARD=off penrose-shell on` turns the history off.
+Needs `cliphist` and `wl-clipboard` (`sudo pacman -S cliphist wl-clipboard`), and `wtype` to paste by itself. The bar feeds cliphist with everything copied (text and pictures); passwords from password managers are skipped. `PENROSE_CLIPBOARD=off penrose-shell on` turns the history off. The history stays between sessions and is kept under 2 GB: past that, the oldest entries go first (pinned texts stay). `PENROSE_CLIPBOARD_LIMIT_GB=3 penrose-shell on` sets another limit.
 
 `penrose-shell on` binds **Mod+V** to it (the bind lives in `penrose-shell.kdl`, `penrose-shell off` gives your old Mod+V back), or run `qs -c penrose ipc call clipboard toggle`.
 

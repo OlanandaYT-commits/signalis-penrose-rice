@@ -226,11 +226,33 @@ Singleton {
     // killed, so a restart never leaves a second set storing everything twice.
     Process {
         running: root.available && root.collect
-        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--type", "text", "--watch", "cliphist", "store"]
+        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--type", "text", "--watch", "cliphist", "-max-items", "1000000", "store"]
     }
     Process {
         running: root.available && root.collect
-        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--type", "image", "--watch", "cliphist", "store"]
+        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--type", "image", "--watch", "cliphist", "-max-items", "1000000", "store"]
+    }
+
+    // The history stays between sessions; only its size is limited.
+    // PENROSE_CLIPBOARD_LIMIT_GB (default 2): past it, the oldest entries
+    // go first. cliphist itself would keep only 750 entries, so it is told
+    // to keep (almost) any number and bin/penrose-clip-trim counts bytes.
+    readonly property real limitGiB: {
+        const v = Number(Quickshell.env("PENROSE_CLIPBOARD_LIMIT_GB"));
+        return v > 0 ? v : 2;
+    }
+    Process {
+        id: trimmer
+        command: [Quickshell.shellPath("bin/penrose-clip-trim"), String(Math.round(root.limitGiB * 1073741824))]
+        onExited: if (root.panelOpen) root.refresh()
+    }
+    Timer {
+        // Shortly after start, then every 10 minutes.
+        running: root.available && root.collect
+        interval: 600000
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: if (!trimmer.running) trimmer.running = true
     }
 
     // qs -c penrose ipc call clipboard toggle

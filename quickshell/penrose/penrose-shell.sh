@@ -12,6 +12,7 @@
 # window; its bar, sound/brightness level and notifications are turned off.
 # PENROSE_NOTIFICATIONS=off penrose-shell.sh on   leaves notifications to Noctalia.
 # PENROSE_CLIPBOARD=off penrose-shell.sh on       keeps no clipboard history.
+# PENROSE_CLIPBOARD_LIMIT_GB=3 penrose-shell.sh on  history size limit (default 2 GB).
 set -euo pipefail
 
 src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -35,6 +36,9 @@ notifications="${PENROSE_NOTIFICATIONS:-on}"
 # The bar keeps a clipboard history (cliphist) unless PENROSE_CLIPBOARD=off.
 clipboard="${PENROSE_CLIPBOARD:-on}"
 [[ "$clipboard" == off ]] || clipboard=on
+# Size limit of the clipboard history in GB (default 2); the oldest entries go first.
+clip_limit="${PENROSE_CLIPBOARD_LIMIT_GB:-2}"
+[[ "$clip_limit" =~ ^[0-9]+([.][0-9]+)?$ ]] || clip_limit=2
 
 # Icon theme for tray and app icons. Without one Quickshell only finds the
 # few icons in hicolor and draws the rest as a checkerboard.
@@ -121,7 +125,7 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"QS_ICON_THEME=$icons\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"PENROSE_CLIPBOARD_LIMIT_GB=$clip_limit\" \"QS_ICON_THEME=$icons\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
     # Mod+V opens the Penrose clipboard. This file is included last, so this
     # bind wins over an older Mod+V; "off" removes it and the old one is back.
     if [[ "$clipboard" == on ]]; then
@@ -157,7 +161,7 @@ turn_on() {
 
     stop_bar
     # Noctalia keeps the password window; two polkit agents would fight.
-    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
+    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" PENROSE_CLIPBOARD_LIMIT_GB="$clip_limit" QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
@@ -193,5 +197,5 @@ case "${1:-}" in
         ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
-    *) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
