@@ -30,6 +30,7 @@ SettingRow {
             onClicked: Settings.set(root.key, root._clamp(root.current - root.step))
         }
         Text {
+            textFormat: Text.PlainText
             width: 96
             height: 34
             horizontalAlignment: Text.AlignHCenter

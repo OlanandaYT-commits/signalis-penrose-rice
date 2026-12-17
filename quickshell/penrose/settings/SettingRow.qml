@@ -40,12 +40,14 @@ Item {
         Row {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 text: root.title
                 color: Theme.fg
                 font.family: Theme.fontSans
                 font.pixelSize: 14
             }
             Text {
+                textFormat: Text.PlainText
                 visible: root.pending
                 text: Strings.t("скоро", "soon")
                 color: Theme.textMuted
@@ -54,6 +56,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             visible: text !== ""
             width: parent.width
             wrapMode: Text.WordWrap
@@ -63,6 +66,7 @@ Item {
             font.pixelSize: 12
         }
         Text {
+            textFormat: Text.PlainText
             visible: root.locked
             width: parent.width
             wrapMode: Text.WordWrap

@@ -63,6 +63,7 @@ Rectangle {
             fillMode: Image.PreserveAspectFit
         }
         Text {
+            textFormat: Text.PlainText
             anchors.left: logo.right
             anchors.leftMargin: 10
             anchors.verticalCenter: logo.verticalCenter
@@ -97,6 +98,7 @@ Rectangle {
                         color: Theme.primary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.leftMargin: 18
                         anchors.verticalCenter: parent.verticalCenter
@@ -106,6 +108,7 @@ Rectangle {
                         font.pixelSize: 11
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.leftMargin: 48
                         anchors.right: parent.right
@@ -130,6 +133,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.leftMargin: 18
             anchors.bottom: parent.bottom
@@ -169,6 +173,7 @@ Rectangle {
             width: scroll.width - 56
 
             Text {
+                textFormat: Text.PlainText
                 text: root.sections[root.section].title
                 color: Theme.fg
                 font.family: Theme.displayFont(text)
@@ -289,6 +294,7 @@ Rectangle {
                     title: Strings.t("Папка для снимков", "Save folder")
                     description: Strings.t("Пусто — Изображения/Screenshots. Путь можно вписать в settings.json (ключ screenshot.folder).", "Empty means Pictures/Screenshots. Set the path in settings.json (key screenshot.folder).")
                     Text {
+                        textFormat: Text.PlainText
                         text: Settings.value("screenshot.folder") || Strings.t("по умолчанию", "default")
                         color: Theme.fgVariant
                         font.family: Theme.fontMono
@@ -373,6 +379,7 @@ Rectangle {
                     title: Strings.t("Это окно", "This window")
                     description: Strings.t("Открывается из меню на логотипе и командой ниже. Свою клавишу можно добавить в config.kdl Niri.", "Opens from the logo menu and with the command below. Add your own key in Niri's config.kdl.")
                     Text {
+                        textFormat: Text.PlainText
                         text: "qs -c penrose ipc call settings toggle"
                         color: Theme.fgVariant
                         font.family: Theme.fontMono

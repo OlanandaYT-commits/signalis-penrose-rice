@@ -32,6 +32,7 @@ Rectangle {
 
     // Text marks next to the knob so the state is clear without colour.
     Text {
+        textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
         x: root.checked ? 7 : root.width - width - 7
         text: root.checked ? "I" : "O"
