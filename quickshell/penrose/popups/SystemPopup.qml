@@ -146,7 +146,7 @@ Card {
         }
         MenuRow {
             text: Strings.t("Цветовая тема", "Colour theme")
-            hint: Theme.paletteName + "  ›"
+            hint: Theme.profileName(Theme.profile) + "  ›"
             onClicked: root.page = "theme"
         }
         MenuRow {
@@ -283,26 +283,14 @@ Card {
         width: parent.width
         spacing: 4
 
-        Repeater {
-            model: Theme.paletteNames
-
-            MenuRow {
-                required property string modelData
-                text: modelData
-                armed: modelData === Theme.paletteName
-                hint: modelData === Theme.paletteName ? Strings.t("сейчас", "current") : ""
-                onClicked: Theme.setPalette(modelData)
-            }
-        }
-        MenuRow {
-            visible: Theme.paletteNames.length === 0
-            enabled: false
-            text: Strings.t("Палитры не найдены", "No palettes found")
+        ProfilePicker {
+            width: parent.width
+            showMood: true
         }
         PopupText {
             width: parent.width
             wrapMode: Text.Wrap
-            text: Strings.t("Цвета меняются сразу у панели и у Noctalia.", "Colours change at once for the bar and Noctalia.")
+            text: Strings.t("Цвета меняются сразу у панели, блокировки и программ.", "Colours change at once for the bar, the lock screen and programs.")
             color: Theme.textMuted
             font.pixelSize: 12
         }

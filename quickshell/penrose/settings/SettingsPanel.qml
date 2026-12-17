@@ -185,12 +185,31 @@ Rectangle {
             Column {
                 visible: root.section === 0
                 width: parent.width
-                ChoiceRow {
-                    key: "appearance.theme"
-                    pending: true
-                    title: Strings.t("Тема", "Theme")
-                    description: Strings.t("Penrose — тёмная с красным. REPLIKA — другая палитра.", "Penrose is dark with red. REPLIKA is another palette.")
-                    options: [["penrose", "Penrose"], ["replika", "REPLIKA"]]
+                Column {
+                    width: parent.width
+                    spacing: 8
+                    topPadding: 4
+                    bottomPadding: 12
+
+                    Text {
+                        text: Strings.t("Цветовой профиль", "Colour profile")
+                        color: Theme.fg
+                        font.family: Theme.fontSans
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: Strings.t("Меняется сразу у панели, блокировки и программ (kitty, btop, GTK, Qt).", "Changes the bar, lock screen and programs (kitty, btop, GTK, Qt) at once.")
+                        color: Theme.fgVariant
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                    }
+                    ProfilePicker {
+                        width: parent.width
+                        showMood: true
+                    }
                 }
                 SwitchRow {
                     key: "appearance.pixelMode"

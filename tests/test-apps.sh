@@ -33,6 +33,14 @@ grep -q "window { border-radius: 0; }" "$home/.config/gtk-4.0/gtk.css" || fail "
 grep -q '^custom_palette=true' "$home/.config/qt6ct/qt6ct.conf" || fail "qt6ct palette not enabled"
 [[ "$(apply status)" == on ]] || fail "status not on"
 
+echo "== switching profile"
+apply profile amber > /dev/null
+cmp -s "$root/themes/amber/kitty.conf" "$home/.config/kitty/penrose.conf" || fail "kitty profile not switched"
+cmp -s "$root/themes/amber/gtk.css" "$home/.config/gtk-4.0/penrose.css" || fail "gtk profile not switched"
+apply profile frost > /dev/null
+cmp -s "$root/themes/frost/btop.theme" "$home/.config/btop/themes/penrose.theme" || fail "btop profile not switched"
+[[ "$(grep -c '^include penrose.conf' "$home/.config/kitty/kitty.conf")" == 1 ]] || fail "kitty include repeated"
+
 echo "== install twice, uninstall once"
 apply install > /dev/null
 apply uninstall > /dev/null
@@ -47,5 +55,9 @@ rm -rf "${home:?}" "${tmp:?}/bin"
 mkdir -p "$home" "$tmp/bin"
 apply install > /dev/null
 apply uninstall > /dev/null
+
+echo "== profile switch without installed colours does nothing"
+apply profile medbay > /dev/null
+[[ -z "$(find "$home" -type f)" ]] || fail "profile switch wrote files by itself"
 
 echo "apps test passed"

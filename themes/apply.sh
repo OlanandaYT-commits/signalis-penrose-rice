@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Colours GTK, Qt/KDE, kitty and btop apps with the Penrose palette, and back.
 #
-#   themes/apply.sh install [--dry-run]
+#   themes/apply.sh install [--dry-run] [profile]
+#   themes/apply.sh profile <name>     switch to another colour profile (only
+#                                      when the colours are installed)
 #   themes/apply.sh uninstall [--dry-run]
 #   themes/apply.sh status
+#
+# Profiles: penrose (default), medbay, amber, poster, frost. The files in the
+# apps keep the same names whatever the profile, so switching is a copy.
 #
 # Every config file it changes is copied first to
 # ~/.local/state/signalis-penrose/apps/; "uninstall" puts those copies back
@@ -17,6 +22,9 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/signalis-penrose/apps"
 manifest="$state/manifest"
 marker="SIGNALIS Penrose (added by themes/apply.sh)"
 dry_run=0
+# The profile chosen in the shell (settings.json), else penrose.
+profile="$(grep -o '"appearance.theme" *: *"[a-z]*"' "$cfg/penrose/settings.json" 2>/dev/null | sed 's/.*: *"\(.*\)"/\1/' || true)"
+case "$profile" in medbay|amber|poster|frost) ;; *) profile=penrose ;; esac
 
 msg() {
     local l="${PENROSE_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
@@ -78,7 +86,7 @@ ini_set() {
 do_kitty() {
     have kitty || return 0
     say "kitty" "kitty"
-    put "$here/kitty/penrose.conf" "$cfg/kitty/penrose.conf"
+    put "$here/$profile/kitty.conf" "$cfg/kitty/penrose.conf"
     local conf="$cfg/kitty/kitty.conf"
     if [[ ! -f "$conf" ]] || ! grep -Fxq "include penrose.conf" "$conf"; then
         edit "$conf"
@@ -94,7 +102,7 @@ do_kitty() {
 do_btop() {
     have btop || return 0
     say "btop" "btop"
-    put "$here/btop/penrose.theme" "$cfg/btop/themes/penrose.theme"
+    put "$here/$profile/btop.theme" "$cfg/btop/themes/penrose.theme"
     local conf="$cfg/btop/btop.conf"
     edit "$conf"
     (( dry_run )) && return 0
@@ -110,7 +118,7 @@ do_gtk() {
     say "GTK 3 and 4" "GTK 3 и 4"
     local v css
     for v in 3.0 4.0; do
-        put "$here/gtk/penrose.css" "$cfg/gtk-$v/penrose.css"
+        put "$here/$profile/gtk.css" "$cfg/gtk-$v/penrose.css"
         css="$cfg/gtk-$v/gtk.css"
         if [[ ! -f "$css" ]] || ! grep -Fq "@import 'penrose.css';" "$css"; then
             edit "$css"
@@ -123,23 +131,28 @@ do_gtk() {
             fi
         fi
     done
-    if have gsettings && ! recorded "gsettings:color-scheme"; then
-        local old
-        old="$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)"
-        if [[ -n "$old" ]]; then
-            if (( dry_run )); then
-                echo "    ~ gsettings color-scheme prefer-dark"
-            else
-                printf 'gsettings\t%s\tgsettings:color-scheme\n' "$old" >> "$manifest"
-                gsettings set org.gnome.desktop.interface color-scheme prefer-dark || true
+    if have gsettings; then
+        local old scheme=prefer-dark
+        [[ "$profile" == poster || "$profile" == frost ]] && scheme=prefer-light
+        if ! recorded "gsettings:color-scheme"; then
+            old="$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || true)"
+            if [[ -n "$old" ]]; then
+                if (( dry_run )); then
+                    echo "    ~ gsettings color-scheme $scheme"
+                else
+                    printf 'gsettings\t%s\tgsettings:color-scheme\n' "$old" >> "$manifest"
+                fi
             fi
+        fi
+        if recorded "gsettings:color-scheme" && (( ! dry_run )); then
+            gsettings set org.gnome.desktop.interface color-scheme "$scheme" || true
         fi
     fi
 }
 
 do_qt() {
     say "Qt (qt6ct) and KDE apps" "Qt (qt6ct) и программы KDE"
-    put "$here/qt6ct/Penrose.conf" "$cfg/qt6ct/colors/Penrose.conf"
+    put "$here/$profile/qt6ct.conf" "$cfg/qt6ct/colors/Penrose.conf"
     local qconf="$cfg/qt6ct/qt6ct.conf"
     if [[ -f "$qconf" ]]; then
         edit "$qconf"
@@ -149,7 +162,7 @@ do_qt() {
         fi
     fi
 
-    put "$here/kde/Penrose.colors" "$data/color-schemes/Penrose.colors"
+    put "$here/$profile/kde.colors" "$data/color-schemes/Penrose.colors"
     local writer=""
     have kwriteconfig6 && writer=kwriteconfig6
     [[ -z "$writer" ]] && have kwriteconfig5 && writer=kwriteconfig5
@@ -168,7 +181,7 @@ do_qt() {
             *=*) key="${line%%=*}"; value="${line#*=}"
                  "$writer" --file "$cfg/kdeglobals" --group "$group" --key "$key" "$value" ;;
         esac
-    done < "$here/kde/Penrose.colors"
+    done < "$here/$profile/kde.colors"
 }
 
 # Removes folders this script left empty, never cfg, data or HOME themselves.
@@ -183,7 +196,7 @@ prune() {
 # ---------- commands ----------
 
 do_install() {
-    (( dry_run )) || { mkdir -p "$state"; touch "$manifest"; }
+    (( dry_run )) || { mkdir -p "$state"; touch "$manifest"; printf '%s\n' "$here/apply.sh" > "$state/apply-path"; }
     do_kitty
     do_btop
     do_gtk
@@ -220,9 +233,19 @@ do_uninstall() {
 }
 
 cmd="${1:-}"; shift || true
-[[ "${1:-}" == --dry-run ]] && dry_run=1
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) dry_run=1 ;;
+        penrose|medbay|amber|poster|frost) profile="$arg" ;;
+        *) echo "unknown argument: $arg" >&2; exit 2 ;;
+    esac
+done
 case "$cmd" in
     install) do_install ;;
+    profile)
+        # Quietly nothing when the app colours were never installed.
+        [[ -s "$manifest" ]] || exit 0
+        do_install >/dev/null ;;
     uninstall) do_uninstall ;;
     status) if [[ -s "$manifest" ]]; then echo "on"; else echo "off"; fi ;;
     *) sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;

@@ -28,7 +28,10 @@ dest_palette="$cfg/noctalia/palettes/Penrose.json"
 dest_theme="$cfg/noctalia/90-penrose.toml"
 dest_lang="$cfg/noctalia/91-penrose-language.toml"
 dest_niri="$cfg/niri/penrose.kdl"
+# The other colour profiles (Medbay, Amber, Poster, Frost) sit beside Penrose.
+extra_palettes=(Medbay Amber Poster Frost)
 destinations=("$dest_palette" "$dest_theme" "$dest_lang" "$dest_niri")
+for n in "${extra_palettes[@]}"; do destinations+=("$cfg/noctalia/palettes/$n.json"); done
 
 lang=""
 mode="install"
@@ -362,6 +365,9 @@ reload() {
 install_files() {
     step "Installing ($lang)" "Установка ($lang)"
     run install -Dm644 "$root/noctalia/palettes/Penrose.json" "$dest_palette"
+    for n in "${extra_palettes[@]}"; do
+        run install -Dm644 "$root/noctalia/palettes/$n.json" "$cfg/noctalia/palettes/$n.json"
+    done
     run install -Dm644 "$root/noctalia/penrose.toml" "$dest_theme"
     run install -Dm644 "$root/noctalia/$lang.toml" "$dest_lang"
     if (( penrose_keys )); then

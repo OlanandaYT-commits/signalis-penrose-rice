@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "dark": {
+    "primary": "#E5594B",
+    "on_primary": "#0A1819",
+    "secondary": "#7FD1C7",
+    "on_secondary": "#0A1819",
+    "tertiary": "#9ED8B4",
+    "on_tertiary": "#0A1819",
+    "error": "#F2A07E",
+    "on_error": "#0A1819",
+    "surface": "#0A1819",
+    "on_surface": "#DCEFEA",
+    "surface_container": "#112426",
+    "on_surface_variant": "#A9CBC6",
+    "outline_variant": "#4A7A7B",
+    "shadow": "#000000",
+    "hover": "#1D3D3F",
+    "on_hover": "#DCEFEA",
+    "terminal": {
+      "background": "#0A1819",
+      "foreground": "#DCEFEA",
+      "cursor": "#E5594B",
+      "cursor_text": "#0A1819",
+      "selection_bg": "#26494B",
+      "selection_fg": "#DCEFEA",
+      "normal": {
+        "black": "#112426",
+        "red": "#E5594B",
+        "green": "#8FD3A6",
+        "yellow": "#D9C98A",
+        "blue": "#7FB4D6",
+        "magenta": "#C79ACB",
+        "cyan": "#6FD6CC",
+        "white": "#DCEFEA"
+      },
+      "bright": {
+        "black": "#6E9894",
+        "red": "#F58A7C",
+        "green": "#B2E6C3",
+        "yellow": "#EADDA8",
+        "blue": "#A4CFEA",
+        "magenta": "#DDB8E0",
+        "cyan": "#9BEAE2",
+        "white": "#F1FAF7"
+      }
+    }
+  }
+}

@@ -40,14 +40,16 @@ Item {
 
     Image {
         anchors.fill: parent
-        source: Qt.resolvedUrl("../assets/penrose-wallpaper.png")
+        source: Qt.resolvedUrl(Theme.profile === "penrose" ? "../assets/penrose-wallpaper.png"
+                                                           : "../assets/wallpapers/" + Theme.profile + ".png")
         fillMode: Image.PreserveAspectCrop
         smooth: false
     }
 
-    // Darken the wallpaper to ~75% brightness.
+    // Darken the wallpaper to ~75% brightness (dark profiles only).
     Rectangle {
         anchors.fill: parent
+        visible: !Theme.light
         color: Qt.rgba(0, 0, 0, 0.25)
     }
 
@@ -89,19 +91,19 @@ Item {
         y: 360
         width: 760
         height: header.height + body.height
-        color: Theme.fg
+        color: Theme.paper
 
         Rectangle {
             id: header
             width: parent.width
             height: 36
-            color: Theme.outline
+            color: Theme.paperHead
 
             Text {
                 x: 20
                 anchors.verticalCenter: parent.verticalCenter
                 text: Strings.dossier
-                color: Theme.fg
+                color: Theme.paperHeadFg
                 font.family: Theme.fontSans
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
@@ -127,7 +129,7 @@ Item {
                     Rectangle {
                         width: 164
                         height: 218
-                        color: Theme.fgVariant
+                        color: Theme.paperDim
 
                         Image {
                             id: avatar
@@ -141,7 +143,7 @@ Item {
                             anchors.centerIn: parent
                             visible: avatar.status !== Image.Ready
                             text: Strings.avatarSlot
-                            color: Theme.surface
+                            color: Theme.ink
                             font.family: Theme.fontSans
                             font.pixelSize: 13
                         }
@@ -150,12 +152,12 @@ Item {
                     Barcode {
                         width: 164
                         seed: Profile.dossierCode
-                        color: Theme.surface
+                        color: Theme.ink
                     }
 
                     Text {
                         text: Profile.dossierCode
-                        color: Theme.surface
+                        color: Theme.ink
                         font.family: Theme.fontMono
                         font.pixelSize: 12
                     }
@@ -165,7 +167,7 @@ Item {
                     anchors.right: parent.right
                     width: 1
                     height: parent.height
-                    color: Theme.fgVariant
+                    color: Theme.paperDim
                 }
             }
 
@@ -191,7 +193,7 @@ Item {
                         Text {
                             id: titleText
                             text: Profile.dossierTitle
-                            color: Theme.surface
+                            color: Theme.ink
                             font.family: Theme.displayFont(text)
                             font.pixelSize: 64
                             font.weight: Font.Bold
@@ -202,7 +204,7 @@ Item {
                             anchors.top: titleText.baseline
                             anchors.topMargin: 12
                             text: Profile.dossierRole[Strings.lang] ?? ""
-                            color: Theme.hover
+                            color: Theme.inkSoft
                             font.family: Theme.fontSans
                             font.pixelSize: 16
                         }
@@ -237,14 +239,14 @@ Item {
 
                             Text {
                                 text: parent.modelData[0]
-                                color: Theme.outline
+                                color: Theme.inkLabel
                                 font.family: Theme.fontSans
                                 font.pixelSize: 12
                             }
 
                             Text {
                                 text: parent.modelData[1]
-                                color: Theme.surface
+                                color: Theme.ink
                                 font.family: Theme.fontSans
                                 font.pixelSize: 18
                                 font.weight: Font.DemiBold
@@ -257,7 +259,7 @@ Item {
                 Rectangle {
                     width: details.width - 52
                     height: 48
-                    color: Theme.surface
+                    color: Theme.ink
 
                     Row {
                         anchors.fill: parent
@@ -269,7 +271,7 @@ Item {
                             id: fieldLabel
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.context.failed ? Strings.wrongPassword : (root.context.busy ? Strings.checking : Strings.password)
-                            color: root.context.failed ? Theme.error : Theme.fgVariant
+                            color: root.context.failed ? Theme.inkWarn : Theme.paperDim
                             font.family: Theme.fontSans
                             font.pixelSize: 13
                         }
@@ -285,7 +287,7 @@ Item {
                                 verticalAlignment: TextInput.AlignVCenter
                                 echoMode: TextInput.Password
                                 passwordCharacter: "•"
-                                color: Theme.fg
+                                color: Theme.paper
                                 font.family: Theme.fontMono
                                 font.pixelSize: 18
                                 font.letterSpacing: 4
@@ -309,7 +311,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 2
                                 height: 22
-                                color: Theme.primary
+                                color: Theme.inkAccent
                                 visible: password.activeFocus
                             }
                         }
@@ -323,14 +325,14 @@ Item {
                             height: capsText.implicitHeight + 4
                             color: "transparent"
                             border.width: 1
-                            border.color: Theme.error
+                            border.color: Theme.inkWarn
                             radius: 2
 
                             Text {
                                 id: capsText
                                 anchors.centerIn: parent
                                 text: "Caps Lock"
-                                color: Theme.error
+                                color: Theme.inkWarn
                                 font.family: Theme.fontSans
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
@@ -355,7 +357,7 @@ Item {
                                     const n = Niri.keyboardLayout.toLowerCase();
                                     return n.startsWith("russian") ? "RU" : (n.startsWith("english") ? "EN" : Niri.keyboardLayout.slice(0, 2).toUpperCase());
                                 }
-                                color: Theme.fg
+                                color: Theme.paper
                                 font.family: Theme.fontSans
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold
@@ -381,7 +383,7 @@ Item {
                                 id: enterText
                                 anchors.centerIn: parent
                                 text: "Enter"
-                                color: Theme.fgVariant
+                                color: Theme.paperDim
                                 font.family: Theme.fontMono
                                 font.pixelSize: 12
                             }
@@ -398,7 +400,7 @@ Item {
             rotation: -12
             width: stampText.implicitWidth + 20
             height: stampText.implicitHeight + 8
-            color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.45)
+            color: Qt.rgba(Theme.paper.r, Theme.paper.g, Theme.paper.b, 0.45)
             border.width: 3
             border.color: Theme.primary
 
