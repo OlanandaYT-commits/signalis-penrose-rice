@@ -85,13 +85,15 @@ Singleton {
     }
 
     // Feed the history. wl-paste --watch runs cliphist on every copy.
+    // setpriv --pdeathsig: the watchers stop with the bar, even when it is
+    // killed, so a restart never leaves a second set storing everything twice.
     Process {
         running: root.available && root.collect
-        command: ["wl-paste", "--type", "text", "--watch", "cliphist", "store"]
+        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--type", "text", "--watch", "cliphist", "store"]
     }
     Process {
         running: root.available && root.collect
-        command: ["wl-paste", "--type", "image", "--watch", "cliphist", "store"]
+        command: ["setpriv", "--pdeathsig", "TERM", "wl-paste", "--type", "image", "--watch", "cliphist", "store"]
     }
 
     // qs -c penrose ipc call clipboard toggle

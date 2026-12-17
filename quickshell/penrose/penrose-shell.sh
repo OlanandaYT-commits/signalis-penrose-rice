@@ -11,6 +11,7 @@
 # Noctalia keeps running for the lock screen, the launcher and the password
 # window; its bar, sound/brightness level and notifications are turned off.
 # PENROSE_NOTIFICATIONS=off penrose-shell.sh on   leaves notifications to Noctalia.
+# PENROSE_CLIPBOARD=off penrose-shell.sh on       keeps no clipboard history.
 set -euo pipefail
 
 src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -31,6 +32,9 @@ bin="$HOME/.local/bin/penrose-shell"
 # Penrose shows notifications unless PENROSE_NOTIFICATIONS=off is set for "on".
 notifications="${PENROSE_NOTIFICATIONS:-on}"
 [[ "$notifications" == off ]] || notifications=on
+# The bar keeps a clipboard history (cliphist) unless PENROSE_CLIPBOARD=off.
+clipboard="${PENROSE_CLIPBOARD:-on}"
+[[ "$clipboard" == off ]] || clipboard=on
 
 say() { printf '▌ %s\n' "$*"; }
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
@@ -99,7 +103,7 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
@@ -128,7 +132,7 @@ turn_on() {
 
     stop_bar
     # Noctalia keeps the password window; two polkit agents would fight.
-    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" qs -n -c penrose >/dev/null
+    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
@@ -164,5 +168,5 @@ case "${1:-}" in
         ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
-    *) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
