@@ -199,7 +199,14 @@ do_uninstall() {
     while IFS=$'\t' read -r kind a path; do
         case "$kind" in
             backup)
-                if (( dry_run )); then echo "    < $path"; else install -Dm644 "$a" "$path"; fi ;;
+                if (( dry_run )); then
+                    echo "    < $path"
+                elif [[ -e "$path" ]]; then
+                    # Into the existing file: a symlink (dotfile managers) and the mode stay.
+                    cat "$a" > "$path"
+                else
+                    install -Dm644 "$a" "$path"
+                fi ;;
             absent)
                 if (( dry_run )); then echo "    - $path"; else rm -f "$path"; prune "$(dirname "$path")"; fi ;;
             gsettings)
