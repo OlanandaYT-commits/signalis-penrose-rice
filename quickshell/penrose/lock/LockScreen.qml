@@ -32,12 +32,6 @@ Scope {
     PamContext {
         id: pam
 
-        // Only for tests in a nested session: a PAM folder with a service
-        // that always accepts (or always refuses), so no real password is
-        // typed and no failed attempt counts against the account.
-        configDirectory: Quickshell.env("PENROSE_TEST_PAM_DIR") || "/etc/pam.d"
-        config: Quickshell.env("PENROSE_TEST_PAM_DIR") ? "penrose-test" : "login"
-
         onResponseRequiredChanged: {
             if (responseRequired)
                 respond(lockContext.text);
