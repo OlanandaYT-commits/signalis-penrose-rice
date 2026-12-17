@@ -61,6 +61,7 @@ Item {
         height: dateText.y + dateText.height
 
         Text {
+            textFormat: Text.PlainText
             id: clockText
             text: Qt.formatTime(clock.date, "HH:mm")
             color: Theme.fg
@@ -70,6 +71,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: dateText
             anchors.top: clockText.baseline
             anchors.topMargin: 22
@@ -121,6 +123,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 x: 20
                 anchors.verticalCenter: parent.verticalCenter
                 text: Strings.dossier
@@ -161,6 +164,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: avatar.status !== Image.Ready
                             text: Strings.avatarSlot
@@ -177,6 +181,7 @@ Item {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: Profile.dossierCode
                         color: Theme.surface
                         font.family: Theme.fontMono
@@ -212,6 +217,7 @@ Item {
                         implicitHeight: roleText.y + roleText.height
 
                         Text {
+                            textFormat: Text.PlainText
                             id: titleText
                             text: Profile.dossierTitle
                             color: Theme.surface
@@ -221,6 +227,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             id: roleText
                             anchors.top: titleText.baseline
                             anchors.topMargin: 12
@@ -259,6 +266,7 @@ Item {
                             spacing: 2
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: parent.modelData[0]
                                 color: Theme.outline
                                 font.family: Theme.fontSans
@@ -266,6 +274,7 @@ Item {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: parent.modelData[1]
                                 color: Theme.surface
                                 font.family: Theme.fontSans
@@ -290,6 +299,7 @@ Item {
                         spacing: 14
 
                         Text {
+                            textFormat: Text.PlainText
                             id: fieldLabel
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.context.failed ? Strings.wrongPassword : (root.context.busy ? Strings.checking : Strings.password)
@@ -351,6 +361,7 @@ Item {
                             radius: Theme.radiusSmall
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: capsText
                                 anchors.centerIn: parent
                                 text: "Caps Lock"
@@ -373,6 +384,7 @@ Item {
                             radius: Theme.radiusSmall
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: badgeText
                                 anchors.centerIn: parent
                                 text: {
@@ -402,6 +414,7 @@ Item {
                             radius: Theme.radiusSmall
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: enterText
                                 anchors.centerIn: parent
                                 text: "Enter"
@@ -428,6 +441,7 @@ Item {
             border.color: Theme.primary
 
             Text {
+                textFormat: Text.PlainText
                 id: stampText
                 anchors.centerIn: parent
                 text: Strings.lockedStamp
@@ -448,6 +462,7 @@ Item {
         spacing: 28
 
         Text {
+            textFormat: Text.PlainText
             readonly property var dev: UPower.displayDevice
             visible: dev !== null && dev.isLaptopBattery
             text: visible ? Strings.battery + " " + Math.round((dev.percentage > 1 ? dev.percentage / 100 : dev.percentage) * 100) + "%" : ""

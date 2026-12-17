@@ -26,6 +26,7 @@ Box {
     edgeColor: selected ? Theme.mix(Theme.outline, Theme.fg, 0.25) : Theme.edge
 
     Text {
+        textFormat: Text.PlainText
         x: 10
         y: 8
         text: root.number
@@ -51,6 +52,7 @@ Box {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, root.width - 16)
             elide: Text.ElideRight

@@ -164,6 +164,7 @@ Box {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: when
                     anchors.right: close.left
                     anchors.rightMargin: 10
@@ -176,6 +177,7 @@ Box {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: close
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
