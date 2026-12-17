@@ -15,6 +15,9 @@ Pieces so far:
 - **Quick panel**: Wi-Fi, Bluetooth, microphone and "do not disturb" switches, sound and brightness sliders, Bluetooth devices.
 - **Clipboard history** with search (cliphist).
 - **Caps Lock warning** on the lock screen.
+- **Calendar** from the clock (left click; right click still toggles seconds), month by month.
+- **Low battery warning** at 20%, 10% and 5% as an urgent notification; no sound, nothing blinks.
+- **Night mode** in the quick panel (Off, Soft 4500 K, Warm 3500 K), by hand, no schedule. Needs `wlsunset` or `gammastep`.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
@@ -96,6 +99,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 | `polkit/` | Administrator password window |
 | `keys/` | Key cheatsheet |
 | `clipboard/` | Clipboard history window |
+| `alerts/` | Low battery warning |
 | `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
 | `assets/` | Logo and lock screen wallpaper |
 | `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
@@ -106,7 +110,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 - Music: left click opens the player card, middle click plays or pauses, the wheel switches tracks. The title is cut to fit; nothing scrolls.
 - Quick panel (sliders icon): click opens it.
 - Notifications bell: left click opens the list, right click switches "do not disturb".
-- Clock: click toggles seconds.
+- Clock: left click opens the calendar, right click toggles seconds.
 - Keyboard layout: click switches to the next layout.
 - Tray: left click activates, right click opens the menu, middle click is the secondary action.
 - Sound: wheel ±5 %, left click opens output and microphone sliders (and the output device), right click the per-app volume mixer, middle click mutes.

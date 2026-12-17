@@ -6,6 +6,7 @@
 
 import QtQuick
 import Quickshell
+import qs.alerts
 import qs.bar
 import qs.clipboard
 import qs.keys
@@ -24,6 +25,7 @@ ShellRoot {
     }
 
     PopupLayer {}
+    BatteryAlert {}
     Launcher {}
     // PENROSE_OSD=off leaves the sound/brightness level to another shell
     // (for example Noctalia while both run side by side).
