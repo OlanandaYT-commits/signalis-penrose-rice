@@ -10,7 +10,7 @@ import Quickshell.Services.SystemTray
 Singleton {
     id: root
 
-    // "", "battery", "cpu", "cpuGraph", "memory", "memoryGraph", "sound", "mixer", "tray", "wifi", "notifications", "media", "quick", "system", "calendar"
+    // "", "battery", "cpu", "cpuGraph", "memory", "memoryGraph", "sound", "mixer", "tray", "trayMore", "wifi", "notifications", "media", "quick", "system", "calendar"
     property string current: ""
     property string screenName: ""
     // Right edge of the bar cell, in screen coordinates.
@@ -58,7 +58,7 @@ Singleton {
         // Menu of the n-th tray icon (from 0), for keyboard binds and tests.
         function trayMenu(index: int): void {
             const item = SystemTray.items.values[index];
-            if (!item || !item.hasMenu)
+            if (!item)
                 return;
             const ws = Niri.workspaces.find(w => w.is_focused);
             root.screenName = ws ? ws.output : (Quickshell.screens[0]?.name ?? "");

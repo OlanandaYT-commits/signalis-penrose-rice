@@ -228,6 +228,20 @@ Rectangle {
                 }
                 SwitchRow { key: "module.music"; title: Strings.t("Музыка", "Music") }
                 SwitchRow { key: "module.tray"; title: Strings.t("Значки программ (трей)", "App icons (tray)") }
+                SwitchRow {
+                    key: "tray.overflow"
+                    title: Strings.t("Прятать фоновые значки под стрелку", "Keep background icons under an arrow")
+                    description: Strings.t("На панели остаются закреплённые значки и те, что просят внимания. Закрепить или спрятать значок: правый клик по нему.", "The bar keeps pinned icons and those asking for attention. To pin or hide an icon, right-click it.")
+                }
+                SettingRow {
+                    visible: TrayPrefs.hidden.length > 0
+                    title: Strings.t("Спрятанные значки", "Hidden icons")
+                    description: Strings.t("Сейчас спрятано: ", "Hidden now: ") + TrayPrefs.hidden.length
+                    FlatButton {
+                        text: Strings.t("Вернуть все", "Show all")
+                        onClicked: TrayPrefs.showAll()
+                    }
+                }
                 SwitchRow { key: "module.layout"; title: Strings.t("Раскладка клавиатуры", "Keyboard layout") }
                 SwitchRow { key: "module.wifi"; title: "Wi-Fi" }
                 SwitchRow { key: "module.sound"; title: Strings.t("Звук", "Sound") }

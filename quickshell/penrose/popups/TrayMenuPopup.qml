@@ -136,5 +136,62 @@ Card {
                 }
             }
         }
+    
+        // Penrose's own rows: where the icon lives.
+        Rectangle {
+            visible: root.stack.length === 0 && (opener.children?.values?.length ?? 0) > 0
+            width: parent.width
+            height: 9
+            color: "transparent"
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 1
+                color: Theme.outline
+            }
+        }
+
+        Repeater {
+            model: root.stack.length === 0 && root.item ? [
+                {
+                    show: TrayPrefs.overflow && !TrayPrefs.isHidden(root.item),
+                    text: TrayPrefs.isPinned(root.item) ? Strings.t("Убрать под стрелку", "Move under the arrow") : Strings.t("Закрепить на панели", "Pin to the bar"),
+                    act: () => TrayPrefs.setPinned(root.item, !TrayPrefs.isPinned(root.item))
+                },
+                {
+                    show: true,
+                    text: TrayPrefs.isHidden(root.item) ? Strings.t("Вернуть значок", "Show the icon again") : Strings.t("Спрятать значок", "Hide the icon"),
+                    act: () => TrayPrefs.setHidden(root.item, !TrayPrefs.isHidden(root.item))
+                }
+            ] : []
+
+            Rectangle {
+                required property var modelData
+                visible: modelData.show
+                width: parent.width
+                height: visible ? 30 : 0
+                color: ownMouse.containsMouse ? Theme.hover : "transparent"
+
+                PopupText {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 8
+                    width: parent.width - 16
+                    text: parent.modelData.text
+                    color: Theme.fgVariant
+                }
+
+                MouseArea {
+                    id: ownMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        parent.modelData.act();
+                        Popups.close();
+                    }
+                }
+            }
+        }
     }
 }
