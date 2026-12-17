@@ -128,6 +128,7 @@ Rectangle {
                 Rectangle {
                     width: 4
                     height: 64
+                    radius: Theme.pixel ? 0 : 2
                     anchors.verticalCenter: parent.verticalCenter
                     x: input.x + Math.min(input.cursorRectangle.x, input.width) - 10
                     color: Theme.primary
@@ -248,10 +249,12 @@ Rectangle {
                         required property var modelData
                         width: aside.listWidth
                         height: 42
+                        radius: Theme.radiusSmall
                         color: folderMouse.containsMouse ? Theme.hover : "transparent"
 
                         Text {
                             anchors.left: parent.left
+                            anchors.leftMargin: 8
                             anchors.right: when.left
                             anchors.rightMargin: 16
                             anchors.verticalCenter: parent.verticalCenter
@@ -265,6 +268,7 @@ Rectangle {
                         Text {
                             id: when
                             anchors.right: parent.right
+                            anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             text: {
                                 const d = folderRow.modelData.modified;
@@ -287,6 +291,7 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             height: 1
+                            visible: !folderMouse.containsMouse
                             color: Theme.hover
                         }
 

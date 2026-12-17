@@ -5,6 +5,7 @@ import qs.bar
 import qs.config
 import qs.popups
 import qs.services
+import qs.ui
 
 // Screenshot menu: what to capture, the delay, the look of the selection
 // and what Enter does. Opens with `qs -c penrose ipc call shot menu`.
@@ -55,20 +56,21 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    Panel {
         id: card
-        width: Math.min(520, window.width - 40)
-        height: body.implicitHeight + 40
+        width: Math.min(640, window.width - 40)
+        height: body.y + body.implicitHeight + footer.height + 18
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(Theme.barHeight + 20, (window.height - height) / 3)
-        color: Theme.surfaceContainer
-        border.width: Theme.borderWidth
-        border.color: Theme.outline
+        title: Strings.t("Снимок экрана", "Screenshot")
+        note: Strings.t("Ножницы Penrose", "Penrose snipping")
         focus: true
 
         Keys.onEscapePressed: Screenshot.menuOpen = false
-        Keys.onUpPressed: window.selectedRow = Math.max(0, window.selectedRow - 1)
-        Keys.onDownPressed: window.selectedRow = Math.min(window.captures.length - 1, window.selectedRow + 1)
+        Keys.onUpPressed: window.selectedRow = window.selectedRow <= 3 ? 0 : window.selectedRow - 1
+        Keys.onDownPressed: window.selectedRow = window.selectedRow < 3 ? 3 : Math.min(window.captures.length - 1, window.selectedRow + 1)
+        Keys.onLeftPressed: if (window.selectedRow > 0 && window.selectedRow < 3) window.selectedRow--
+        Keys.onRightPressed: if (window.selectedRow < 2) window.selectedRow++
         Keys.onReturnPressed: window.run(window.selectedRow)
         Keys.onEnterPressed: window.run(window.selectedRow)
         Keys.onPressed: event => {
@@ -81,13 +83,6 @@ PanelWindow {
                 event.accepted = false;
         }
 
-        Rectangle {
-            y: 22
-            width: Theme.selectedStripe
-            height: 18
-            color: Theme.primary
-        }
-
         MouseArea {
             anchors.fill: parent
             z: -1
@@ -95,196 +90,291 @@ PanelWindow {
 
         Column {
             id: body
-            x: 20
-            y: 20
-            width: card.width - 40
-            spacing: 14
+            x: 18
+            y: card.contentY + 16
+            width: card.width - 36
+            spacing: 16
 
-            Text {
-                text: Strings.t("Снимок экрана", "Screenshot")
-                color: Theme.fg
-                font.family: Theme.fontSans
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
-            }
-
-            Column {
+            // The three main ways, as big tiles.
+            Row {
                 width: parent.width
+                spacing: 8
 
                 Repeater {
-                    model: window.captures
+                    model: 3
 
-                    Rectangle {
-                        id: row
-                        required property var modelData
+                    Box {
+                        id: tile
                         required property int index
+                        readonly property var entry: window.captures[index]
                         readonly property bool isSelected: index === window.selectedRow
-                        width: parent.width
-                        height: 38
-                        color: isSelected ? Theme.hover : (rowMouse.containsMouse ? Theme.borderInactive : "transparent")
+                        width: (body.width - 16) / 3
+                        height: 104
+                        radius: Theme.radius
+                        border: Theme.pixel || isSelected ? Theme.borderWidth : 0
+                        edgeColor: isSelected ? Theme.mix(Theme.outline, Theme.fg, 0.25) : Theme.edge
+                        bevel: tileMouse.pressed ? "sunken" : "raised"
+                        color: isSelected ? Theme.faceSelected : tileMouse.containsMouse ? Theme.faceHover : Theme.face
 
-                        Rectangle {
-                            visible: row.isSelected
-                            width: Theme.selectedStripe
-                            height: parent.height
-                            color: Theme.primary
+                        ShotGlyph {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 16
+                            kind: tile.entry[0]
+                            active: tile.isSelected
                         }
                         Text {
-                            x: 14
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: String(row.index + 1)
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 56
+                            width: parent.width - 16
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: tile.entry[1]
+                            color: tile.isSelected ? Theme.fg : Theme.fgVariant
+                            font.family: Theme.fontSans
+                            font.pixelSize: 14
+                            font.weight: tile.isSelected ? Font.DemiBold : Font.Normal
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 78
+                            text: tile.entry[2] !== "" ? tile.entry[2] : String(tile.index + 1)
                             color: Theme.textMuted
                             font.family: Theme.fontMono
-                            font.pixelSize: 12
+                            font.pixelSize: 11
+                        }
+                        // current: a red underline inside the tile
+                        Stepped {
+                            visible: tile.isSelected
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: parent.height - 7
+                            width: 28
+                            height: 3
+                            radius: 1.5
+                            step: 0
+                            color: Theme.primary
+                        }
+                        MouseArea {
+                            id: tileMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: window.run(tile.index)
+                        }
+                    }
+                }
+            }
+
+            // The other ways, as a list.
+            Column {
+                width: parent.width
+                spacing: 2
+
+                Repeater {
+                    model: window.captures.length - 3
+
+                    Box {
+                        id: row
+                        required property int index
+                        readonly property int rowIndex: index + 3
+                        readonly property var entry: window.captures[rowIndex]
+                        readonly property bool isSelected: rowIndex === window.selectedRow
+                        width: parent.width
+                        height: 42
+                        radius: Theme.radiusSmall
+                        border: Theme.pixel && isSelected ? Theme.borderWidth : 0
+                        bevel: isSelected ? "raised" : "none"
+                        color: isSelected ? Theme.faceSelected : rowMouse.containsMouse ? Theme.faceHover : Theme.panel
+
+                        Stepped {
+                            visible: row.isSelected
+                            x: Theme.pixel ? Theme.px * 2 : 5
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Theme.pixel ? Theme.px * 2 : 3
+                            height: 20
+                            radius: 1.5
+                            step: 0
+                            color: Theme.primary
+                        }
+                        ShotGlyph {
+                            x: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 34
+                            height: 24
+                            kind: row.entry[0]
+                            active: row.isSelected
                         }
                         Text {
-                            x: 38
+                            x: 64
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 38 - keyHint.width - 28
+                            width: parent.width - 64 - keyHint.width - 30
                             elide: Text.ElideRight
-                            text: row.modelData[1]
+                            text: row.entry[1]
                             color: row.isSelected ? Theme.fg : Theme.fgVariant
                             font.family: Theme.fontSans
                             font.pixelSize: 14
                             font.weight: row.isSelected ? Font.DemiBold : Font.Normal
                         }
-                        Text {
+                        Row {
                             id: keyHint
                             anchors.right: parent.right
-                            anchors.rightMargin: 14
+                            anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            text: row.modelData[2]
-                            color: Theme.textMuted
-                            font.family: Theme.fontMono
-                            font.pixelSize: 11
+                            spacing: 8
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: row.entry[2]
+                                color: Theme.textMuted
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11
+                            }
+                            Keycap {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: String(row.rowIndex + 1)
+                                textColor: Theme.fgVariant
+                            }
                         }
                         MouseArea {
                             id: rowMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: window.run(row.index)
+                            onClicked: window.run(row.rowIndex)
                         }
                     }
                 }
             }
 
-            // Delay.
-            Column {
+            Rectangle {
                 width: parent.width
-                spacing: 6
-
-                Text {
-                    text: Strings.t("Задержка перед снимком", "Delay before the shot")
-                    color: Theme.textMuted
-                    font.family: Theme.fontSans
-                    font.pixelSize: 12
-                }
-                Row {
-                    spacing: 4
-                    Repeater {
-                        model: [0, 3, 5, 10]
-                        FlatButton {
-                            required property int modelData
-                            text: modelData === 0 ? Strings.t("Нет", "None") : modelData + Strings.t(" с", " s")
-                            selected: Screenshot.delay === modelData
-                            onClicked: {
-                                Screenshot.delay = modelData;
-                                Screenshot.saveSettings();
-                            }
-                        }
-                    }
-                }
+                height: 1
+                color: Theme.divider
             }
 
-            // Look of the selection.
-            Column {
-                width: parent.width
-                spacing: 6
+            // Settings: label on the left, choices on the right.
+            Grid {
+                columns: 2
+                columnSpacing: 14
+                rowSpacing: 10
+                verticalItemAlignment: Grid.AlignVCenter
 
                 Text {
-                    text: Strings.t("Вид выделения (Tab меняет и во время выбора)", "Selection look (Tab changes it while choosing too)")
+                    width: 96
+                    text: Strings.t("Задержка", "Delay")
                     color: Theme.textMuted
                     font.family: Theme.fontSans
                     font.pixelSize: 12
                 }
-                Row {
-                    spacing: 4
-                    Repeater {
-                        model: Screenshot.frameStyles
-                        FlatButton {
-                            required property string modelData
-                            text: Screenshot.frameStyleName(modelData)
-                            selected: Screenshot.frameStyle === modelData
-                            onClicked: {
-                                Screenshot.frameStyle = modelData;
-                                Screenshot.saveSettings();
-                            }
-                        }
+                Segmented {
+                    textSize: 12
+                    model: [0, 3, 5, 10].map(d => [d, d === 0 ? Strings.t("Нет", "None") : d + Strings.t(" с", " s")])
+                    current: Screenshot.delay
+                    onPicked: value => {
+                        Screenshot.delay = value;
+                        Screenshot.saveSettings();
                     }
                 }
-            }
-
-            // What Enter does.
-            Column {
-                width: parent.width
-                spacing: 6
 
                 Text {
-                    text: Strings.t("Что делает Enter", "What Enter does")
+                    width: 96
+                    text: Strings.t("Вид выделения", "Selection look")
+                    color: Theme.textMuted
+                    font.family: Theme.fontSans
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+                Segmented {
+                    textSize: 12
+                    model: Screenshot.frameStyles.map(f => [f, Screenshot.frameStyleName(f)])
+                    current: Screenshot.frameStyle
+                    onPicked: value => {
+                        Screenshot.frameStyle = value;
+                        Screenshot.saveSettings();
+                    }
+                }
+
+                Text {
+                    width: 96
+                    text: Strings.t("Enter делает", "Enter does")
                     color: Theme.textMuted
                     font.family: Theme.fontSans
                     font.pixelSize: 12
                 }
-                Row {
-                    spacing: 4
-                    Repeater {
-                        model: ["copy,save", "copy", "save"]
-                        FlatButton {
-                            required property string modelData
-                            text: Screenshot.afterName(modelData)
-                            selected: Screenshot.afterCapture === modelData
-                            onClicked: {
-                                Screenshot.afterCapture = modelData;
-                                Screenshot.saveSettings();
-                            }
-                        }
+                Segmented {
+                    textSize: 12
+                    model: ["copy,save", "copy", "save"].map(a => [a, Screenshot.afterName(a)])
+                    current: Screenshot.afterCapture
+                    onPicked: value => {
+                        Screenshot.afterCapture = value;
+                        Screenshot.saveSettings();
                     }
                 }
             }
 
             // Missing tools.
-            Column {
-                width: parent.width
-                spacing: 4
-                visible: missing.length > 0
+            Box {
+                id: missingBox
                 readonly property var missing: ["grim", "wl-copy", "tesseract", "zbarimg"].filter(t => Screenshot.missingTool(t))
+                visible: missing.length > 0
+                width: parent.width
+                height: missingCol.implicitHeight + 20
+                color: Theme.well
+                bevel: "sunken"
+                border: 0
+                radius: Theme.radiusSmall
 
-                Text {
-                    text: Strings.t("Не хватает программ (без них часть функций не работает):", "Missing programs (some functions need them):")
-                    color: Theme.fgVariant
-                    font.family: Theme.fontSans
-                    font.pixelSize: 12
-                }
-                Repeater {
-                    model: parent.missing
+                Column {
+                    id: missingCol
+                    x: 12
+                    y: 10
+                    width: parent.width - 24
+                    spacing: 4
+
                     Text {
-                        required property string modelData
-                        text: Screenshot.installHint(modelData)
-                        color: Theme.textMuted
-                        font.family: Theme.fontMono
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        text: Strings.t("Не хватает программ (без них часть функций не работает):", "Missing programs (some functions need them):")
+                        color: Theme.fgVariant
+                        font.family: Theme.fontSans
                         font.pixelSize: 12
+                    }
+                    Repeater {
+                        model: missingBox.missing
+                        Text {
+                            required property string modelData
+                            text: Screenshot.installHint(modelData)
+                            color: Theme.textMuted
+                            font.family: Theme.fontMono
+                            font.pixelSize: 12
+                        }
                     }
                 }
             }
+        }
+
+        // Footer strip with the keys.
+        Item {
+            id: footer
+            x: card.border
+            y: card.height - height - card.border
+            width: card.width - 2 * card.border
+            height: 42
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Theme.divider
+            }
 
             Row {
+                x: 18
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: 18
 
                 Repeater {
                     model: [
-                        ["Enter", Strings.t("Выбрать", "Start")],
+                        ["Enter", Strings.t("Снять", "Capture")],
                         ["1–7", Strings.t("Сразу", "Direct")],
+                        ["Tab", Strings.t("Вид рамки", "Frame look")],
                         ["Esc", Strings.t("Закрыть", "Close")]
                     ]
 

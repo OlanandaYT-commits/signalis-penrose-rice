@@ -93,11 +93,13 @@ PanelWindow {
             visible: hover.hovered
             anchors.right: parent.right
             anchors.top: parent.top
-            width: 22
-            height: 22
-            color: Theme.surface
+            anchors.margins: 6
+            width: 24
+            height: 24
+            radius: Theme.pixel ? 0 : 12
+            color: Theme.panel
             border.width: 1
-            border.color: Theme.outline
+            border.color: Theme.edge
 
             Text {
                 anchors.centerIn: parent

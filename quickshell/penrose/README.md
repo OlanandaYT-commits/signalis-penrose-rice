@@ -80,13 +80,15 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 - Pinned apps, the lock card text and the avatar (`~/.face`) are in `config/Profile.qml`.
 - The lock screen checks passwords with PAM service `login`.
 - `PENROSE_LOCK_AFTER` and `PENROSE_SCREEN_OFF_AFTER` set the idle times in seconds (`0` turns one off).
+- Look: smooth by default (soft corners, a light edge on raised surfaces, soft shadows). The pixel look swaps them for stepped corners, full bevels, hard offset shadows and block meters. Switch it under "Look" in the quick panel, with `penrose-shell pixel on|off`, or `qs -c penrose ipc call look pixel on`. It is kept in `$cfg/penrose/look.json`; `PENROSE_PIXEL=on|off` in the environment overrides the file. Neither look moves or blinks.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
 | `shell.qml` | Entry point |
-| `config/` | Theme (palette, fonts, sizes), strings in ru/en, personal profile |
+| `config/` | Theme (palette, fonts, sizes, smooth or pixel look), strings in ru/en, personal profile |
+| `ui/` | Shared pieces every window is built from: `Box` (surface with bevel and shadow), `Panel` (with a title strip), `Button`, `Segmented`, `Meter`, `Stepped` (round or pixel corners) |
 | `services/` | Niri state, key binds from the niri config, CPU and memory, brightness, apps, recent folders, session actions, lock state |
 | `bar/` | Bar and its widgets |
 | `lock.qml` | Second entry point: lock screen and idle handling |
@@ -121,7 +123,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 
 ## Ideas and credits
 
-Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
+Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. The look (one shared surface for panels, buttons and fields, bevels, title strips, key caps, the optional pixel look with stepped corners and hard shadows) follows ideas from [angelOS](https://github.com/MixaDoDs/AngelOS-Dotfiles) by MixaDoDs. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
 
 ## Screenshots
 

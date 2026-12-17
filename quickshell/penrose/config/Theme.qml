@@ -72,12 +72,78 @@ Singleton {
     readonly property int fontSizeSmall: 11
     readonly property int clockSize: 18
 
+    // Look. Smooth by default: soft corners, a light lip on top of raised
+    // surfaces, a soft shadow under floating panels. The pixel look (idea from
+    // angelOS, see CREDITS.md) swaps them for stepped corners, full bevels,
+    // hard offset shadows and segmented meters. It never moves or blinks.
+    //   PENROSE_PIXEL=on|off  wins when set;
+    //   otherwise $XDG_CONFIG_HOME/penrose/look.json {"pixel": true}, which
+    //   `penrose-shell pixel on|off` and the quick panel write. Live.
+    readonly property string configDir: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        return (xdg ? xdg : Quickshell.env("HOME") + "/.config") + "/penrose";
+    }
+    readonly property string lookPath: configDir + "/look.json"
+    readonly property string _pixelEnv: (Quickshell.env("PENROSE_PIXEL") ?? "").toLowerCase()
+    readonly property bool pixelLocked: _pixelEnv !== ""
+    property bool _pixelFile: false
+    readonly property bool pixel: pixelLocked ? ["on", "1", "yes", "true"].indexOf(_pixelEnv) >= 0 : _pixelFile
+
+    function setPixel(on) {
+        root._pixelFile = on;
+        // The folder may not exist yet; the file watcher picks the change up.
+        lookWriter.command = ["sh", "-c", 'mkdir -p "$1" && printf "%s\\n" "$2" > "$1/look.json"', "sh", root.configDir, JSON.stringify({ pixel: on })];
+        lookWriter.running = true;
+    }
+
+    Process {
+        id: lookWriter
+    }
+
+    // qs -c penrose ipc call look pixel on|off   (or: look toggle)
+    IpcHandler {
+        target: "look"
+
+        function pixel(on: string): void {
+            root.setPixel(["on", "1", "yes", "true"].indexOf(on.toLowerCase()) >= 0);
+        }
+        function toggle(): void {
+            root.setPixel(!root.pixel);
+        }
+    }
+
+    // One "art pixel": the step of corners and bevels in the pixel look.
+    readonly property int px: pixel ? 2 : 1
+    // Stepped corners (pixel look) or round ones (smooth look).
+    readonly property int cornerStep: pixel ? 3 : 0
+    readonly property int radius: pixel ? 0 : 8
+    readonly property int radiusSmall: pixel ? 0 : 5
+
+    // Mix two palette colours; every surface tone below is a blend of
+    // Penrose.json roles, so a new palette restyles them too.
+    function mix(a, b, t) {
+        return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t);
+    }
+    function alpha(c, a) {
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
+    // Surfaces, from deepest to highest.
+    readonly property color well: mix(surface, shadow, 0.35)            // inputs, tracks, sunken
+    readonly property color panel: surfaceContainer                     // panels, popups
+    readonly property color strip: mix(surfaceContainer, fg, 0.045)     // title strip of a panel
+    readonly property color face: mix(surfaceContainer, fg, 0.06)       // buttons, keys
+    readonly property color faceHover: hover
+    readonly property color faceSelected: mix(hover, fg, 0.06)
+    readonly property color lip: alpha(fg, pixel ? 0.16 : 0.07)          // light top edge
+    readonly property color shade: alpha(shadow, pixel ? 0.55 : 0.0)     // dark bottom edge (pixel look)
+    readonly property color edge: pixel ? mix(outline, shadow, 0.35) : outline
+    readonly property color divider: alpha(outline, 0.7)
+
     // Geometry.
     readonly property int barHeight: 40
     readonly property int barPadding: 14
     readonly property int spacing: 12
     readonly property int logoSize: 20
-    readonly property int radius: 0
     readonly property int borderWidth: 1
     // Red marks only "current/selected": a 2 px underline (active workspace)
     // or a 3 px left stripe (selected row).
@@ -90,6 +156,21 @@ Singleton {
     readonly property bool motion: Quickshell.env("PENROSE_REDUCE_MOTION") !== "1"
     readonly property int animFast: motion ? 120 : 0
     readonly property int animNormal: motion ? 200 : 0
+
+    FileView {
+        id: lookFile
+        path: root.lookPath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                root._pixelFile = JSON.parse(text()).pixel === true;
+            } catch (e) {
+                root._pixelFile = false;
+            }
+        }
+    }
 
     FileView {
         id: paletteFile

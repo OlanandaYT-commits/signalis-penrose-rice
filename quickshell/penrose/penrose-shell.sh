@@ -4,6 +4,7 @@
 #   penrose-shell.sh on       Penrose bar, notifications and wallpaper, Noctalia keeps the rest
 #   penrose-shell.sh off      everything back as it was
 #   penrose-shell.sh status
+#   penrose-shell.sh pixel on|off   pixel look (stepped corners, hard shadows) or smooth
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
@@ -208,5 +209,18 @@ case "${1:-}" in
         ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
-    *) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    pixel)
+        case "${2:-}" in
+            on) value=true ;;
+            off) value=false ;;
+            *) die "Usage: penrose-shell pixel on|off" ;;
+        esac
+        look_dir="${XDG_CONFIG_HOME:-$HOME/.config}/penrose"
+        mkdir -p "$look_dir"
+        printf '{\n  "pixel": %s\n}\n' "$value" > "$look_dir/look.json"
+        # A running bar switches at once; otherwise the next start reads the file.
+        qs -c penrose ipc call look pixel "$2" >/dev/null 2>&1 || true
+        say "Pixel look: $2"
+        ;;
+    *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

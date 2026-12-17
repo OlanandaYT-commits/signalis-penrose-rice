@@ -77,6 +77,6 @@ Run `./install.sh --uninstall`. It turns the Penrose bar off and removes it if i
 
 This rice was created primarily with AI assistance. An estimated 3% was written by hand.
 
-The published code and configuration are available under the [MIT License](LICENSE). See [credits](CREDITS.md) for attribution.
+The published code and configuration are available under the [MIT License](LICENSE). See [credits](CREDITS.md) for attribution. The look of the Penrose shell (shared surfaces with bevels, title strips, the optional pixel look) borrows ideas from [angelOS](https://github.com/MixaDoDs/AngelOS-Dotfiles) by MixaDoDs; no code or pictures were copied.
 
 The MIT License lets anyone use, change and share this project. We also ask, as a request and not a license term, that nobody uses it for malware, breaking into systems without permission, fraud, spying on people or other harm.

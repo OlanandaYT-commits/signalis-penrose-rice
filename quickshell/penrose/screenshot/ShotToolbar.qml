@@ -1,11 +1,14 @@
 import QtQuick
 import qs.config
 import qs.services
+import qs.ui
 
-// Tools and actions under the selected area.
-//   first row: marks you can draw, colour, thickness
-//   second row: what to do with the picture
-Rectangle {
+// Tools and actions under the selected area, on a floating panel.
+//   first row: marks you can draw (one group), colours, thickness
+//   second row: the main action, then what else to do with the picture
+// Groups sit in sunken wells so the bar reads as a few blocks, not a row
+// of twenty boxes.
+Box {
     id: root
 
     // The ShotCanvas this bar belongs to.
@@ -31,11 +34,11 @@ Rectangle {
         }
     }
 
-    color: Theme.surfaceContainer
-    border.width: Theme.borderWidth
-    border.color: Theme.outline
-    implicitWidth: Math.max(tools.implicitWidth, actions.implicitWidth) + 20
-    implicitHeight: column.implicitHeight + 20
+    color: Theme.panel
+    bevel: "raised"
+    shadow: true
+    implicitWidth: Math.max(tools.implicitWidth, actions.implicitWidth) + 24
+    implicitHeight: column.implicitHeight + 24
 
     // Clicks on the bar never reach the canvas below.
     MouseArea {
@@ -46,81 +49,104 @@ Rectangle {
 
     Column {
         id: column
-        x: 10
-        y: 10
-        spacing: 8
+        x: 12
+        y: 12
+        spacing: 10
 
         Row {
             id: tools
-            spacing: 4
+            spacing: 10
 
-            Repeater {
+            Segmented {
+                compact: true
                 model: root.toolList
-
-                ShotButton {
-                    required property var modelData
-                    text: modelData[1]
-                    key: modelData[2]
-                    selected: root.canvas.tool === modelData[0]
-                    onClicked: root.canvas.setTool(modelData[0])
-                }
+                current: root.canvas.tool
+                onPicked: value => root.canvas.setTool(value)
             }
-
-            Item { width: 8; height: 1 }
 
             // Colours from the palette.
-            Repeater {
-                model: root.canvas.colors
+            Box {
+                readonly property int pad: Theme.pixel ? Theme.px * 2 : 3
+                width: swatches.implicitWidth + 2 * pad + 8
+                height: 28 + 2 * pad
+                color: Theme.well
+                bevel: "sunken"
+                border: Theme.pixel ? Theme.borderWidth : 0
+                radius: Theme.radiusSmall + pad
 
-                Rectangle {
-                    id: swatch
-                    required property var modelData
-                    required property int index
-                    readonly property bool isSelected: Qt.colorEqual(root.canvas.ink, modelData)
+                Row {
+                    id: swatches
+                    x: parent.pad + 4
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 26
-                    height: 26
-                    color: isSelected ? Theme.borderInactive : (swatchMouse.containsMouse ? Theme.hover : "transparent")
-                    border.width: 1
-                    border.color: isSelected ? Theme.fg : Theme.outline
+                    spacing: 4
 
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 14
-                        height: 14
-                        color: swatch.modelData
-                        border.width: 1
-                        border.color: Theme.outline
-                    }
-                    Rectangle {
-                        visible: swatch.isSelected
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        height: Theme.activeUnderline
-                        color: Theme.primary
-                    }
-                    MouseArea {
-                        id: swatchMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.canvas.ink = swatch.modelData
+                    Repeater {
+                        model: root.canvas.colors
+
+                        Item {
+                            id: swatch
+                            required property var modelData
+                            readonly property bool isSelected: Qt.colorEqual(root.canvas.ink, modelData)
+                            width: 26
+                            height: 28
+
+                            // ring: the chosen colour
+                            Stepped {
+                                anchors.centerIn: parent
+                                width: 24
+                                height: 24
+                                radius: 12
+                                step: Theme.pixel ? 2 : 0
+                                color: swatch.isSelected ? Theme.fg : swatchMouse.containsMouse ? Theme.hover : "transparent"
+                            }
+                            Stepped {
+                                anchors.centerIn: parent
+                                width: 20
+                                height: 20
+                                radius: 10
+                                step: Theme.pixel ? 2 : 0
+                                color: Theme.well
+                            }
+                            Stepped {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                radius: 8
+                                step: Theme.pixel ? 2 : 0
+                                color: swatch.modelData
+                            }
+                            // second cue: a red dot under it
+                            Rectangle {
+                                visible: swatch.isSelected
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: parent.height - 2
+                                width: 8
+                                height: 2
+                                color: Theme.primary
+                            }
+                            MouseArea {
+                                id: swatchMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.canvas.ink = swatch.modelData
+                            }
+                        }
                     }
                 }
             }
 
-            Item { width: 8; height: 1 }
-
-            ShotButton {
-                text: Strings.t("Толщина ", "Size ") + root.canvas.sizeIndex
-                key: "[ ]"
-                onClicked: root.canvas.sizeIndex = root.canvas.sizeIndex % 3 + 1
+            Segmented {
+                compact: true
+                model: [[1, "S"], [2, "M"], [3, "L"]]
+                current: root.canvas.sizeIndex
+                onPicked: value => root.canvas.sizeIndex = value
             }
         }
 
         Row {
             id: actions
-            spacing: 4
+            spacing: 6
 
             ShotButton {
                 text: root.doneLabel
@@ -140,8 +166,11 @@ Rectangle {
                 key: "Ctrl+S"
                 onClicked: root.canvas.finish("save")
             }
+
+            Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.divider }
+
             ShotButton {
-                text: Strings.t("Распознать текст", "Read text")
+                text: Strings.t("Текст", "Text")
                 key: "T"
                 onClicked: root.canvas.finish("text")
             }
@@ -156,7 +185,7 @@ Rectangle {
                 onClicked: root.canvas.finish("pin")
             }
 
-            Item { width: 8; height: 1 }
+            Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.divider }
 
             ShotButton {
                 text: Strings.t("Отменить", "Undo")

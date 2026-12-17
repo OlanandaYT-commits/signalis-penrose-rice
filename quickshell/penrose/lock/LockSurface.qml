@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.UPower
 import qs.config
+import qs.ui
 import qs.services
 
 // Lock screen, design "Досье": big clock over the wallpaper and a light
@@ -82,20 +83,42 @@ Item {
         }
     }
 
-    // The card.
+    // Shadow under the card (soft, or hard in the pixel look).
+    Box {
+        x: card.x
+        y: card.y
+        width: card.width
+        height: card.height
+        radius: card.radius
+        border: 0
+        color: Theme.fg
+        shadow: true
+    }
+
+    // The card: a paper ID card with round corners (stepped in the pixel look).
     Rectangle {
         id: card
         x: 120
         y: 360
         width: 760
         height: header.height + body.height
+        radius: Theme.pixel ? 0 : 12
         color: Theme.fg
 
         Rectangle {
             id: header
             width: parent.width
             height: 36
+            radius: card.radius
             color: Theme.outline
+
+            // square off the header's lower corners
+            Rectangle {
+                y: parent.height / 2
+                width: parent.width
+                height: parent.height / 2
+                color: Theme.outline
+            }
 
             Text {
                 x: 20
@@ -257,6 +280,7 @@ Item {
                 Rectangle {
                     width: details.width - 52
                     height: 48
+                    radius: Theme.radiusSmall
                     color: Theme.surface
 
                     Row {
@@ -324,7 +348,7 @@ Item {
                             color: "transparent"
                             border.width: 1
                             border.color: Theme.error
-                            radius: 2
+                            radius: Theme.radiusSmall
 
                             Text {
                                 id: capsText
@@ -346,7 +370,7 @@ Item {
                             color: "transparent"
                             border.width: 1
                             border.color: Theme.outline
-                            radius: 2
+                            radius: Theme.radiusSmall
 
                             Text {
                                 id: badgeText
@@ -375,7 +399,7 @@ Item {
                             color: "transparent"
                             border.width: 1
                             border.color: Theme.outline
-                            radius: 2
+                            radius: Theme.radiusSmall
 
                             Text {
                                 id: enterText
@@ -398,6 +422,7 @@ Item {
             rotation: -12
             width: stampText.implicitWidth + 20
             height: stampText.implicitHeight + 8
+            radius: Theme.pixel ? 0 : 4
             color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.45)
             border.width: 3
             border.color: Theme.primary

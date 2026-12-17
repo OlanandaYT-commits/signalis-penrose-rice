@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.config
 import qs.services
+import qs.ui
 
 // Delay before the shot: a number in the corner of the focused screen.
 // It only counts down by changing the digit; nothing blinks. Esc or a click
@@ -25,40 +26,50 @@ PanelWindow {
         right: true
     }
     margins {
-        top: Theme.barHeight + 12
-        right: 12
+        top: Theme.barHeight + 2
+        right: 0
     }
-    implicitWidth: 250
-    implicitHeight: 76
+    // Room around the card for its shadow.
+    implicitWidth: 290
+    implicitHeight: 104
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.surfaceContainer
-        border.width: Theme.borderWidth
-        border.color: Theme.outline
+    Box {
+        x: 12
+        y: 10
+        width: parent.width - 24
+        height: parent.height - 24
+        color: Theme.panel
+        bevel: "raised"
+        shadow: true
         focus: true
         Keys.onEscapePressed: Screenshot.cancel()
 
-        Rectangle {
-            width: Theme.selectedStripe
-            height: parent.height
-            color: Theme.primary
-        }
-
-        Text {
+        // The number sits in a round well; it changes once a second and
+        // nothing else moves.
+        Box {
             id: digit
-            x: 22
+            x: 12
             anchors.verticalCenter: parent.verticalCenter
-            text: String(Screenshot.countdown)
-            color: Theme.fg
-            font.family: Theme.fontCondensed
-            font.pixelSize: 44
-            font.weight: Font.DemiBold
+            width: 54
+            height: 54
+            radius: Theme.pixel ? 0 : 27
+            color: Theme.well
+            bevel: "sunken"
+            border: 0
+
+            Text {
+                anchors.centerIn: parent
+                text: String(Screenshot.countdown)
+                color: Theme.fg
+                font.family: Theme.fontCondensed
+                font.pixelSize: 34
+                font.weight: Font.DemiBold
+            }
         }
 
         Column {
             anchors.left: digit.right
-            anchors.leftMargin: 18
+            anchors.leftMargin: 14
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter

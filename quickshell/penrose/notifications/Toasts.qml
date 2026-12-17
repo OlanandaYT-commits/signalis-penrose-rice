@@ -31,17 +31,20 @@ Scope {
                 right: true
             }
             margins {
-                top: 6
-                right: 8
+                top: 2
+                right: 0
             }
 
-            implicitWidth: 380
-            implicitHeight: Math.max(1, column.implicitHeight)
+            // The cards plus room for their shadows.
+            implicitWidth: 400
+            implicitHeight: Math.max(1, column.implicitHeight + 20)
 
             Column {
                 id: column
-                width: window.width
-                spacing: 6
+                x: 10
+                y: 4
+                width: window.width - 20
+                spacing: 10
 
                 Repeater {
                     model: Notifications.toasts

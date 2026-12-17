@@ -4,6 +4,7 @@ import Quickshell.Io
 import qs.bar
 import qs.config
 import qs.services
+import qs.ui
 
 // Everything on one screen while a screenshot is taken: the frozen picture,
 // the shade, the selection with its look, the loupe, the marks and the tool
@@ -334,6 +335,7 @@ FocusScope {
             y: (root.hoverWindow?.y ?? 0) - 1
             width: (root.hoverWindow?.w ?? 0) + 2
             height: (root.hoverWindow?.h ?? 0) + 2
+            radius: Theme.radius
             color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
             border.width: 2
             border.color: Theme.fg
@@ -364,34 +366,39 @@ FocusScope {
         // Resize handles in "Select" mode.
         Repeater {
             model: root.stage === "edit" && root.tool === "move" ? ["tl", "t", "tr", "r", "br", "b", "bl", "l"] : []
+            // Round grips (square in the pixel look): paper with a dark ring,
+            // corners a little bigger than the sides.
             Rectangle {
                 required property string modelData
-                width: 7
-                height: 7
-                x: (modelData.indexOf("l") >= 0 ? root.selX : (modelData.indexOf("r") >= 0 ? root.selX + root.selW : root.selX + root.selW / 2)) - 3.5
-                y: (modelData.indexOf("t") >= 0 ? root.selY : (modelData.indexOf("b") >= 0 ? root.selY + root.selH : root.selY + root.selH / 2)) - 3.5
+                readonly property real d: modelData.length === 2 ? 11 : 9
+                width: d
+                height: d
+                radius: Theme.pixel ? 0 : d / 2
+                x: (modelData.indexOf("l") >= 0 ? root.selX : (modelData.indexOf("r") >= 0 ? root.selX + root.selW : root.selX + root.selW / 2)) - d / 2
+                y: (modelData.indexOf("t") >= 0 ? root.selY : (modelData.indexOf("b") >= 0 ? root.selY + root.selH : root.selY + root.selH / 2)) - d / 2
                 color: Theme.fg
-                border.width: 1
+                border.width: 2
                 border.color: Theme.surface
             }
         }
 
         // Window title while hovering, so you know what a click takes.
-        Rectangle {
+        Box {
             visible: root.hoverWindow !== null && (root.hoverWindow?.title ?? "") !== ""
-            x: Math.max(4, Math.min(parent.width - width - 4, root.hoverWindow?.x ?? 0))
-            y: Math.max(4, (root.hoverWindow?.y ?? 0) + 6)
-            width: Math.min(420, titleText.implicitWidth + 16)
-            height: titleText.implicitHeight + 6
-            color: Theme.surface
-            border.width: 1
-            border.color: Theme.outline
+            x: Math.max(4, Math.min(parent.width - width - 4, (root.hoverWindow?.x ?? 0) + 8))
+            y: Math.max(4, (root.hoverWindow?.y ?? 0) + 8)
+            width: Math.min(420, titleText.implicitWidth + 24)
+            height: titleText.implicitHeight + 10
+            radius: Theme.pixel ? 0 : height / 2
+            color: Theme.panel
+            bevel: "raised"
+            shadow: true
 
             Text {
                 id: titleText
-                x: 8
+                x: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 16
+                width: parent.width - 24
                 elide: Text.ElideRight
                 text: root.hoverWindow?.title ?? ""
                 color: Theme.fg
@@ -420,7 +427,8 @@ FocusScope {
 
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: -3
+                anchors.margins: -4
+                radius: Theme.radiusSmall
                 color: "transparent"
                 border.width: 1
                 border.color: Theme.fg
@@ -453,28 +461,31 @@ FocusScope {
             }
         }
 
-        // Hint while choosing.
-        Rectangle {
+        // Hint while choosing: a floating pill with the mode's glyph.
+        Box {
             id: hint
             visible: root.isActive && root.stage === "pick" && !(root.pointerInside && root.my < height + 40 && Math.abs(root.mx - parent.width / 2) < width / 2 + 20)
             anchors.horizontalCenter: parent.horizontalCenter
             y: 20
-            width: hintRow.implicitWidth + 28
-            height: hintRow.implicitHeight + 16
-            color: Theme.surfaceContainer
-            border.width: Theme.borderWidth
-            border.color: Theme.outline
-
-            Rectangle {
-                width: Theme.selectedStripe
-                height: parent.height
-                color: Theme.primary
-            }
+            width: hintRow.implicitWidth + 36
+            height: hintRow.implicitHeight + 20
+            radius: Theme.pixel ? 0 : height / 2
+            color: Theme.panel
+            bevel: "raised"
+            shadow: true
 
             Row {
                 id: hintRow
                 anchors.centerIn: parent
                 spacing: 16
+
+                ShotGlyph {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32
+                    height: 22
+                    kind: ["window", "screen", "text", "qr", "quick", "last"].indexOf(Screenshot.mode) >= 0 ? Screenshot.mode : "region"
+                    active: true
+                }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter

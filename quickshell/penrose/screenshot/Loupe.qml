@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.ui
 
 // Magnifier next to the pointer: the frozen picture, enlarged with hard
 // pixel edges, a mark on the pixel under the pointer and its position.
@@ -20,19 +21,31 @@ Item {
 
     readonly property real zoom: box.width / span
 
-    width: 136
-    height: box.height + caption.height + 4
+    width: 148
+    height: lens.height + caption.height + 6
     // Beside the pointer, flipped near the right and bottom edges.
     x: px + 24 + width > areaW ? px - 24 - width : px + 24
     y: py + 24 + height > areaH ? py - 24 - height : py + 24
 
-    Rectangle {
-        id: box
+    // A framed lens: a rounded panel with the square view set into it.
+    Box {
+        id: lens
         width: root.width
         height: root.width
+        color: Theme.panel
+        bevel: "raised"
+        shadow: true
+    }
+
+    Rectangle {
+        id: box
+        x: 6
+        y: 6
+        width: root.width - 12
+        height: root.width - 12
         color: Theme.surface
         border.width: 1
-        border.color: Theme.fg
+        border.color: Theme.edge
         clip: true
 
         Image {
@@ -63,15 +76,16 @@ Item {
         }
     }
 
-    Rectangle {
+    Box {
         id: caption
-        anchors.top: box.bottom
-        anchors.topMargin: 4
-        width: root.width
-        height: captionText.implicitHeight + 4
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.outline
+        anchors.top: lens.bottom
+        anchors.topMargin: 6
+        anchors.horizontalCenter: lens.horizontalCenter
+        width: captionText.implicitWidth + 20
+        height: captionText.implicitHeight + 8
+        radius: Theme.pixel ? 0 : height / 2
+        color: Theme.panel
+        bevel: "raised"
 
         Text {
             id: captionText
