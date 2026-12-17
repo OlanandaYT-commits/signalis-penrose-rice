@@ -51,8 +51,16 @@ strip_include() {
     rm -f "$tmp"
 }
 
+# A Quickshell built against an older Qt can crash while quitting; its crash
+# handler then starts the bar again. Keep asking until no instance is left, so
+# a restart never ends up with two bars.
 stop_bar() {
-    qs -c penrose kill >/dev/null 2>&1 || true
+    local i
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        qs -c penrose kill >/dev/null 2>&1 || true
+        sleep 0.6
+        qs list -c penrose 2>/dev/null | grep -q "Instance" || return 0
+    done
 }
 
 turn_on() {
