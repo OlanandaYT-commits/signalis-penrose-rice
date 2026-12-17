@@ -1,0 +1,50 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Screen brightness through brightnessctl (must be installed).
+// GUESS: the first backlight device brightnessctl picks is the right one.
+Singleton {
+    id: root
+
+    property real value: 0      // 0..1
+    property bool available: false
+
+    signal changed()
+
+    function step(delta) {
+        const arg = Math.abs(delta) + "%" + (delta > 0 ? "+" : "-");
+        setter.command = ["brightnessctl", "-m", "-c", "backlight", "set", arg];
+        setter.running = true;
+    }
+
+    function _parse(text) {
+        // Machine output: device,class,current,percent,max
+        const parts = text.trim().split("\n")[0]?.split(",") ?? [];
+        if (parts.length >= 5) {
+            root.value = Math.max(0, Math.min(1, Number(parts[2]) / Number(parts[4])));
+            root.available = true;
+        }
+    }
+
+    Process {
+        id: reader
+        command: ["brightnessctl", "-m", "-c", "backlight", "info"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: root._parse(text)
+        }
+    }
+
+    Process {
+        id: setter
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root._parse(text);
+                root.changed();
+            }
+        }
+    }
+}

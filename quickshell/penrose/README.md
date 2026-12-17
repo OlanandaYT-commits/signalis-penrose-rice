@@ -6,7 +6,11 @@ Pieces so far:
 
 - **Bar** on every screen: logo, Niri workspaces, tray, keyboard layout, sound, CPU, memory, battery, clock.
 - **Launcher**: a full-width sheet under the bar with search, six pinned apps (Alt+1…6) and recent folders.
-- **Lock screen**: a personnel-file card with PAM password check and the EN/RU layout.
+- **Lock screen**: a personnel-file card with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
+- **Sound and brightness level** that pops up at the bottom for 1.5 s after a change.
+- **Session menu**: lock, sleep, log out, restart, shut down. The last three ask once more.
+- **Administrator password window** (polkit agent).
+- **Key cheatsheet**: a drawn keyboard with your niri binds, per modifier layer.
 
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
 
@@ -16,17 +20,31 @@ Nothing blinks or moves on its own. Animations only answer your actions; set `PE
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
 mkdir -p "$cfg/quickshell"
 ln -s "$PWD/quickshell/penrose" "$cfg/quickshell/penrose"
-qs -c penrose
+qs -c penrose                                # bar, launcher, menus
+qs -p "$cfg/quickshell/penrose/lock.qml"     # lock and auto-lock
 ```
 
-Hide the Noctalia bar while testing, or both bars reserve space. Test the lock screen in a nested niri session first.
+Hide the Noctalia bar while testing, or both bars reserve space. Test the lock screen in a nested niri session first. Only one polkit agent can run at a time, so turn off Noctalia's before relying on this one. Brightness needs `brightnessctl`.
 
-To use the launcher and lock from Penrose instead of Noctalia, change these Niri binds:
+To start both at login and use Penrose instead of Noctalia, add to your niri config:
 
 ```kdl
-Mod+Space repeat=false { spawn "qs" "-c" "penrose" "ipc" "call" "launcher" "toggle"; }
-Mod+Alt+L repeat=false allow-inhibiting=false { spawn "qs" "-c" "penrose" "ipc" "call" "lock" "lock"; }
+spawn-at-startup "qs" "-c" "penrose"
+spawn-at-startup "qs" "-p" "/home/YOU/.config/quickshell/penrose/lock.qml"
+
+binds {
+    Mod+Space repeat=false { spawn "qs" "-c" "penrose" "ipc" "call" "launcher" "toggle"; }
+    Mod+Alt+L repeat=false allow-inhibiting=false { spawn "qs" "-p" "/home/YOU/.config/quickshell/penrose/lock.qml" "ipc" "call" "lock" "lock"; }
+    Mod+Shift+P repeat=false hotkey-overlay-title="Session menu" { spawn "qs" "-c" "penrose" "ipc" "call" "power" "toggle"; }
+    Mod+F1 repeat=false hotkey-overlay-title="Key cheatsheet" { spawn "qs" "-c" "penrose" "ipc" "call" "keys" "toggle"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "qs" "-c" "penrose" "ipc" "call" "osd" "brightnessUp"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "qs" "-c" "penrose" "ipc" "call" "osd" "brightnessDown"; }
+}
 ```
+
+Replace `/home/YOU` with your home folder (niri does not expand `~` in arguments). Sound keys can stay on `wpctl`: the level pops up on its own when PipeWire volume changes.
+
+If the lock process dies while the screen is locked, niri keeps the screen locked and blank. Switch to a TTY (Ctrl+Alt+F2), log in and run the `qs -p … lock.qml` command again.
 
 ## Settings
 
@@ -34,6 +52,7 @@ Mod+Alt+L repeat=false allow-inhibiting=false { spawn "qs" "-c" "penrose" "ipc" 
 - Language follows the system locale. `PENROSE_LANG=ru` or `PENROSE_LANG=en` forces one.
 - Pinned apps, the lock card text and the avatar (`~/.face`) are in `config/Profile.qml`.
 - The lock screen checks passwords with PAM service `login`.
+- `PENROSE_LOCK_AFTER` and `PENROSE_SCREEN_OFF_AFTER` set the idle times in seconds (`0` turns one off).
 
 ## Layout
 
@@ -41,10 +60,15 @@ Mod+Alt+L repeat=false allow-inhibiting=false { spawn "qs" "-c" "penrose" "ipc" 
 | --- | --- |
 | `shell.qml` | Entry point |
 | `config/` | Theme (palette, fonts, sizes), strings in ru/en, personal profile |
-| `services/` | Niri state from `niri msg --json event-stream`, CPU and memory, apps, recent folders, lock state |
+| `services/` | Niri state, key binds from the niri config, CPU and memory, brightness, apps, recent folders, session actions, lock state |
 | `bar/` | Bar and its widgets |
+| `lock.qml` | Second entry point: lock screen and idle handling |
 | `launcher/` | Launcher |
 | `lock/` | Lock screen |
+| `osd/` | Sound and brightness level |
+| `power/` | Session menu |
+| `polkit/` | Administrator password window |
+| `keys/` | Key cheatsheet |
 | `assets/` | Logo and lock screen wallpaper |
 
 ## Controls
@@ -55,3 +79,9 @@ Mod+Alt+L repeat=false allow-inhibiting=false { spawn "qs" "-c" "penrose" "ipc" 
 - Tray: left click activates, right click opens the menu, middle click is the secondary action.
 - Sound: wheel ±5 %, left click mutes, right click opens `pavucontrol`.
 - Launcher: type to search, arrows to select, Enter to open, Alt+1…6 for pinned apps, Esc to close.
+- Session menu: a letter (L, S, E, R, P) or arrows and Enter; Esc goes back.
+- Key cheatsheet: point at a key to see its binds, ← → or 1…5 switch the modifier layer.
+
+## Ideas and credits
+
+Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).

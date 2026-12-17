@@ -5,9 +5,7 @@ import Quickshell.Services.Pam
 import Quickshell.Wayland
 import qs.services
 
-// Session lock with PAM. Lock with
-//   qs -c penrose ipc call lock lock
-// (bind it to Mod+Alt+L in niri instead of `noctalia msg session lock`).
+// Session lock with PAM. Used by lock.qml, which runs as its own process.
 // PAM uses /etc/pam.d/login by default (GUESS: works on Arch/CachyOS).
 Scope {
     id: root

@@ -52,4 +52,33 @@ Singleton {
     readonly property string wrongPassword: ru ? "Неверный пароль" : "Wrong password"
     readonly property string avatarSlot: ru ? "Аватар" : "Avatar"
     function at(time) { return ru ? "в " + time : "at " + time; }
+
+    // On-screen display
+    readonly property string brightness: ru ? "Яркость" : "Brightness"
+
+    // Power menu
+    readonly property string session: ru ? "Сеанс" : "Session"
+    readonly property string actLock: ru ? "Заблокировать" : "Lock"
+    readonly property string actSuspend: ru ? "Сон" : "Sleep"
+    readonly property string actLogout: ru ? "Выйти из сеанса" : "Log out"
+    readonly property string actReboot: ru ? "Перезагрузка" : "Restart"
+    readonly property string actPoweroff: ru ? "Выключение" : "Shut down"
+    readonly property string confirmQuestion: ru ? "Точно?" : "Are you sure?"
+    readonly property string confirmNote: ru ? "Несохранённые данные в открытых окнах пропадут." : "Unsaved work in open windows will be lost."
+    readonly property string confirmYes: ru ? "Да" : "Yes"
+    readonly property string cancel: ru ? "Отмена" : "Cancel"
+    readonly property string hintLetter: ru ? "Буква или стрелки" : "Letter or arrows"
+
+    // Polkit
+    readonly property string authTitle: ru ? "Нужен пароль администратора" : "Administrator password required"
+    readonly property string authConfirm: ru ? "Подтвердить" : "Authenticate"
+    readonly property string authFailed: ru ? "Не подошло, попробуй ещё раз" : "That did not work, try again"
+    readonly property string authAs: ru ? "Пользователь" : "User"
+
+    // Key cheatsheet
+    readonly property string keysTitle: ru ? "Сочетания клавиш" : "Keyboard shortcuts"
+    readonly property string keysHint: ru ? "Наведи на клавишу, чтобы увидеть её действия" : "Point at a key to see what it does"
+    readonly property string keysFor: ru ? "Mod + клавиша" : "Mod + key"
+    readonly property string keysNone: ru ? "На этой клавише ничего нет" : "Nothing on this key"
+    readonly property string keysSource: ru ? "Собрано из настроек niri" : "Read from the niri config"
 }
