@@ -11,6 +11,8 @@ mkdir -p "$tmp/bin" "$home/.config/kitty" "$home/.config/qt6ct" "$home/.config/b
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 for t in kitty btop; do printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/$t"; done
+# A stand-in gsettings: the real one would write ~/.cache/dconf in the scratch HOME.
+printf '#!/bin/sh\n[ "$1" = get ] && echo "'"'"'default'"'"'"\nexit 0\n' > "$tmp/bin/gsettings"
 chmod +x "$tmp/bin/"*
 
 printf 'font_size 12\n' > "$home/.config/kitty/kitty.conf"

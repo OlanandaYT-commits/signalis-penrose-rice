@@ -71,6 +71,7 @@ Card {
             model: 7
 
             Text {
+                textFormat: Text.PlainText
                 required property int index
                 width: grid.cell
                 height: 24
@@ -119,6 +120,7 @@ Card {
                     color: Theme.primary
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     visible: day.inMonth
                     text: day.number
