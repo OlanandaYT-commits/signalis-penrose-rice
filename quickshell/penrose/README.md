@@ -44,11 +44,15 @@ binds {
 
 Replace `/home/YOU` with your home folder (niri does not expand `~` in arguments). Sound keys can stay on `wpctl`: the level pops up on its own when PipeWire volume changes.
 
+The lock process also locks before the computer sleeps (lid closed, `systemctl suspend`, the session menu) and on `loginctl lock-session`. It holds a logind sleep-delay lock and lets go only once every screen shows the lock. This needs `gdbus` (glib2). Noctalia's lock screen does the same on its own, so only run one of them; `PENROSE_LOCK_ON_SLEEP=off` turns it off here.
+
 If the lock process dies while the screen is locked, niri keeps the screen locked and blank. Switch to a TTY (Ctrl+Alt+F2), log in and run the `qs -p … lock.qml` command again.
 
 ## Turn it on in place of the Noctalia bar
 
-`./penrose-shell.sh on` copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps notifications, the lock screen, its launcher and the password window. `penrose-shell off` puts everything back.
+`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps notifications, the lock screen, its launcher and the password window. `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
+
+The session menu's **Sleep** locks first with whichever lock screen runs (Penrose, then Noctalia, then logind) and does not sleep at all if none of them answers.
 
 ## Settings
 
@@ -74,6 +78,7 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 | `polkit/` | Administrator password window |
 | `keys/` | Key cheatsheet |
 | `assets/` | Logo and lock screen wallpaper |
+| `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
 
 ## Controls
 
@@ -84,7 +89,7 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 - Sound: wheel ±5 %, left click opens output and microphone sliders (and the output device), right click the per-app volume mixer, middle click mutes.
 - Processor and memory: left click lists the programs using the most, right click shows a 3-minute graph.
 - Battery: click shows time left and the power mode switch (power-profiles-daemon).
-- Wi-Fi: click lists networks; click one to connect, a password line appears for new secured networks (NetworkManager / nmcli).
+- Wi-Fi: click lists networks; click one to connect, a password line appears for new secured networks (NetworkManager / nmcli). The password goes to `nmcli` through a private temporary file, never on a command line where other programs could read it. WEP and enterprise (802.1X) networks are not supported yet.
 - Popups close on Esc or a click elsewhere. `qs -c penrose ipc call popup toggle <battery|cpu|cpuGraph|memory|memoryGraph|sound|mixer|wifi>` opens one from a key bind.
 - Launcher: type to search, arrows to select, Enter to open, Alt+1…6 for pinned apps, Esc to close.
 - Session menu: a letter (L, S, E, R, P) or arrows and Enter; Esc goes back.

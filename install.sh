@@ -8,6 +8,8 @@
 #   ./install.sh --uninstall     remove Penrose and restore what it replaced
 #   ./install.sh --yes           do not ask questions (language from $LANG)
 #   ./install.sh --penrose-keys  let Penrose keys replace yours (default: yours stay)
+#   ./install.sh --shell         also turn on the Penrose bar (beta, needs Quickshell)
+#   ./install.sh --no-shell      keep the Noctalia bar, do not ask
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,7 +34,10 @@ dry_run=0
 assume_yes=0
 with_vscodium=0
 penrose_keys=0
+with_shell=""      # "" = ask (yes without a terminal), 1 = --shell, 0 = --no-shell
 warnings=0
+shell_tool="$root/quickshell/penrose/penrose-shell.sh"
+installed_shell_tool="$HOME/.local/bin/penrose-shell"
 
 # ---------- output ----------
 
@@ -71,7 +76,7 @@ ask_yes() { # ask_yes "question en" "вопрос ru" -> 0 for yes
 }
 
 usage() {
-    sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -86,6 +91,8 @@ while (( $# )); do
         --uninstall) mode="uninstall" ;;
         --yes|-y) assume_yes=1 ;;
         --penrose-keys) penrose_keys=1 ;;
+        --shell) with_shell=1 ;;
+        --no-shell) with_shell=0 ;;
         -h|--help) usage 0 ;;
         *) echo "unknown option: $1" >&2; usage 2 ;;
     esac
@@ -390,6 +397,65 @@ install_files() {
     fi
 }
 
+# ---------- Penrose bar (Quickshell) ----------
+
+install_shell() {
+    [[ "$with_shell" == 0 ]] && return 0
+    step "Penrose bar (beta)" "Панель Penrose (бета)"
+    if ! command -v qs >/dev/null; then
+        if [[ "$with_shell" == 1 ]]; then
+            warn "Quickshell (qs) is not installed, the Noctalia bar stays" \
+                 "Quickshell (qs) не установлен, остаётся панель Noctalia"
+        else
+            info "Quickshell (qs) is not installed, the Noctalia bar stays" \
+                 "Quickshell (qs) не установлен, остаётся панель Noctalia"
+        fi
+        return 0
+    fi
+    if [[ -z "$with_shell" ]] && ! ask_yes "Use the Penrose bar instead of the Noctalia bar?" \
+                                           "Поставить панель Penrose вместо панели Noctalia?"; then
+        info "later: quickshell/penrose/penrose-shell.sh on" \
+             "позже: quickshell/penrose/penrose-shell.sh on"
+        return 0
+    fi
+    if [[ -z "${NIRI_SOCKET:-}" ]]; then
+        warn "run this from inside Niri to turn the Penrose bar on" \
+             "чтобы включить панель Penrose, запустите установку внутри Niri"
+        return 0
+    fi
+    if (( dry_run )); then
+        run "$shell_tool" on
+        return 0
+    fi
+    if "$shell_tool" on; then
+        ok "Penrose bar is on; penrose-shell off brings the Noctalia bar back" \
+           "панель Penrose включена; penrose-shell off вернёт панель Noctalia"
+    else
+        warn "the Penrose bar did not start, putting the Noctalia bar back" \
+             "панель Penrose не запустилась, возвращаю панель Noctalia"
+        "$shell_tool" off || true
+    fi
+}
+
+uninstall_shell() {
+    local tool=""
+    if [[ -x "$installed_shell_tool" ]]; then
+        tool="$installed_shell_tool"
+    elif [[ -x "$shell_tool" && -f "$cfg/quickshell/penrose/.penrose-shell" ]]; then
+        tool="$shell_tool"
+    fi
+    [[ -n "$tool" ]] || return 0
+    step "Removing the Penrose bar" "Удаление панели Penrose"
+    if (( dry_run )); then
+        run "$tool" remove
+    elif "$tool" remove; then
+        ok "the Noctalia bar is back" "панель Noctalia вернулась"
+    else
+        warn "could not remove the Penrose bar, run: $tool remove" \
+             "не удалось убрать панель Penrose, выполните: $tool remove"
+    fi
+}
+
 do_install() {
     check_tools
     check_niri_config
@@ -406,6 +472,7 @@ do_install() {
         die "Nothing was changed. See the errors above." "Ничего не изменено. Ошибки выше."
     fi
     reload
+    install_shell
     printf '\n'
     if (( dry_run )); then
         step "Dry run finished, nothing was changed." "Пробный запуск завершён, ничего не изменено."
@@ -417,8 +484,10 @@ do_install() {
 }
 
 do_uninstall() {
-    step "Removing Penrose" "Удаление Penrose"
     [[ -f "$niri_cfg" ]] || die "$niri_cfg not found" "$niri_cfg не найден"
+    # The bar first: it adds its own include to config.kdl and a Noctalia override.
+    uninstall_shell
+    step "Removing Penrose" "Удаление Penrose"
     local last="$state/original"
     if [[ -d "$last" ]]; then
         info "restoring files from $(readlink "$last")" "восстанавливаю файлы из $(readlink "$last")"

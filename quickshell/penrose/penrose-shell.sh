@@ -4,6 +4,7 @@
 #   penrose-shell.sh on       Penrose bar + Penrose wallpaper, Noctalia keeps the rest
 #   penrose-shell.sh off      everything back as it was
 #   penrose-shell.sh status
+#   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
 # ~/.local/bin/penrose-shell, so "penrose-shell off" works from any terminal.
@@ -55,9 +56,11 @@ strip_include() {
 # handler then starts the bar again. Keep asking until no instance is left, so
 # a restart never ends up with two bars.
 stop_bar() {
-    local i quiet=0
-    for i in $(seq 1 30); do
-        if qs list --all 2>/dev/null | grep -q "Config path: $qs_dir/shell.qml"; then
+    local quiet=0
+    for _ in $(seq 1 30); do
+        # A here-string, not a pipe: with pipefail, "qs | grep -q" can report
+        # failure when grep stops reading early.
+        if grep -Fq "Config path: $qs_dir/shell.qml" <<< "$(qs list --all 2>/dev/null || true)"; then
             quiet=0
             qs -c penrose kill >/dev/null 2>&1 || true
         else
@@ -85,7 +88,7 @@ turn_on() {
     if [[ "$src" != "$qs_dir" ]]; then
         rm -rf "$qs_dir"
         mkdir -p "$(dirname "$qs_dir")"
-        cp -r "$src" "$qs_dir"
+        cp -R "$src" "$qs_dir"
     fi
     touch "$qs_dir/.penrose-shell"
     install -m755 "$qs_dir/penrose-shell.sh" "$bin"
@@ -136,13 +139,22 @@ turn_off() {
         noctalia msg wallpaper-set "$(head -n1 "$saved_wallpaper")" >/dev/null 2>&1 || true
     fi
     rm -f "$saved_wallpaper"
+    [[ "${1:-}" == removing ]] && return 0
     say "Done. The Penrose files stay in $qs_dir; \"penrose-shell on\" turns the bar on again."
 }
 
 case "${1:-}" in
     on) turn_on ;;
     off) turn_off ;;
+    remove)
+        turn_off removing
+        if [[ -f "$qs_dir/.penrose-shell" ]]; then
+            say "Removing $qs_dir and $bin"
+            rm -rf "$qs_dir"
+        fi
+        rm -f "$bin"
+        ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
-    *) sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
