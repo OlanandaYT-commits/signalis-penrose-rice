@@ -2,8 +2,8 @@ import QtQuick
 import qs.config
 import qs.services
 
-// Current XKB layout from niri (e.g. "English (US)" -> "EN").
-// Click switches to the next layout.
+// Current XKB layout from niri ("English (US)" -> EN, "Russian" -> RU).
+// Click switches to the next layout. Hidden with a single layout.
 Module {
     id: root
 
@@ -12,7 +12,7 @@ Module {
 
     function shortName(name) {
         if (!name)
-            return "--";
+            return "";
         const lower = name.toLowerCase();
         if (lower.startsWith("russian"))
             return "RU";
@@ -23,7 +23,6 @@ Module {
 
     BarText {
         text: root.shortName(Niri.keyboardLayout)
-        font.pixelSize: Theme.fontSize
-        font.bold: true
+        font.weight: Font.DemiBold
     }
 }

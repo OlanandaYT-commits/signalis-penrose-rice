@@ -47,27 +47,42 @@ Singleton {
     readonly property color outline: _pick("outline_variant", "#45534C")
     readonly property color hover: _pick("hover", "#303B35")
     readonly property color shadow: _pick("shadow", "#000000")
+    // Not in Penrose.json roles; taken from its terminal section.
+    readonly property color fgFaint: "#788780"          // terminal bright black
+    readonly property color borderInactive: "#3B4741"   // terminal selection_bg
 
     // Derived: dimmed text that is still readable on the surface (the palette's
     // outline colour is only ~2.3:1, too dim for text).
     readonly property color textMuted: Qt.tint(fgVariant, Qt.rgba(surface.r, surface.g, surface.b, 0.35))
 
-    // Typography (same families as the Noctalia profile).
+    // Typography (design "Протокол"):
+    //   Plex Sans for text, Plex Sans Condensed for large figures (clock),
+    //   Plex Mono only for paths, commands and key caps.
     readonly property string fontSans: "IBM Plex Sans"
+    readonly property string fontCondensed: "IBM Plex Sans Condensed"
     readonly property string fontMono: "IBM Plex Mono"
-    readonly property int fontSize: 11
-    readonly property int fontSizeSmall: 9
+    readonly property int fontSize: 13
+    readonly property int fontSizeSmall: 11
+    readonly property int clockSize: 18
 
-    // Geometry. Signalis UI is sharp and terminal-like: no rounding.
-    readonly property int barHeight: 32
-    readonly property int barPadding: 11
-    readonly property int spacing: 7
+    // Geometry.
+    readonly property int barHeight: 40
+    readonly property int barPadding: 14
+    readonly property int spacing: 12
+    readonly property int logoSize: 20
     readonly property int radius: 0
     readonly property int borderWidth: 1
+    // Red marks only "current/selected": a 2 px underline (active workspace)
+    // or a 3 px left stripe (selected row).
+    readonly property int activeUnderline: 2
+    readonly property int selectedStripe: 3
 
-    // Motion.
-    readonly property int animFast: 120
-    readonly property int animNormal: 220
+    // Motion. Nothing ever moves or blinks on its own (photosensitivity).
+    // Animations only answer user actions and can be turned off with
+    // PENROSE_REDUCE_MOTION=1.
+    readonly property bool motion: Quickshell.env("PENROSE_REDUCE_MOTION") !== "1"
+    readonly property int animFast: motion ? 120 : 0
+    readonly property int animNormal: motion ? 200 : 0
 
     FileView {
         id: paletteFile

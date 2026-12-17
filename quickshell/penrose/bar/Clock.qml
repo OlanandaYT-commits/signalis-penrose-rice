@@ -2,8 +2,7 @@ import QtQuick
 import Quickshell
 import qs.config
 
-// Clock: dimmed date plus HH:MM in IBM Plex Mono, like the Noctalia profile.
-// The date is always shown so the centre of the bar does not jump on hover.
+// Date in Plex Sans (dimmed) and time in Plex Sans Condensed 18 px 600.
 // Click toggles seconds.
 Module {
     id: root
@@ -18,13 +17,17 @@ Module {
     }
 
     BarText {
-        text: Qt.formatDate(clock.date, "ddd dd.MM")
+        anchors.verticalCenter: parent.verticalCenter
+        text: clock.date.toLocaleDateString(Strings.locale, "ddd d MMM")
         color: Theme.textMuted
-        font.pixelSize: Theme.fontSize
     }
 
     BarText {
+        anchors.verticalCenter: parent.verticalCenter
         text: Qt.formatTime(clock.date, root.showSeconds ? "HH:mm:ss" : "HH:mm")
-        font.bold: true
+        font.family: Theme.fontCondensed
+        font.pixelSize: Theme.clockSize
+        font.weight: Font.DemiBold
+        font.features: { "tnum": 1 }
     }
 }

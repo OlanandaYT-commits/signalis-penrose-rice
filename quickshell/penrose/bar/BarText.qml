@@ -1,11 +1,10 @@
 import QtQuick
 import qs.config
 
-// Monospace label used across the bar.
+// Default bar label: IBM Plex Sans, palette foreground.
 Text {
     color: Theme.fg
-    font.family: Theme.fontMono
-    font.pixelSize: Theme.fontSize + 2
+    font.family: Theme.fontSans
+    font.pixelSize: Theme.fontSize
     verticalAlignment: Text.AlignVCenter
-    renderType: Text.NativeRendering
 }

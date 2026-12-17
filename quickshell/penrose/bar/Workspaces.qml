@@ -2,16 +2,17 @@ import QtQuick
 import qs.config
 import qs.services
 
-// Niri workspaces of one output. Named workspaces show their name
-// (Code/Web/Chat/Files from niri/*.kdl), unnamed ones show their index.
-// Click focuses, mouse wheel moves up/down. Urgent workspaces get an
-// error-coloured border; nothing blinks (no flashing, for photosensitivity).
+// Niri workspaces of one output, by name (Code/Web/... or Код/Веб/...),
+// unnamed ones by index. The active one is marked twice: bold text and a
+// 2 px red underline. Workspaces with windows use the secondary text colour,
+// empty ones are dimmed further, urgent ones use the error colour. Nothing blinks.
+// Click focuses, mouse wheel moves up/down.
 Row {
     id: root
 
     required property string screenName
 
-    spacing: 2
+    spacing: 0
     height: Theme.barHeight
 
     Repeater {
@@ -21,45 +22,38 @@ Row {
             id: cell
 
             required property var modelData
-            required property int index
             readonly property bool active: modelData.is_active
-            readonly property bool focused: modelData.is_focused
             readonly property bool urgent: modelData.is_urgent
             readonly property int windows: Niri.windowCount(modelData.id)
-            readonly property string label: (modelData.name ? modelData.name : String(modelData.idx))
 
-            width: labelText.implicitWidth + 18
+            width: labelText.implicitWidth + 20
             height: Theme.barHeight
 
             Rectangle {
-                id: bg
                 anchors.fill: parent
                 anchors.topMargin: 6
                 anchors.bottomMargin: 6
-                color: cell.active ? Theme.primary : (mouse.containsMouse ? Theme.hover : "transparent")
-                border.width: cell.active ? 0 : Theme.borderWidth
-                border.color: cell.urgent ? Theme.error : Theme.outline
-                Behavior on color { ColorAnimation { duration: Theme.animNormal } }
+                color: mouse.containsMouse ? Theme.hover : "transparent"
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
             }
 
             BarText {
                 id: labelText
                 anchors.centerIn: parent
-                text: cell.label
-                font.pixelSize: Theme.fontSize
-                font.bold: cell.active
-                color: cell.active ? Theme.fgOnPrimary : (cell.windows > 0 || cell.urgent ? Theme.fg : Theme.textMuted)
+                text: cell.modelData.name ? cell.modelData.name : String(cell.modelData.idx)
+                font.weight: cell.active ? Font.DemiBold : Font.Normal
+                color: cell.urgent ? Theme.error : (cell.active ? Theme.fg : (cell.windows > 0 ? Theme.fgVariant : Theme.textMuted))
             }
 
-            // Occupied marker: small square under the label.
             Rectangle {
-                visible: cell.windows > 0 && !cell.active
-                width: 4
-                height: 2
+                visible: cell.active
+                height: Theme.activeUnderline
                 color: Theme.primary
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: bg.bottom
-                anchors.bottomMargin: 2
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 6
+                anchors.rightMargin: 6
             }
 
             MouseArea {

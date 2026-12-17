@@ -2,11 +2,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.config
+import qs.services
 
-// Top bar for one screen. Layout follows the Noctalia profile:
-//   left:   mark, workspaces, focused window
-//   centre: clock
-//   right:  keyboard layout, tray, volume, battery
+// Top bar for one screen, design "Протокол": 40 px on the surface colour.
+//   left:  logo, workspaces
+//   right: tray, keyboard layout, sound, CPU, memory, battery, clock
 PanelWindow {
     id: bar
 
@@ -25,70 +25,61 @@ PanelWindow {
         right: true
     }
 
-    // Thin outline along the bottom edge.
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Theme.borderWidth
-        color: Theme.outline
+        color: Theme.hover
     }
 
     Row {
-        id: left
         anchors.left: parent.left
         anchors.leftMargin: Theme.barPadding
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.spacing + 4
+        spacing: Theme.spacing
 
-        // SIGNALIS-style unit tag. GUESS: decorative; rename freely.
-        Row {
+        // Penrose triangle mark.
+        Image {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 8
-                height: 8
-                color: Theme.primary
-            }
-
-            BarText {
-                text: "Penrose"
-                font.pixelSize: Theme.fontSize
-                font.bold: true
-                color: Theme.primary
-            }
+            source: Qt.resolvedUrl("../assets/penrose-logo.svg")
+            sourceSize.height: Theme.logoSize
+            height: Theme.logoSize
+            fillMode: Image.PreserveAspectFit
+            smooth: true
         }
 
         Workspaces {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
         }
-
-        WindowTitle {
-            anchors.verticalCenter: parent.verticalCenter
-            maxWidth: Math.max(0, center.x - left.x - x - 40)
-        }
-    }
-
-    Clock {
-        id: center
-        anchors.centerIn: parent
     }
 
     Row {
         anchors.right: parent.right
-        anchors.rightMargin: Theme.barPadding
+        anchors.rightMargin: Theme.barPadding - 8
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.spacing
+        spacing: 2
 
-        KeyboardLayout { anchors.verticalCenter: parent.verticalCenter }
         Tray {
             anchors.verticalCenter: parent.verticalCenter
             barWindow: bar
         }
+        KeyboardLayout { anchors.verticalCenter: parent.verticalCenter }
         Volume { anchors.verticalCenter: parent.verticalCenter }
+        Stat {
+            anchors.verticalCenter: parent.verticalCenter
+            interactive: false
+            label: Strings.cpu
+            value: Math.round(SystemStats.cpu * 100) + "%"
+        }
+        Stat {
+            anchors.verticalCenter: parent.verticalCenter
+            interactive: false
+            label: Strings.memory
+            value: Math.round(SystemStats.memory * 100) + "%"
+        }
         Battery { anchors.verticalCenter: parent.verticalCenter }
+        Clock { anchors.verticalCenter: parent.verticalCenter }
     }
 }

@@ -1,0 +1,311 @@
+import QtQuick
+import qs.config
+import qs.services
+import qs.bar
+
+// Launcher contents (design "Протокол" + pinned apps from "В"):
+// a full-width #19201E sheet under the bar with an 80 px query line,
+// six pinned apps (Alt+1…6) or search results, and recent folders.
+Rectangle {
+    id: root
+
+    signal closeRequested()
+
+    property string query: ""
+    property int selected: 0
+    readonly property bool searching: query.trim() !== ""
+    readonly property var results: searching ? Apps.search(query, 8) : []
+    readonly property var items: searching ? results : Apps.pinned
+
+    function activate(index) {
+        const entry = root.items[index];
+        if (!entry)
+            return;
+        Apps.launch(entry);
+        root.closeRequested();
+    }
+
+    function move(delta) {
+        if (root.items.length === 0)
+            return;
+        root.selected = (root.selected + delta + root.items.length) % root.items.length;
+    }
+
+    function focusInput() {
+        input.forceActiveFocus();
+    }
+
+    onQueryChanged: selected = 0
+
+    color: Theme.surfaceContainer
+    implicitHeight: layout.implicitHeight + 32 + 26 + 1
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Theme.outline
+    }
+
+    Row {
+        id: layout
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.topMargin: 32
+        anchors.leftMargin: 30
+        anchors.rightMargin: 30
+        spacing: 64
+
+        Column {
+            id: main
+            width: layout.width - aside.width - layout.spacing
+            spacing: 22
+
+            // Query line. The red bar is the input cursor: static, never blinks.
+            Item {
+                width: parent.width
+                height: 84
+
+                TextInput {
+                    id: input
+                    anchors.left: parent.left
+                    anchors.leftMargin: 30
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.fg
+                    selectionColor: Theme.borderInactive
+                    selectedTextColor: Theme.fg
+                    font.family: Theme.fontCondensed
+                    font.pixelSize: 80
+                    font.weight: Font.DemiBold
+                    clip: true
+                    focus: true
+                    cursorDelegate: Item {}
+                    onTextChanged: root.query = text
+
+                    Keys.onPressed: event => {
+                        const alt = event.modifiers & Qt.AltModifier;
+                        if (alt && event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
+                            const entry = Apps.pinned[event.key - Qt.Key_1];
+                            if (entry) {
+                                Apps.launch(entry);
+                                root.closeRequested();
+                            }
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Escape) {
+                            root.closeRequested();
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            root.activate(root.selected);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab
+                                   || (!root.searching && event.key === Qt.Key_Right)) {
+                            root.move(1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab
+                                   || (!root.searching && event.key === Qt.Key_Left)) {
+                            root.move(-1);
+                            event.accepted = true;
+                        }
+                    }
+                }
+
+                Text {
+                    anchors.left: input.left
+                    anchors.verticalCenter: input.verticalCenter
+                    visible: input.text === ""
+                    text: Strings.launcherPrompt
+                    color: Theme.fgFaint
+                    font: input.font
+                }
+
+                Rectangle {
+                    width: 4
+                    height: 64
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: input.x + Math.min(input.cursorRectangle.x, input.width) - 10
+                    color: Theme.primary
+                }
+            }
+
+            Column {
+                x: 20
+                width: parent.width - 20
+                spacing: 12
+
+                Text {
+                    text: root.searching ? Strings.results : Strings.pinned
+                    color: Theme.fg
+                    font.family: Theme.fontSans
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                }
+
+                // Pinned grid.
+                Row {
+                    id: grid
+                    visible: !root.searching
+                    width: parent.width
+                    spacing: 10
+
+                    Repeater {
+                        model: Apps.pinned
+
+                        PinnedTile {
+                            required property var modelData
+                            required property int index
+                            width: (grid.width - grid.spacing * 5) / 6
+                            entry: modelData
+                            number: index + 1
+                            selected: root.selected === index
+                            onHoveredIn: root.selected = index
+                            onActivated: root.activate(index)
+                        }
+                    }
+                }
+
+                // Search results.
+                Column {
+                    visible: root.searching
+                    width: parent.width
+
+                    Repeater {
+                        model: root.results
+
+                        ResultRow {
+                            required property var modelData
+                            required property int index
+                            width: parent.width
+                            entry: modelData
+                            selected: root.selected === index
+                            onHoveredIn: root.selected = index
+                            onActivated: root.activate(index)
+                        }
+                    }
+
+                    Text {
+                        visible: root.results.length === 0
+                        height: 48
+                        verticalAlignment: Text.AlignVCenter
+                        leftPadding: 17
+                        text: Strings.nothingFound
+                        color: Theme.fgVariant
+                        font.family: Theme.fontSans
+                        font.pixelSize: 15
+                    }
+                }
+            }
+
+            Row {
+                x: 20
+                spacing: 28
+                Hint { keys: ["Alt", "1…6"]; label: Strings.hintPinned }
+                Hint { keys: root.searching ? ["↑ ↓"] : ["← →"]; label: Strings.hintSelect }
+                Hint { keys: ["Enter"]; label: Strings.hintOpen }
+                Hint { keys: ["Esc"]; label: Strings.hintClose }
+            }
+        }
+
+        // Recent folders.
+        Item {
+            id: aside
+            width: 380 + 33
+            height: main.height
+
+            Rectangle {
+                width: 1
+                height: parent.height
+                color: Theme.outline
+            }
+
+            Column {
+                x: 33
+                width: 380
+                spacing: 0
+
+                Text {
+                    bottomPadding: 6
+                    text: Strings.recentFolders
+                    color: Theme.fg
+                    font.family: Theme.fontSans
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                }
+
+                Repeater {
+                    model: RecentFolders.folders
+
+                    Rectangle {
+                        id: folderRow
+                        required property var modelData
+                        width: 380
+                        height: 42
+                        color: folderMouse.containsMouse ? Theme.hover : "transparent"
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.right: when.left
+                            anchors.rightMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideMiddle
+                            text: folderRow.modelData.display
+                            color: Theme.fg
+                            font.family: Theme.fontMono
+                            font.pixelSize: 13
+                        }
+
+                        Text {
+                            id: when
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: {
+                                const d = folderRow.modelData.modified;
+                                const today = new Date();
+                                today.setHours(0, 0, 0, 0);
+                                const day = 86400000;
+                                if (d >= today)
+                                    return Strings.today;
+                                if (d >= today - day)
+                                    return Strings.yesterday;
+                                return d.toLocaleDateString(Strings.locale, "d MMMM");
+                            }
+                            color: Theme.fgVariant
+                            font.family: Theme.fontSans
+                            font.pixelSize: 13
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: 1
+                            color: Theme.hover
+                        }
+
+                        MouseArea {
+                            id: folderMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                RecentFolders.open(folderRow.modelData);
+                                root.closeRequested();
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    visible: RecentFolders.folders.length === 0
+                    topPadding: 10
+                    text: Strings.noRecent
+                    color: Theme.fgVariant
+                    font.family: Theme.fontSans
+                    font.pixelSize: 13
+                }
+            }
+        }
+    }
+}
