@@ -25,6 +25,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.right: hintText.left
@@ -39,6 +40,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: hintText
         anchors.right: parent.right
         anchors.rightMargin: 10

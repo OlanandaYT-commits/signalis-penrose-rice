@@ -91,6 +91,7 @@ Row {
                 border.color: mouse.containsMouse || cell.open ? Theme.fg : Theme.fgVariant
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: (cell.modelData.title || cell.modelData.tooltipTitle || cell.modelData.id || "?").charAt(0).toUpperCase()
                     color: mouse.containsMouse || cell.open ? Theme.fg : Theme.fgVariant

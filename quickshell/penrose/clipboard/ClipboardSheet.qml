@@ -111,6 +111,7 @@ Rectangle {
             height: heading.implicitHeight
 
             Text {
+                textFormat: Text.PlainText
                 id: heading
                 text: Strings.t("Буфер обмена", "Clipboard")
                 color: Theme.fg
@@ -119,6 +120,7 @@ Rectangle {
                 font.weight: Font.DemiBold
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.right: parent.right
                 anchors.baseline: heading.baseline
                 text: Clipboard.available
@@ -191,6 +193,7 @@ Rectangle {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: input.left
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.text === ""
@@ -225,6 +228,7 @@ Rectangle {
                     color: tabMouse.containsMouse && !on ? Theme.hover : "transparent"
 
                     Text {
+                        textFormat: Text.PlainText
                         id: tabText
                         anchors.centerIn: parent
                         text: tab.modelData[1]
@@ -256,6 +260,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: Clipboard.checked && !Clipboard.available
             width: parent.width
             wrapMode: Text.Wrap
@@ -267,6 +272,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: Clipboard.available && root.items.length === 0
             text: root.query === "" && root.filter === "all" ? Strings.t("Пока ничего не скопировано", "Nothing copied yet")
                                                             : Strings.t("Ничего не найдено", "Nothing found")
@@ -309,6 +315,7 @@ Rectangle {
 
                     // Alt+number for the first nine rows.
                     Text {
+                        textFormat: Text.PlainText
                         id: number
                         x: 12
                         width: 14
@@ -320,6 +327,7 @@ Rectangle {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         id: kind
                         anchors.left: number.right
                         anchors.leftMargin: 8
@@ -432,6 +440,7 @@ Rectangle {
                             text: parent.modelData[0]
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.modelData[1]
                             color: Theme.textMuted
@@ -455,6 +464,7 @@ Rectangle {
                 border.color: root.wipeArmed ? Theme.primary : Theme.outline
 
                 Text {
+                    textFormat: Text.PlainText
                     id: wipeText
                     anchors.centerIn: parent
                     text: root.wipeArmed ? Strings.t("Точно очистить? Ещё раз", "Clear? Click again") : Strings.t("Очистить историю", "Clear history")
