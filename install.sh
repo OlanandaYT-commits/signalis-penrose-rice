@@ -69,7 +69,7 @@ ask_yes() { # ask_yes "question en" "вопрос ru" -> 0 for yes
 }
 
 usage() {
-    sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -200,6 +200,8 @@ check_niri_config() {
     local dup_ws
     dup_ws="$(comm -12 <(workspace_names "$niri_cfg") <(workspace_names "$root/niri/$lang.kdl") | tr '\n' ' ')"
     if [[ -n "$dup_ws" ]]; then
+        info "this usually means an older Penrose was pasted into config.kdl by hand" \
+             "обычно так бывает, если старый Penrose когда-то вставили в config.kdl вручную"
         die "config.kdl already declares these workspaces, remove them first: $dup_ws" \
             "в config.kdl уже объявлены эти рабочие пространства, сначала удалите их: $dup_ws"
     fi
@@ -265,7 +267,19 @@ validate() {
     local failed=0
     if command -v niri >/dev/null; then
         if (( dry_run )); then
-            run niri validate -c "$niri_cfg"
+            # Check the config as it would be after install, in a scratch copy.
+            local tmp
+            tmp="$(mktemp -d)"
+            { grep -Ev "$include_re" "$niri_cfg" | grep -Fxv "$include_marker" || true; } > "$tmp/config.kdl"
+            printf '\n%s\n' "$include_line" >> "$tmp/config.kdl"
+            cp "$root/niri/$lang.kdl" "$tmp/penrose.kdl"
+            if niri validate -c "$tmp/config.kdl" >/dev/null 2>&1; then
+                ok "niri validate would pass" "niri validate пройдёт"
+            else
+                niri validate -c "$tmp/config.kdl" 2>&1 | tail -n 20
+                warn "niri validate would fail with this config" "niri validate не пройдёт с этим конфигом"
+            fi
+            rm -rf "$tmp"
         elif niri validate -c "$niri_cfg"; then
             ok "niri validate passed" "niri validate пройден"
         else
@@ -286,7 +300,9 @@ validate() {
 
 reload() {
     if command -v noctalia >/dev/null && pgrep -x noctalia >/dev/null 2>&1; then
-        if run noctalia msg config-reload >/dev/null 2>&1; then
+        if (( dry_run )); then
+            run noctalia msg config-reload
+        elif noctalia msg config-reload >/dev/null 2>&1; then
             ok "Noctalia reloaded" "Noctalia перезагружена"
         else
             info "reload Noctalia yourself: noctalia msg config-reload" \
