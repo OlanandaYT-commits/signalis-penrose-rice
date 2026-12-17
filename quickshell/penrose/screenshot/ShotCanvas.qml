@@ -702,10 +702,12 @@ FocusScope {
             if (!moved || Screenshot.mode === "window") {
                 // A click: the window under it, or (QR, or no window) the whole screen.
                 const w = root.windowRects.find(r => event.x >= r.x && event.x < r.x + r.w && event.y >= r.y && event.y < r.y + r.h);
+                // No window under the click: what the setting says.
+                const active = root.windowRects.find(r => r.focused);
                 if (w && Screenshot.mode !== "qr")
                     root.select(w.x, w.y, w.w, w.h);
-                else if (Screenshot.mode === "window")
-                    root.selectAll();
+                else if (Screenshot.mode !== "qr" && Screenshot.clickEmpty === "active" && active)
+                    root.select(active.x, active.y, active.w, active.h);
                 else
                     root.selectAll();
             }

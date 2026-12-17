@@ -282,6 +282,25 @@ PanelWindow {
                 Text {
                     textFormat: Text.PlainText
                     width: 96
+                    text: Strings.t("Щелчок мимо окон", "Click outside windows")
+                    color: Theme.textMuted
+                    font.family: Theme.fontSans
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+                Segmented {
+                    textSize: 12
+                    model: [["screen", Strings.t("Весь экран", "Whole screen")], ["active", Strings.t("Активное окно", "Active window")]]
+                    current: Screenshot.clickEmpty
+                    onPicked: value => {
+                        Screenshot.clickEmpty = value;
+                        Screenshot.saveSettings();
+                    }
+                }
+
+                Text {
+                    textFormat: Text.PlainText
+                    width: 96
                     text: Strings.t("Вид выделения", "Selection look")
                     color: Theme.textMuted
                     font.family: Theme.fontSans

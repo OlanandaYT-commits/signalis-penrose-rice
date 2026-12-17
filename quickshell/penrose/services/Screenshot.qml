@@ -27,7 +27,9 @@ Singleton {
     id: root
 
     readonly property string tool: Quickshell.shellPath("bin/penrose-shot")
-    readonly property string runtimeDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/penrose-shot"
+    // Only inside the user's private runtime folder; without it the tool
+    // refuses to work rather than put pictures in a shared /tmp.
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") ? Quickshell.env("XDG_RUNTIME_DIR") + "/penrose-shot" : ""
     readonly property string stateFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/signalis-penrose/screenshot.json"
 
     // "" idle, "countdown", "freezing", "select"
@@ -53,6 +55,8 @@ Singleton {
     // What Enter (and quick mode) does: "copy,save", "copy" or "save".
     property string afterCapture: "copy,save"
     property bool loupe: true
+    // A plain click where there is no window: "screen" or "active" window.
+    property string clickEmpty: "screen"
     property int delay: 0
     // { screen, x, y, w, h } in logical pixels.
     property var lastRect: null
@@ -122,6 +126,17 @@ Singleton {
         }
     }
 
+    // The frozen screen pictures are private; remove them as soon as the
+    // selection is over (cropped shots live on in out-*.png for the cards).
+    function _dropFrames() {
+        const files = Object.values(root.frames);
+        root.frames = ({});
+        if (files.length > 0)
+            Quickshell.execDetached(["rm", "-f", "--"].concat(files));
+    }
+
+    onPhaseChanged: if (phase !== "select" && phase !== "freezing") root._dropFrames()
+
     function cancel() {
         countdownTimer.stop();
         freezeDelay.stop();
@@ -155,6 +170,12 @@ Singleton {
     }
 
     function _freeze() {
+        if (root.runtimeDir === "") {
+            root.phase = "";
+            root._error(Strings.t("Снимок не сделан", "No screenshot taken"),
+                        Strings.t("Нет папки XDG_RUNTIME_DIR для временных файлов.", "XDG_RUNTIME_DIR is not set, no private folder for temporary files."));
+            return;
+        }
         if (root.missingTool("grim")) {
             root.phase = "";
             root._error(Strings.t("Снимок не сделан", "No screenshot taken"),
@@ -178,8 +199,15 @@ Singleton {
             root.frames = frames;
             if (root.mode === "screen") {
                 // No selection needed: the frame of the focused output is the shot.
+                // This frame becomes the shot itself, so it must not be
+                // removed with the others (see _dropFrames).
+                const shot = frames[root.activeScreen] ?? frames[names[0]];
+                const others = names.map(n => frames[n]).filter(f => f !== shot);
+                root.frames = ({});
                 root.phase = "";
-                root._finishFile(frames[root.activeScreen] ?? frames[names[0]], root.afterCapture, 0, 0);
+                if (others.length > 0)
+                    Quickshell.execDetached(["rm", "-f", "--"].concat(others));
+                root._finishFile(shot, root.afterCapture, 0, 0);
             } else {
                 root.phase = "select";
             }
@@ -296,8 +324,15 @@ Singleton {
         root._run([root.tool, "copy-text"], text, () => {});
     }
 
+    // Only web links (from a QR code) or our own saved file are opened.
+    function openLink(url) {
+        const first = (url ?? "").split("\n")[0];
+        if (/^https?:\/\/[^\s]+$/i.test(first))
+            Quickshell.execDetached(["xdg-open", first]);
+    }
+
     function open(path) {
-        if (path)
+        if (path && path.startsWith("/"))
             Quickshell.execDetached(["xdg-open", path]);
     }
 
@@ -383,6 +418,7 @@ Singleton {
             frameStyle: root.frameStyle,
             afterCapture: root.afterCapture,
             loupe: root.loupe,
+            clickEmpty: root.clickEmpty,
             delay: root.delay,
             lastRect: root.lastRect
         }, null, 2) + "\n");
@@ -400,6 +436,8 @@ Singleton {
                     root.frameStyle = s.frameStyle;
                 if (["copy,save", "copy", "save"].indexOf(s.afterCapture) >= 0)
                     root.afterCapture = s.afterCapture;
+                if (s.clickEmpty === "screen" || s.clickEmpty === "active")
+                    root.clickEmpty = s.clickEmpty;
                 if (typeof s.loupe === "boolean")
                     root.loupe = s.loupe;
                 if (typeof s.delay === "number")
@@ -414,7 +452,7 @@ Singleton {
 
     Process {
         running: true
-        command: ["sh", "-c", "mkdir -p \"$1\" \"$(dirname \"$2\")\" && chmod 700 \"$1\"; exec \"$3\" check", "sh", root.runtimeDir, root.stateFile, root.tool]
+        command: ["sh", "-c", "[ -n \"$1\" ] && mkdir -p -m 700 \"$1\"; mkdir -p \"$(dirname \"$2\")\"; exec \"$3\" check", "sh", root.runtimeDir, root.stateFile, root.tool]
         stdout: StdioCollector {
             onStreamFinished: {
                 const tools = {};
