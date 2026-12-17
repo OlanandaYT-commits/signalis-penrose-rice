@@ -217,6 +217,11 @@ bar_env() {
     polkit_env="PENROSE_POLKIT=off"; wall_env=""; notif="$notifications"
     if noctalia_off; then
         polkit_env="PENROSE_POLKIT=on"; wall_env="PENROSE_WALLPAPER=$wallpaper"; notif=on
+        # Another password agent already running (hyprpolkitagent, polkit-gnome,
+        # KDE's...) keeps the job: only one can be registered.
+        if pgrep -f 'polkit-gnome-authentication-agent|polkit-kde-authentication-agent|polkit-mate-authentication-agent|hyprpolkitagent|lxpolkit|mate-polkit' >/dev/null 2>&1; then
+            polkit_env="PENROSE_POLKIT=off"
+        fi
     fi
 }
 
