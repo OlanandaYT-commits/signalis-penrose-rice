@@ -8,6 +8,7 @@
 # Needs gdbus (part of glib2). Exits with code 3 when it is missing.
 set -uo pipefail
 
+command -v setpriv >/dev/null || { echo "penrose-logind-watch: setpriv not found" >&2; exit 3; }
 command -v gdbus >/dev/null || { echo "penrose-logind-watch: gdbus not found" >&2; exit 3; }
 
 login1=(--system --dest org.freedesktop.login1)
@@ -29,7 +30,10 @@ fi
 #   /org/freedesktop/login1/session/_32: org.freedesktop.login1.Session.Lock ()
 # A plain read loop, not awk: some awks (mawk) hold piped input back until a
 # whole block has arrived, which would let the computer sleep unlocked.
-gdbus monitor "${login1[@]}" | while IFS= read -r line; do
+# gdbus runs as our direct child with --pdeathsig, so it stops together with
+# this script instead of staying behind when the lock process goes away.
+exec 3< <(exec setpriv --pdeathsig TERM gdbus monitor "${login1[@]}")
+while IFS= read -r line <&3; do
     case "$line" in
         *" org.freedesktop.login1.Manager.PrepareForSleep (true,)") echo sleep ;;
         *" org.freedesktop.login1.Manager.PrepareForSleep (false,)") echo wake ;;

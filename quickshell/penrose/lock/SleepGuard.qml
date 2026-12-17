@@ -62,8 +62,11 @@ Scope {
 
     Process {
         id: inhibitor
-        command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Penrose",
-            "--why=Lock the screen before sleep", "sleep", "infinity"]
+        // setpriv --pdeathsig: if this lock process is killed or crashes,
+        // the inhibitor goes with it instead of staying behind forever.
+        command: ["setpriv", "--pdeathsig", "KILL", "systemd-inhibit", "--what=sleep", "--mode=delay",
+            "--who=Penrose", "--why=Lock the screen before sleep",
+            "setpriv", "--pdeathsig", "KILL", "sleep", "infinity"]
         // If it dies on its own (logind restarted), take it again.
         onRunningChanged: {
             if (!running && root.holdInhibitor)
@@ -80,7 +83,7 @@ Scope {
     Process {
         id: watcher
         running: root.enabled
-        command: [Quickshell.shellPath("bin/penrose-logind-watch")]
+        command: ["setpriv", "--pdeathsig", "TERM", Quickshell.shellPath("bin/penrose-logind-watch")]
         stdout: SplitParser {
             onRead: line => root._handle(line.trim())
         }
