@@ -22,7 +22,7 @@ Run the installer from the repository root:
 ./install.sh --dry-run       # show what would change
 ```
 
-The installer checks for Niri, Noctalia and the IBM Plex fonts, and lists the shortcuts in your `config.kdl` that Penrose will take over. It backs up every file it touches to `~/.local/state/signalis-penrose/`, copies the profile, and adds `include "penrose.kdl"` at the end of `config.kdl` (includes are positional, so Penrose binds only win when the include comes last). Then it runs `niri validate` and `noctalia config validate`. If either fails, it puts the backup back. To switch languages, run it again with the other `--lang`.
+The installer checks for Niri, Noctalia and the IBM Plex fonts, and keeps your own shortcuts: a Penrose key that `config.kdl` already uses is left out (`--penrose-keys` lets Penrose take them over instead). It backs up every file it touches to `~/.local/state/signalis-penrose/`, copies the profile, and adds `include "penrose.kdl"` at the end of `config.kdl` (includes are positional, so Penrose layout and window rules only win when the include comes last). Then it runs `niri validate` and `noctalia config validate`. If either fails, it puts the backup back. To switch languages, run it again with the other `--lang`.
 
 Settings saved through Noctalia's UI can override the TOML files. If needed, select Penrose and your language in Settings. Log out and back in if the interface language stays cached.
 
