@@ -6,6 +6,10 @@
    - every TextInput/TextEdit needs `cursorDelegate:` (Qt's own cursor blinks)
    - no animation that loops forever (`loops: Animation.Infinite`)
    - no Timer that flips `visible`/`opacity` on its own
+3. Security: every `Text` must set `textFormat`. Qt shows text that looks like
+   HTML as rich text, and rich text can load pictures from the web. Wi-Fi
+   names, Bluetooth names, notifications, track titles, QR codes and
+   polkit messages come from other people, so they must be plain text.
 
 Usage: tests/check-qml.py [QMLFORMAT]   (default: qmlformat or pyside6-qmlformat)
 """
@@ -65,6 +69,9 @@ def main():
                     problems.append(f"{rel}:{line_of(text, pos)}: {kind} without cursorDelegate (default cursor blinks)")
         for m in re.finditer(r"loops\s*:\s*Animation\.Infinite", text):
             problems.append(f"{rel}:{line_of(text, m.start())}: animation loops forever")
+        for pos, block in blocks(text, "Text"):
+            if "textFormat" not in block:
+                problems.append(f"{rel}:{line_of(text, pos)}: Text without textFormat (set Text.PlainText)")
         for pos, block in blocks(text, "Timer"):
             if "repeat: true" in block and re.search(r"\b(visible|opacity)\s*=", block):
                 problems.append(f"{rel}:{line_of(text, pos)}: repeating Timer changes visible/opacity (blinking)")
