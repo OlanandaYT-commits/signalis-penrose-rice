@@ -185,16 +185,6 @@ Rectangle {
             Column {
                 visible: root.section === 0
                 width: parent.width
-                ChoiceRow {
-                    // The colour schemes found next to Noctalia's palettes.
-                    visible: Theme.paletteNames.length > 1
-                    custom: true
-                    current: Theme.paletteName
-                    onChosen: value => Theme.setPalette(value)
-                    title: Strings.t("Тема", "Theme")
-                    description: Strings.t("Цвета панели и Noctalia вместе.", "Colours of the bar and Noctalia together.")
-                    options: Theme.paletteNames.map(n => [n, n])
-                }
                 SwitchRow {
                     custom: true
                     current: Theme.pixel

@@ -203,4 +203,4 @@ Every change is written at once to `~/.config/penrose/settings.json` and applied
 
 The old variables still work and win over the file: `PENROSE_CLIPBOARD=off`, `PENROSE_CLIPBOARD_LIMIT_GB`, `PENROSE_OSD=off`, `PENROSE_POLKIT=off`, `PENROSE_REDUCE_MOTION=1`, `PENROSE_LANG`, `PENROSE_LOCK_AFTER`, `PENROSE_SCREEN_OFF_AFTER` (seconds) and `PENROSE_LOCK_ON_SLEEP=off`. A setting held by one is shown locked in the window with the variable's name.
 
-Theme, pixel look, night mode and the screenshot click action are shown in the window but stay owned by their own parts of the shell (`Theme`, `NightMode`, `Screenshot`); the window only calls them, so there is one source of truth for each.
+Pixel look, night mode and the screenshot click action are shown in the window but stay owned by their own parts of the shell (`Theme`, `NightMode`, `Screenshot`); the window only calls them, so there is one source of truth for each.
