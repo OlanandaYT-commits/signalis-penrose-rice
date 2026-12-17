@@ -100,6 +100,7 @@ PanelWindow {
             border.color: Theme.outline
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "×"
                 color: Theme.fg

@@ -102,6 +102,7 @@ PanelWindow {
                             spacing: 3
 
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
                                 text: card.modelData.title
                                 elide: Text.ElideRight
@@ -111,6 +112,7 @@ PanelWindow {
                                 font.weight: Font.DemiBold
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 visible: !card.hasText && card.modelData.text !== ""
                                 width: parent.width
                                 text: card.modelData.text
@@ -124,6 +126,7 @@ PanelWindow {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: "×"
                             color: closeMouse.containsMouse ? Theme.fg : Theme.textMuted
                             font.family: Theme.fontSans
@@ -182,9 +185,9 @@ PanelWindow {
                             onClicked: Screenshot.copyText(card.modelData.text)
                         }
                         FlatButton {
-                            visible: card.modelData.kind === "qr" && /^[a-z][a-z0-9+.-]*:\/\//i.test(card.modelData.text.split("\n")[0])
+                            visible: card.modelData.kind === "qr" && /^https?:\/\/[^\s]+$/i.test(card.modelData.text.split("\n")[0])
                             text: Strings.t("Открыть ссылку", "Open link")
-                            onClicked: Screenshot.open(card.modelData.text.split("\n")[0])
+                            onClicked: Screenshot.openLink(card.modelData.text)
                         }
                         FlatButton {
                             visible: card.isImage && card.modelData.path !== ""

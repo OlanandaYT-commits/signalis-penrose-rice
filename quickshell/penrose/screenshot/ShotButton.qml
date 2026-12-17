@@ -31,6 +31,7 @@ Rectangle {
         spacing: 7
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
             color: root.selected || root.accent ? Theme.fg : Theme.fgVariant
@@ -39,6 +40,7 @@ Rectangle {
             font.weight: root.selected || root.accent ? Font.DemiBold : Font.Normal
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             visible: root.key !== ""
             text: root.key

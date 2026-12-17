@@ -46,6 +46,7 @@ PanelWindow {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: digit
             x: 22
             anchors.verticalCenter: parent.verticalCenter
@@ -65,6 +66,7 @@ PanelWindow {
             spacing: 3
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: Strings.t("Снимок через…", "Screenshot in…")
                 elide: Text.ElideRight
@@ -74,6 +76,7 @@ PanelWindow {
                 font.weight: Font.DemiBold
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: Strings.t("Подготовьте экран. Esc или щелчок отменяют.", "Set the screen up. Esc or a click cancels.")
                 wrapMode: Text.Wrap

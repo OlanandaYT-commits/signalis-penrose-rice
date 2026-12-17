@@ -74,6 +74,7 @@ Item {
         border.color: Theme.outline
 
         Text {
+            textFormat: Text.PlainText
             id: captionText
             anchors.centerIn: parent
             text: Math.floor(root.px * root.ratio) + ", " + Math.floor(root.py * root.ratio)

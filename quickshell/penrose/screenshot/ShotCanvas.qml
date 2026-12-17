@@ -388,6 +388,7 @@ FocusScope {
             border.color: Theme.outline
 
             Text {
+                textFormat: Text.PlainText
                 id: titleText
                 x: 8
                 anchors.verticalCenter: parent.verticalCenter
@@ -477,6 +478,7 @@ FocusScope {
                 spacing: 16
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
                         switch (Screenshot.mode) {
@@ -511,6 +513,7 @@ FocusScope {
                             text: parent.modelData[0]
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.modelData[1]
                             color: Theme.textMuted

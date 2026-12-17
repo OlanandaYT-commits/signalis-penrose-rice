@@ -101,6 +101,7 @@ PanelWindow {
             spacing: 14
 
             Text {
+                textFormat: Text.PlainText
                 text: Strings.t("Снимок экрана", "Screenshot")
                 color: Theme.fg
                 font.family: Theme.fontSans
@@ -130,6 +131,7 @@ PanelWindow {
                             color: Theme.primary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             x: 14
                             anchors.verticalCenter: parent.verticalCenter
                             text: String(row.index + 1)
@@ -138,6 +140,7 @@ PanelWindow {
                             font.pixelSize: 12
                         }
                         Text {
+                            textFormat: Text.PlainText
                             x: 38
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 38 - keyHint.width - 28
@@ -149,6 +152,7 @@ PanelWindow {
                             font.weight: row.isSelected ? Font.DemiBold : Font.Normal
                         }
                         Text {
+                            textFormat: Text.PlainText
                             id: keyHint
                             anchors.right: parent.right
                             anchors.rightMargin: 14
@@ -175,6 +179,7 @@ PanelWindow {
                 spacing: 6
 
                 Text {
+                    textFormat: Text.PlainText
                     text: Strings.t("Задержка перед снимком", "Delay before the shot")
                     color: Theme.textMuted
                     font.family: Theme.fontSans
@@ -203,6 +208,7 @@ PanelWindow {
                 spacing: 6
 
                 Text {
+                    textFormat: Text.PlainText
                     text: Strings.t("Вид выделения (Tab меняет и во время выбора)", "Selection look (Tab changes it while choosing too)")
                     color: Theme.textMuted
                     font.family: Theme.fontSans
@@ -231,6 +237,7 @@ PanelWindow {
                 spacing: 6
 
                 Text {
+                    textFormat: Text.PlainText
                     text: Strings.t("Что делает Enter", "What Enter does")
                     color: Theme.textMuted
                     font.family: Theme.fontSans
@@ -261,6 +268,7 @@ PanelWindow {
                 readonly property var missing: ["grim", "wl-copy", "tesseract", "zbarimg"].filter(t => Screenshot.missingTool(t))
 
                 Text {
+                    textFormat: Text.PlainText
                     text: Strings.t("Не хватает программ (без них часть функций не работает):", "Missing programs (some functions need them):")
                     color: Theme.fgVariant
                     font.family: Theme.fontSans
@@ -269,6 +277,7 @@ PanelWindow {
                 Repeater {
                     model: parent.missing
                     Text {
+                        textFormat: Text.PlainText
                         required property string modelData
                         text: Screenshot.installHint(modelData)
                         color: Theme.textMuted
@@ -297,6 +306,7 @@ PanelWindow {
                             text: parent.modelData[0]
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.modelData[1]
                             color: Theme.textMuted
