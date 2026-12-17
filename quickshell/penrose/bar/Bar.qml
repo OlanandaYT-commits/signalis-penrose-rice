@@ -126,6 +126,9 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
         }
-        Clock { anchors.verticalCenter: parent.verticalCenter }
+        Clock {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
     }
 }

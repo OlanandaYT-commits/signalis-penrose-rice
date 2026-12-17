@@ -10,7 +10,7 @@ import Quickshell.Services.SystemTray
 Singleton {
     id: root
 
-    // "", "battery", "cpu", "cpuGraph", "memory", "memoryGraph", "sound", "mixer", "tray", "trayMore", "wifi", "notifications", "media", "quick", "system"
+    // "", "battery", "cpu", "cpuGraph", "memory", "memoryGraph", "sound", "mixer", "tray", "trayMore", "wifi", "notifications", "media", "quick", "system", "calendar"
     property string current: ""
     property string screenName: ""
     // Right edge of the bar cell, in screen coordinates.

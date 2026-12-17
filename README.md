@@ -73,6 +73,10 @@ The bar hides empty workspaces. Niri always keeps one extra unnamed workspace at
 
 Run `./install.sh --uninstall`. It turns the Penrose bar off and removes it if it was on, removes the include and the Penrose files and puts back the files the first install replaced. If you changed Noctalia settings in the UI, restore the backed-up Noctalia state with Noctalia stopped.
 
+## App colours
+
+The same palette for programs other than the bar: kitty, btop, GTK 3/4 apps, Qt apps (qt6ct) and KDE apps such as Dolphin. `./install.sh --apps` (or `themes/apply.sh install`) adds them; `--uninstall` puts your own config files back exactly as they were. Every file it touches is copied to `~/.local/state/signalis-penrose/apps/` first, and your own settings stay: it only adds an include or an import line, or changes the colour setting. The files in `themes/` are generated from the palette by `tools/build-themes.py`. For Qt, set `QT_QPA_PLATFORMTHEME=qt6ct` in your session; for GTK 4 apps with libadwaita the colours apply after a restart.
+
 ## AI assistance and license
 
 This rice was created primarily with AI assistance. An estimated 3% was written by hand.
