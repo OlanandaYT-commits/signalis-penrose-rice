@@ -46,3 +46,5 @@ Remove the Niri include, remove the four Penrose files, and restore any settings
 This rice was created primarily with AI assistance. An estimated 3% was written by hand.
 
 The published code and configuration are available under the [MIT License](LICENSE). See [credits](CREDITS.md) for attribution.
+
+The MIT License lets anyone use, change and share this project. We also ask, as a request and not a license term, that nobody uses it for malware, breaking into systems without permission, fraud, spying on people or other harm.
