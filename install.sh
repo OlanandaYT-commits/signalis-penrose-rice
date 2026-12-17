@@ -280,7 +280,13 @@ restore_backup() {
         fi
     done
     if [[ -f "$dir${niri_cfg#"$cfg"}" ]]; then
-        run install -Dm644 "$dir${niri_cfg#"$cfg"}" "$niri_cfg"
+        # Written into the existing file, so a symlink (dotfile managers) and
+        # the file mode stay as they were.
+        if (( dry_run )); then
+            run "restore $niri_cfg"
+        else
+            cat "$dir${niri_cfg#"$cfg"}" > "$niri_cfg"
+        fi
     fi
 }
 
