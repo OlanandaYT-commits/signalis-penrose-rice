@@ -46,6 +46,7 @@ Card {
             spacing: 2
 
             Text {
+                textFormat: Text.PlainText
                 text: Math.round(root.level * 100) + "%"
                 color: root.warn ? Theme.error : Theme.fg
                 font.family: Theme.fontCondensed

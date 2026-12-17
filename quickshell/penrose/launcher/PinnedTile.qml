@@ -22,6 +22,7 @@ Rectangle {
     border.color: selected ? Theme.outline : Theme.hover
 
     Text {
+        textFormat: Text.PlainText
         x: 10
         y: 8
         text: root.number
@@ -47,6 +48,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, root.width - 16)
             elide: Text.ElideRight

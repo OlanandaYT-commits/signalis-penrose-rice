@@ -78,6 +78,7 @@ Rectangle {
             height: 52
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: Strings.keysTitle
                 color: Theme.fg
@@ -101,6 +102,7 @@ Rectangle {
                         height: parent.height
 
                         Text {
+                            textFormat: Text.PlainText
                             id: tabText
                             anchors.centerIn: parent
                             text: root.layerName(tab.index)
@@ -163,6 +165,7 @@ Rectangle {
                             border.color: isBound ? Theme.outline : Theme.hover
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: key.modelData[0]
                                 color: key.isBound ? Theme.fg : Theme.fgFaint
@@ -220,6 +223,7 @@ Rectangle {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - combo.width - 36
@@ -269,6 +273,7 @@ Rectangle {
             spacing: 28
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: Strings.keysSource + " · " + KeyBinds.binds.length
                 color: Theme.fgFaint
@@ -280,6 +285,7 @@ Rectangle {
                 spacing: 8
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "← →" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.ru ? "Слой" : "Layer"
                     color: Theme.fgVariant
@@ -292,6 +298,7 @@ Rectangle {
                 spacing: 8
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.hintClose
                     color: Theme.fgVariant

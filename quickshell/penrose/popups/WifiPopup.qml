@@ -144,6 +144,7 @@ Card {
                         Keys.onEnterPressed: go.submit()
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: password.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: Strings.t("Пароль сети", "Network password")

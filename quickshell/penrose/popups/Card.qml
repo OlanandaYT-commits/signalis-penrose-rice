@@ -24,6 +24,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: heading
         x: 16
         y: 15
@@ -35,6 +36,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.right: parent.right
         anchors.rightMargin: 16
         anchors.baseline: heading.baseline

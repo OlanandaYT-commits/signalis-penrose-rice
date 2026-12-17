@@ -77,6 +77,7 @@ Rectangle {
             height: 48
 
             Text {
+                textFormat: Text.PlainText
                 x: 20
                 anchors.verticalCenter: parent.verticalCenter
                 text: Strings.session
@@ -119,6 +120,7 @@ Rectangle {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
                         color: Theme.fg
@@ -160,6 +162,7 @@ Rectangle {
                 spacing: 10
 
                 Text {
+                    textFormat: Text.PlainText
                     text: (root.actions[root.confirming]?.label ?? "") + ". " + Strings.confirmQuestion
                     color: Theme.fg
                     font.family: Theme.displayFont(text)
@@ -168,6 +171,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: Strings.confirmNote
@@ -184,6 +188,7 @@ Rectangle {
                         spacing: 8
                         Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Enter" }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: Strings.confirmYes
                             color: Theme.fgVariant
@@ -196,6 +201,7 @@ Rectangle {
                         spacing: 8
                         Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: Strings.cancel
                             color: Theme.fgVariant
@@ -227,6 +233,7 @@ Rectangle {
 
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "↑ ↓" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.hintLetter
                     rightPadding: 20
@@ -236,6 +243,7 @@ Rectangle {
                 }
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.hintClose
                     color: Theme.fgVariant

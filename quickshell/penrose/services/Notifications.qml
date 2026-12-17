@@ -70,8 +70,15 @@ Singleton {
             root.hideToast(n);
     }
 
+    // An app that floods the daemon must not fill the memory: past this many,
+    // the oldest are dismissed.
+    readonly property int maxKept: 200
+
     function _add(n) {
         n.tracked = true;
+        const kept = root.list;
+        for (let i = root.maxKept; i < kept.length; i++)
+            kept[i].dismiss();
         const times = Object.assign({}, root._times);
         times[n.id] = new Date();
         root._times = times;

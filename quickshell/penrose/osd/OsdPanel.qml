@@ -20,6 +20,7 @@ Rectangle {
         spacing: 16
 
         Text {
+            textFormat: Text.PlainText
             id: labelText
             anchors.verticalCenter: parent.verticalCenter
             width: 76
@@ -47,6 +48,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: valueText
             anchors.verticalCenter: parent.verticalCenter
             width: 56

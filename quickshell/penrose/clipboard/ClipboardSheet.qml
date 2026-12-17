@@ -65,6 +65,7 @@ Rectangle {
             height: heading.implicitHeight
 
             Text {
+                textFormat: Text.PlainText
                 id: heading
                 text: Strings.t("Буфер обмена", "Clipboard")
                 color: Theme.fg
@@ -73,6 +74,7 @@ Rectangle {
                 font.weight: Font.DemiBold
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.right: parent.right
                 anchors.baseline: heading.baseline
                 text: Clipboard.available ? String(Clipboard.entries.length) : ""
@@ -126,6 +128,7 @@ Rectangle {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.left: input.left
                 anchors.verticalCenter: parent.verticalCenter
                 visible: input.text === ""
@@ -145,6 +148,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: Clipboard.checked && !Clipboard.available
             width: parent.width
             wrapMode: Text.Wrap
@@ -156,6 +160,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: Clipboard.available && root.items.length === 0
             text: root.query === "" ? Strings.t("Пока ничего не скопировано", "Nothing copied yet")
                                     : Strings.t("Ничего не найдено", "Nothing found")
@@ -192,6 +197,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: kind
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
@@ -247,6 +253,7 @@ Rectangle {
                         text: parent.modelData[0]
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData[1]
                         color: Theme.textMuted

@@ -23,6 +23,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: label
         anchors.centerIn: parent
         width: Math.min(implicitWidth, root.width - 20)
