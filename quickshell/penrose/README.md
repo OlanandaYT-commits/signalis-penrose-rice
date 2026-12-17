@@ -204,3 +204,7 @@ Every change is written at once to `~/.config/penrose/settings.json` and applied
 The old variables still work and win over the file: `PENROSE_CLIPBOARD=off`, `PENROSE_CLIPBOARD_LIMIT_GB`, `PENROSE_OSD=off`, `PENROSE_POLKIT=off`, `PENROSE_REDUCE_MOTION=1`, `PENROSE_LANG`, `PENROSE_LOCK_AFTER`, `PENROSE_SCREEN_OFF_AFTER` (seconds) and `PENROSE_LOCK_ON_SLEEP=off`. A setting held by one is shown locked in the window with the variable's name.
 
 Settings marked "soon" in the window are saved but nothing reads them yet. Until then: the pixel look and night mode are switched in the quick panel, the screenshot options in the screenshot menu, and the theme by the system menu's **Colour theme**. Code reads a setting with `Settings.value("section.name")`.
+
+## Colour profiles
+
+Five profiles: Penrose (default, unchanged), Medbay (cold teal), Amber (CRT terminal), Poster (light, cream and red) and Frost (light, cold grey-white). Red is the accent in all of them and still means only "current or selected". Switch in the quick panel, the logo menu («Цветовая тема») or the settings window; the bar, the lock screen and the wallpaper change at once, and kitty, btop, GTK and Qt programs follow if `themes/apply.sh install` was run. Colours live in `tools/profiles.py`; `tools/build-themes.py` checks contrast (text 4.5:1 or more, main text 7:1) and writes `config/Profiles.qml`, `themes/<profile>/` and `noctalia/palettes/`; `tools/build-wallpapers.py` recolours the wallpapers. Preview: `docs/profiles-preview.png`.

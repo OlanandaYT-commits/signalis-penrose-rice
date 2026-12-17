@@ -27,7 +27,7 @@ Singleton {
 
     // Defaults for every key. The type of the default is the type of the key.
     readonly property var defaults: ({
-        "appearance.theme": "penrose",        // "penrose" | "replika"
+        "appearance.theme": "penrose",        // colour profile: penrose | medbay | amber | poster | frost
         "appearance.pixelMode": false,
         "appearance.nightMode": "off",        // "off" | "soft" | "warm"
         "appearance.reduceMotion": false,
