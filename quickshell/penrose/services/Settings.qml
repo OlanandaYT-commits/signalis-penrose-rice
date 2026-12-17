@@ -47,6 +47,10 @@ Singleton {
         "clipboard.enabled": true,
         "clipboard.limitGb": 2,
 
+        "tray.overflow": true,                // extra icons wait under an arrow
+        "tray.pinned": [],                    // app ids always on the bar
+        "tray.hidden": [],                    // app ids never on the bar
+
         "notifications.dnd": false,
 
         "screenshot.clickAction": "screen",   // "screen" | "window"
