@@ -1,0 +1,123 @@
+# Penrose shell (Quickshell), beta
+
+A custom [Quickshell](https://quickshell.org) shell for the Penrose rice, meant to replace Noctalia piece by piece. Written for Quickshell 0.3 and Niri 26.04. Visual style: "Протокол" for the bar and launcher, "Досье" for the lock screen.
+
+Pieces so far:
+
+- **Bar** on every screen: logo, Niri workspaces, tray, keyboard layout, sound, CPU, memory, battery, clock.
+- **Launcher**: a full-width sheet under the bar with search, six pinned apps (Alt+1…6) and recent folders.
+- **Lock screen**: a personnel-file card with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
+- **Sound and brightness level** that pops up at the bottom for 1.5 s after a change.
+- **Session menu**: lock, sleep, log out, restart, shut down. The last three ask once more.
+- **Administrator password window** (polkit agent).
+- **Key cheatsheet**: a drawn keyboard with your niri binds, per modifier layer.
+- **Music** in the bar (MPRIS): what plays, with a card for previous / play / next and the player choice.
+- **Quick panel**: Wi-Fi, Bluetooth, microphone and "do not disturb" switches, sound and brightness sliders, Bluetooth devices.
+- **Clipboard history** with search (cliphist).
+- **Caps Lock warning** on the lock screen.
+- **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
+
+Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
+
+## Try it next to Noctalia
+
+```bash
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "$cfg/quickshell"
+ln -s "$PWD/quickshell/penrose" "$cfg/quickshell/penrose"
+qs -c penrose                                # bar, launcher, menus
+qs -p "$cfg/quickshell/penrose/lock.qml"     # lock and auto-lock
+```
+
+Hide the Noctalia bar while testing, or both bars reserve space. Test the lock screen in a nested niri session first. Only one polkit agent can run at a time, so turn off Noctalia's before relying on this one. Brightness needs `brightnessctl`, Bluetooth needs BlueZ, music needs a player with MPRIS (most do).
+
+To start both at login and use Penrose instead of Noctalia, add to your niri config:
+
+```kdl
+spawn-at-startup "qs" "-c" "penrose"
+spawn-at-startup "qs" "-p" "/home/YOU/.config/quickshell/penrose/lock.qml"
+
+binds {
+    Mod+Space repeat=false { spawn "qs" "-c" "penrose" "ipc" "call" "launcher" "toggle"; }
+    Mod+Alt+L repeat=false allow-inhibiting=false { spawn "qs" "-p" "/home/YOU/.config/quickshell/penrose/lock.qml" "ipc" "call" "lock" "lock"; }
+    Mod+Shift+P repeat=false hotkey-overlay-title="Session menu" { spawn "qs" "-c" "penrose" "ipc" "call" "power" "toggle"; }
+    Mod+F1 repeat=false hotkey-overlay-title="Key cheatsheet" { spawn "qs" "-c" "penrose" "ipc" "call" "keys" "toggle"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "qs" "-c" "penrose" "ipc" "call" "osd" "brightnessUp"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "qs" "-c" "penrose" "ipc" "call" "osd" "brightnessDown"; }
+}
+```
+
+Replace `/home/YOU` with your home folder (niri does not expand `~` in arguments). Sound keys can stay on `wpctl`: the level pops up on its own when PipeWire volume changes.
+
+The lock process also locks before the computer sleeps (lid closed, `systemctl suspend`, the session menu) and on `loginctl lock-session`. It holds a logind sleep-delay lock and lets go only once every screen shows the lock. This needs `gdbus` (glib2). Noctalia's lock screen does the same on its own, so only run one of them; `PENROSE_LOCK_ON_SLEEP=off` turns it off here.
+
+If the lock process dies while the screen is locked, niri keeps the screen locked and blank. Switch to a TTY (Ctrl+Alt+F2), log in and run the `qs -p … lock.qml` command again.
+
+## Turn it on in place of the Noctalia bar
+
+`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps the lock screen, its launcher and the password window; notifications move to Penrose. `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
+
+## Notifications
+
+Only one program can show notifications. With `PENROSE_NOTIFICATIONS=on` the bar takes that job; `penrose-shell on` sets it and switches Noctalia's off (`notification.enable_daemon = false`), `penrose-shell off` gives it back. `PENROSE_NOTIFICATIONS=off penrose-shell on` keeps Noctalia's notifications.
+
+- A card hides after the app's timeout (6 s if the app gives none) and waits while the pointer is on it. Left click runs the app's main action, right click or × dismisses it.
+- Everything not dismissed stays in the list behind the bell. Left click on the bell opens it, right click switches "do not disturb".
+- Text is shown as plain text; links and markup from apps are not rendered.
+- `qs -c penrose ipc call notifications toggleDnd`, `clear` and `dismissLatest` for key binds.
+
+## Clipboard history
+
+Needs `cliphist` and `wl-clipboard` (`sudo pacman -S cliphist wl-clipboard`). The bar feeds cliphist with everything copied (text and pictures); `PENROSE_CLIPBOARD=off` stops that when another history already runs. Open it from the quick panel or with `qs -c penrose ipc call clipboard toggle`: type to search, ↑ ↓ to choose, Enter puts it back on the clipboard (paste with Ctrl+V), Delete removes it, Esc closes. Your Mod+V still opens the Noctalia clipboard; Penrose does not take keys you use.
+
+The session menu's **Sleep** locks first with whichever lock screen runs (Penrose, then Noctalia, then logind) and does not sleep at all if none of them answers.
+
+## Settings
+
+- Colours are read live from `$cfg/noctalia/palettes/Penrose.json` (installed by the main README). `PENROSE_PALETTE=/path/to/Penrose.json` picks another file. Built-in defaults are used when it is missing.
+- Language follows the system locale. `PENROSE_LANG=ru` or `PENROSE_LANG=en` forces one.
+- Pinned apps, the lock card text and the avatar (`~/.face`) are in `config/Profile.qml`.
+- The lock screen checks passwords with PAM service `login`.
+- `PENROSE_LOCK_AFTER` and `PENROSE_SCREEN_OFF_AFTER` set the idle times in seconds (`0` turns one off).
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `shell.qml` | Entry point |
+| `config/` | Theme (palette, fonts, sizes), strings in ru/en, personal profile |
+| `services/` | Niri state, key binds from the niri config, CPU and memory, brightness, apps, recent folders, session actions, lock state |
+| `bar/` | Bar and its widgets |
+| `lock.qml` | Second entry point: lock screen and idle handling |
+| `launcher/` | Launcher |
+| `lock/` | Lock screen |
+| `osd/` | Sound and brightness level |
+| `power/` | Session menu |
+| `polkit/` | Administrator password window |
+| `keys/` | Key cheatsheet |
+| `clipboard/` | Clipboard history window |
+| `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
+| `assets/` | Logo and lock screen wallpaper |
+| `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
+
+## Controls
+
+- Workspaces: click to focus, wheel to move up and down.
+- Music: left click opens the player card, middle click plays or pauses, the wheel switches tracks. The title is cut to fit; nothing scrolls.
+- Quick panel (sliders icon): click opens it.
+- Notifications bell: left click opens the list, right click switches "do not disturb".
+- Clock: click toggles seconds.
+- Keyboard layout: click switches to the next layout.
+- Tray: left click activates, right click opens the menu, middle click is the secondary action.
+- Sound: wheel ±5 %, left click opens output and microphone sliders (and the output device), right click the per-app volume mixer, middle click mutes.
+- Processor and memory: left click lists the programs using the most, right click shows a 3-minute graph.
+- Battery: click shows time left and the power mode switch (power-profiles-daemon).
+- Wi-Fi: click lists networks; click one to connect, a password line appears for new secured networks (NetworkManager / nmcli). The password goes to `nmcli` through a private temporary file, never on a command line where other programs could read it. WEP and enterprise (802.1X) networks are not supported yet.
+- Popups close on Esc or a click elsewhere. `qs -c penrose ipc call popup toggle <battery|cpu|cpuGraph|memory|memoryGraph|sound|mixer|wifi>` opens one from a key bind.
+- Launcher: type to search, arrows to select, Enter to open, Alt+1…6 for pinned apps, Esc to close.
+- Session menu: a letter (L, S, E, R, P) or arrows and Enter; Esc goes back.
+- Key cheatsheet: point at a key to see its binds, ← → or 1…5 switch the modifier layer.
+
+## Ideas and credits
+
+Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Session actions for the Penrose bar that must lock the screen first.
+#
+#   penrose-session lock       lock with whichever lock screen is running
+#   penrose-session suspend    lock, then sleep; never sleeps unlocked
+#
+# Lock screens tried, in order: the Penrose lock (lock.qml, if its instance is
+# running), Noctalia, then logind (loginctl lock-session). If none of them
+# answers, "suspend" does not put the machine to sleep and says why.
+set -uo pipefail
+
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+lock_qml="$here/lock.qml"
+
+penrose_lock_running() {
+    command -v qs >/dev/null || return 1
+    local list
+    list="$(qs list --all 2>/dev/null)" || return 1
+    grep -Fq "$lock_qml" <<< "$list"
+}
+
+lock_now() {
+    if penrose_lock_running && qs -p "$lock_qml" ipc call lock lock >/dev/null 2>&1; then
+        echo penrose
+        return 0
+    fi
+    if command -v noctalia >/dev/null && noctalia msg session lock >/dev/null 2>&1; then
+        echo noctalia
+        return 0
+    fi
+    if loginctl lock-session >/dev/null 2>&1; then
+        # logind only sends a signal; it succeeds even with nobody listening.
+        # Count it only when a lock screen is there to hear it.
+        if penrose_lock_running || pgrep -x noctalia >/dev/null 2>&1; then
+            echo logind
+            return 0
+        fi
+    fi
+    return 1
+}
+
+# msg "English" "Русский": follows PENROSE_LANG, then the locale.
+msg() {
+    local l="${PENROSE_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+    if [[ "$l" == ru* ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi
+}
+
+tell() {
+    command -v notify-send >/dev/null && notify-send -a Penrose -u critical "Penrose" "$1"
+    printf '%s\n' "$1" >&2
+}
+
+case "${1:-}" in
+    lock)
+        lock_now >/dev/null || { tell "$(msg "No lock screen answered, the screen is not locked." "Экран блокировки не ответил, экран не заблокирован.")"; exit 1; }
+        ;;
+    suspend)
+        if ! lock_now >/dev/null; then
+            tell "$(msg "No lock screen answered, so the computer stays awake." "Экран блокировки не ответил, поэтому компьютер не уснёт.")"
+            exit 1
+        fi
+        # Give the lock screen time to cover every screen before sleeping.
+        # Both lock screens also lock on their own when logind announces sleep.
+        sleep 1
+        exec systemctl suspend
+        ;;
+    *)
+        sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+        exit 2
+        ;;
+esac
