@@ -55,6 +55,8 @@ Singleton {
     // What Enter (and quick mode) does: "copy,save", "copy" or "save".
     property string afterCapture: "copy,save"
     property bool loupe: true
+    // A plain click where there is no window: "screen" or "active" window.
+    property string clickEmpty: "screen"
     property int delay: 0
     // { screen, x, y, w, h } in logical pixels.
     property var lastRect: null
@@ -416,6 +418,7 @@ Singleton {
             frameStyle: root.frameStyle,
             afterCapture: root.afterCapture,
             loupe: root.loupe,
+            clickEmpty: root.clickEmpty,
             delay: root.delay,
             lastRect: root.lastRect
         }, null, 2) + "\n");
@@ -433,6 +436,8 @@ Singleton {
                     root.frameStyle = s.frameStyle;
                 if (["copy,save", "copy", "save"].indexOf(s.afterCapture) >= 0)
                     root.afterCapture = s.afterCapture;
+                if (s.clickEmpty === "screen" || s.clickEmpty === "active")
+                    root.clickEmpty = s.clickEmpty;
                 if (typeof s.loupe === "boolean")
                     root.loupe = s.loupe;
                 if (typeof s.delay === "number")

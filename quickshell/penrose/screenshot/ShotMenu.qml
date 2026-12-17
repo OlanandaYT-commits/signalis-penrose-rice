@@ -202,6 +202,35 @@ PanelWindow {
                 }
             }
 
+            // A click on empty space.
+            Column {
+                width: parent.width
+                spacing: 6
+
+                Text {
+                    textFormat: Text.PlainText
+                    text: Strings.t("Простой щелчок мимо окон снимает", "A plain click outside windows takes")
+                    color: Theme.textMuted
+                    font.family: Theme.fontSans
+                    font.pixelSize: 12
+                }
+                Row {
+                    spacing: 4
+                    Repeater {
+                        model: ["screen", "active"]
+                        FlatButton {
+                            required property string modelData
+                            text: modelData === "screen" ? Strings.t("Весь экран", "Whole screen") : Strings.t("Активное окно", "Active window")
+                            selected: Screenshot.clickEmpty === modelData
+                            onClicked: {
+                                Screenshot.clickEmpty = modelData;
+                                Screenshot.saveSettings();
+                            }
+                        }
+                    }
+                }
+            }
+
             // Look of the selection.
             Column {
                 width: parent.width
