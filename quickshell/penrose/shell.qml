@@ -21,7 +21,12 @@ ShellRoot {
     }
 
     Launcher {}
-    Osd {}
+    // PENROSE_OSD=off leaves the sound/brightness level to another shell
+    // (for example Noctalia while both run side by side).
+    LazyLoader {
+        active: Quickshell.env("PENROSE_OSD") !== "off"
+        Osd {}
+    }
     PowerMenu {}
     PolkitDialog {}
     KeyCheatsheet {}
