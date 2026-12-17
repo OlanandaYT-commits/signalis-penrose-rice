@@ -81,6 +81,45 @@ stop_bar() {
     done
 }
 
+# Screenshot keys. Only keys that no niri config of yours uses yet are added,
+# so your own shortcuts stay as they are (niri refuses two binds on one key).
+# Print, Ctrl+Print, Alt+Print and Mod+Shift+S stay with whatever they do now.
+shot_keys=(
+    "Mod+Print|menu|Screenshot menu"
+    "Mod+Shift+Print|region|Screenshot: area, window, tools"
+    "Mod+Ctrl+Print|text|Screenshot: read text"
+    "Mod+Alt+Print|qr|Screenshot: read QR code"
+)
+
+key_taken() {
+    # True when a bind for this key (case-insensitive) is in any .kdl under niri/
+    # other than the file this script writes.
+    local key="$1" f
+    for f in "$cfg"/niri/*.kdl; do
+        [[ -f "$f" && "$f" != "$niri_file" ]] || continue
+        grep -Eiq "^[[:space:]]*${key//+/\\+}([[:space:]]|\{)" "$f" && return 0
+    done
+    return 1
+}
+
+write_shot_binds() {
+    local entry key action title added=()
+    {
+        printf '\nbinds {\n'
+        for entry in "${shot_keys[@]}"; do
+            IFS='|' read -r key action title <<< "$entry"
+            if key_taken "$key"; then
+                say "Key $key is already yours, screenshot '$action' has no key (use: qs -c penrose ipc call shot $action)" >&2
+                continue
+            fi
+            printf '    %s repeat=false hotkey-overlay-title="%s" { spawn "qs" "-c" "penrose" "ipc" "call" "shot" "%s"; }\n' "$key" "$title" "$action"
+            added+=("$key")
+        done
+        printf '}\n'
+    } >> "$niri_file"
+    (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
+}
+
 turn_on() {
     command -v qs >/dev/null || die "Quickshell (qs) is not installed"
     command -v noctalia >/dev/null || die "Noctalia is not installed"
@@ -104,6 +143,7 @@ turn_on() {
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
         "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+    write_shot_binds
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"

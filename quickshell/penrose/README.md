@@ -15,6 +15,7 @@ Pieces so far:
 - **Quick panel**: Wi-Fi, Bluetooth, microphone and "do not disturb" switches, sound and brightness sliders, Bluetooth devices.
 - **Clipboard history** with search (cliphist).
 - **Caps Lock warning** on the lock screen.
+- **Screenshots**: area, window or whole screen, with a choice of selection look, a loupe, a delay timer, marks (arrow, box, pen, marker, text, numbers, pixelate, black out), copy and save, **text recognition** (Russian and English), **QR code reading** and pinning a picture on top of other windows. See below.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
@@ -121,3 +122,35 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 ## Ideas and credits
 
 Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
+
+## Screenshots
+
+Everything works through `qs -c penrose ipc call shot <name>`. The screen is captured first (so menus that close on a key press are still in the picture), shown frozen with a dim shade, and you choose what to take.
+
+| Command | What it does |
+| --- | --- |
+| `shot menu` | the menu: what to take, delay (none, 3, 5, 10 s), look of the selection, what Enter does |
+| `shot region` | drag an area, or click a window; then tools and actions appear under it |
+| `shot window` / `shot screen` | click a window / the whole screen under the pointer |
+| `shot quick` | drag an area, it is copied and saved at once |
+| `shot text` | drag over text: it is recognised (Russian + English) and copied |
+| `shot qr` | drag over a QR code (a click searches the whole screen): the content is copied, links get an "Open link" button |
+| `shot last` | the same area as last time |
+| `shot delayed region 5` | any mode after N seconds (a number counts down in the corner) |
+| `shot cancel` | stop |
+
+While choosing: **Tab** changes the look of the selection (frame, corners, crosshair, crop marks), **M** switches the loupe, **F** takes the whole screen, **Shift** keeps a square, right click goes back one step, Esc closes. With an area chosen you can drag it, pull its edges, nudge it with the arrow keys (Shift = 10 px, Ctrl = resize), and draw: **1** arrow, **2** box, **3** pen, **4** marker, **5** text, **6** numbers, **7** pixelate, **8** black out, `[` `]` thickness, Ctrl+Z / Ctrl+Y undo and redo. **Enter** does what the menu says (copy and save by default), **Ctrl+C** copies, **Ctrl+S** saves, **T** reads the text, **Q** reads a QR code, **P** pins the picture. A pinned picture can be dragged, scaled with the wheel and closed with right click or Esc.
+
+Results (path, recognised text, QR content) show as cards bottom right; short ones go away after 6 s, text and errors stay until closed.
+
+Pictures go to `~/Pictures/Screenshots` (`PENROSE_SHOT_DIR` changes it). `PENROSE_OCR_LANGS=rus+eng` picks the recognition languages. Settings (look, delay, Enter action) are kept in `~/.local/state/signalis-penrose/screenshot.json`.
+
+Needs `grim` and `wl-clipboard`; text recognition needs `tesseract` with the `rus` and `eng` data, QR needs `zbar`:
+
+```bash
+sudo pacman -S grim wl-clipboard tesseract tesseract-data-rus tesseract-data-eng zbar
+```
+
+Missing programs are reported in the menu and in the result card with this command; the rest keeps working.
+
+**Keys.** `penrose-shell on` adds `Mod+Print` (menu), `Mod+Shift+Print` (area), `Mod+Ctrl+Print` (read text) and `Mod+Alt+Print` (read QR code), but only those that no `.kdl` in your niri folder uses already. `Print`, `Ctrl+Print`, `Alt+Print` and `Mod+Shift+S` keep doing whatever they do now; to use the Penrose tool there, point them at `qs -c penrose ipc call shot region` yourself. The helper `bin/penrose-shot` can be used alone (`penrose-shot ocr picture.png`).
