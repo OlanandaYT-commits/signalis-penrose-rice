@@ -6,7 +6,7 @@ Pieces so far:
 
 - **Bar** on every screen: logo (system menu), Niri workspaces, tray, keyboard layout, sound, CPU, memory, battery, clock.
 - **Launcher**: a full-width sheet under the bar with search, six pinned apps (Alt+1…6) and recent folders.
-- **Lock screen**: a card styled as the Penrose-512 onboard terminal with your login name (SIGNALIS wording is decoration only; optional Ariane Yeong card, see [docs/lore.md](../../docs/lore.md)) with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
+- **Lock screen**: an access pass card in the SIGNALIS style, by default Ariane Yeong's (the game's pilot of the Penrose-512) with a drawn silhouette, or a plain card with your login name; your own picture can go in `lock.picture` (see [docs/lore.md](../../docs/lore.md)) with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
 - **Sound and brightness level** that pops up at the bottom for 1.5 s after a change.
 - **Session menu**: lock, sleep, log out, restart, shut down. The last three ask once more.
 - **Administrator password window** (polkit agent).

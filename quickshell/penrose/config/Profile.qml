@@ -10,9 +10,12 @@ import Quickshell.Io
 // terminal of the Penrose-512, but you are not a character in it. The lock
 // card shows your login name and nothing else about you (see docs/lore.md).
 //
-// Optional: an "Ariane Yeong" card, styled as the game character's crew
-// pass. Off by default. Turn on in ~/.config/penrose/settings.json:
-//   { "lock.card": "ariane" }
+// The card is the "Ariane Yeong" pass by default (the game character's
+// crew pass, the user asked for it). Settings in ~/.config/penrose/settings.json:
+//   { "lock.card": "plain" }                     your login name instead
+//   { "lock.picture": "~/Pictures/ariane.png" }  your own picture for the
+//                                                photo window (stays on your
+//                                                computer, never in the repo)
 // The file is read live; missing keys use the defaults below.
 Singleton {
     id: root
@@ -29,7 +32,8 @@ Singleton {
     ]
 
     readonly property var defaults: ({
-        "lock.card": "plain"   // "plain" | "ariane"
+        "lock.card": "ariane",   // "ariane" | "plain"
+        "lock.picture": ""       // path to a picture; empty = drawn silhouette
     })
 
     property var _data: ({})
@@ -41,10 +45,18 @@ Singleton {
     }
 
     readonly property string user: Quickshell.env("USER") ?? ""
-    // Optional avatar image; empty shows a plain slot. Not used on the
-    // Ariane card (no game art is shipped).
-    readonly property string avatar: Quickshell.env("HOME") + "/.face"
-    readonly property bool arianeCard: value("lock.card") === "ariane"
+    readonly property bool arianeCard: value("lock.card") !== "plain"
+    // Picture for the photo window: lock.picture, else ~/.face on the plain
+    // card. The Ariane card has no default picture (no game art is shipped);
+    // a drawn silhouette fills the window instead.
+    readonly property string avatar: {
+        let p = String(value("lock.picture")).trim();
+        if (p.startsWith("~/"))
+            p = Quickshell.env("HOME") + p.slice(1);
+        if (p !== "")
+            return p;
+        return arianeCard ? "" : Quickshell.env("HOME") + "/.face";
+    }
     // Code printed under the barcode: the ship's name, pure decoration.
     readonly property string cardCode: "PENROSE-512"
     property string host: ""

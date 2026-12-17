@@ -50,16 +50,23 @@ Singleton {
     readonly property string lockedAt: ru ? "Заблокировано" : "Locked"
     readonly property string lockedStamp: ru ? "Заблокировано" : "Locked"
     readonly property string password: ru ? "Пароль" : "Password"
+    // The account is named here, so the card itself can stay decoration.
+    function passwordFor(user) { return user ? (ru ? "Пароль для " : "Password for ") + user : password; }
     readonly property string checking: ru ? "Проверка…" : "Checking…"
     readonly property string wrongPassword: ru ? "Неверный пароль" : "Wrong password"
+    readonly property string plainRole: ru ? "Доступ по паролю" : "Password access"
+    readonly property string plainTag: ru ? "ТЕРМ" : "TERM"
+    readonly property string cycle: ru ? "Цикл" : "Cycle"
     readonly property string avatarSlot: ru ? "Фото" : "Photo"
 
-    // Optional "Ariane Yeong" card (Profile.arianeCard): the game
+    // "Ariane Yeong" card (Profile.arianeCard, the default): the game
     // character's crew pass, premise facts only (signalis.wiki.gg,
     // Penrose-512 page). GUESS: Russian spellings «Ариана Йонг» and
     // «Эльстер» are ours, not from an official translation.
     readonly property string arianeName: ru ? "Ариана Йонг" : "Ariane Yeong"
     readonly property string arianeRole: ru ? "Пилот" : "Pilot"
+    readonly property string arianeTag: "512"
+    readonly property string arianeInitials: ru ? "АЙ" : "AY"
     readonly property string vessel: ru ? "Корабль" : "Vessel"
     readonly property string crewmate: ru ? "Напарник" : "Crewmate"
     readonly property string elster: ru ? "Эльстер, LSTR-512" : "Elster, LSTR-512"
