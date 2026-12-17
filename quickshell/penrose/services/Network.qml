@@ -33,18 +33,29 @@ Singleton {
     }
 
     // Connect to a network: saved ones come up by name, open ones need
-    // nothing, others need the password typed in the popup.
+    // nothing, others need the password typed in the popup. The password is
+    // handed to bin/penrose-wifi-connect on standard input, so it never shows
+    // up in the process list.
     function connect(ssid, password) {
         root.error = "";
+        const net = root.networks.find(n => n.ssid === ssid);
+        const sec = net ? net.security : "";
+        if (/802\.1X|WEP/.test(sec) && !(net && net.saved)) {
+            root.error = Strings.t("Такие сети (WEP, корпоративные) пока не поддерживаются", "WEP and enterprise networks are not supported yet");
+            return;
+        }
+        // WPA3-only networks need SAE; mixed WPA2/WPA3 ones accept WPA-PSK.
+        const keyMgmt = /WPA3/.test(sec) && !/WPA[12]/.test(sec) ? "sae" : "wpa-psk";
         root.busySsid = ssid;
-        if (root.saved.indexOf(ssid) >= 0 && !password)
-            connector.command = ["nmcli", "--wait", "20", "connection", "up", "id", ssid];
-        else if (password)
-            connector.command = ["nmcli", "--wait", "20", "device", "wifi", "connect", ssid, "password", password];
-        else
-            connector.command = ["nmcli", "--wait", "20", "device", "wifi", "connect", ssid];
+        root._pendingPassword = password ?? "";
+        connector.command = [Quickshell.shellPath("bin/penrose-wifi-connect"), ssid, keyMgmt];
+        // Closing stdin after the write ends it for that run only; open it
+        // again for this one.
+        connector.stdinEnabled = true;
         connector.running = true;
     }
+
+    property string _pendingPassword: ""
 
     function disconnect() {
         if (root.current)
@@ -92,7 +103,8 @@ Singleton {
             if (parts.length < 4 || parts[1] === "")
                 continue;
             const ssid = root._unescape(parts[1]);
-            const n = { ssid: ssid, signal: Number(parts[2]) || 0, secure: parts[3] !== "" && parts[3] !== "--", active: parts[0] === "*" };
+            const security = root._unescape(parts.slice(3).join(":"));
+            const n = { ssid: ssid, signal: Number(parts[2]) || 0, security: security, secure: security !== "" && security !== "--", active: parts[0] === "*" };
             const prev = nets[ssid];
             if (!prev || n.active || (!prev.active && n.signal > prev.signal))
                 nets[ssid] = n;
@@ -122,6 +134,11 @@ Singleton {
 
     Process {
         id: connector
+        onStarted: {
+            write(root._pendingPassword + "\n");
+            root._pendingPassword = "";
+            stdinEnabled = false; // sends end of input
+        }
         stderr: StdioCollector {
             onStreamFinished: {
                 const t = text.trim();

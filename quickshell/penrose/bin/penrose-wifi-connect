@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Connects to a Wi-Fi network for the Penrose Wi-Fi popup.
+#
+#   penrose-wifi-connect SSID [wpa-psk|sae]  <<< "password"
+#
+# The password comes on standard input, never as an argument, so other
+# programs cannot read it from the process list. An empty line means: a saved
+# network (connect by name) or an open one. For a new secured network a
+# profile is added, and removed again if connecting fails.
+set -uo pipefail
+
+ssid="${1:-}"
+key_mgmt="${2:-wpa-psk}"
+[[ -n "$ssid" ]] || { echo "usage: penrose-wifi-connect SSID [wpa-psk|sae]" >&2; exit 2; }
+
+password=""
+IFS= read -r password || true
+
+saved=0
+while IFS= read -r line; do
+    [[ "$line" == "$ssid:802-11-wireless" ]] && saved=1
+done < <(nmcli -t -f NAME,TYPE connection show 2>/dev/null | sed 's/\\:/:/g')
+
+if [[ -z "$password" ]]; then
+    if (( saved )); then
+        exec nmcli --wait 20 connection up id "$ssid"
+    fi
+    exec nmcli --wait 20 device wifi connect "$ssid"
+fi
+
+# nmcli reads secrets from this file; it lives in the user's private runtime
+# folder and is deleted on exit. printf is a shell builtin, so the password
+# never appears in a command line.
+umask 077
+secrets="$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}" penrose-wifi.XXXXXX)" || exit 1
+trap 'rm -f "$secrets"' EXIT
+printf '802-11-wireless-security.psk:%s\n' "$password" > "$secrets"
+
+if (( saved )); then
+    nmcli --wait 20 connection up id "$ssid" passwd-file "$secrets"
+    exit $?
+fi
+
+nmcli connection add type wifi con-name "$ssid" ssid "$ssid" \
+    wifi-sec.key-mgmt "$key_mgmt" >/dev/null || exit 1
+if ! nmcli --wait 20 connection up id "$ssid" passwd-file "$secrets"; then
+    nmcli connection delete id "$ssid" >/dev/null 2>&1 || true
+    exit 1
+fi
