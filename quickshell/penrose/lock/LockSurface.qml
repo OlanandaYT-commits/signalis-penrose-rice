@@ -5,7 +5,8 @@ import qs.config
 import qs.services
 
 // Lock screen, design "Досье": big clock over the wallpaper and a light
-// personnel-file card with the password field. Red is used only for the
+// crew pass of the ship's onboard terminal with the password field
+// (who is on it: config/Profile.qml). Red is used only for the
 // "Заблокировано" stamp. Nothing blinks, the input cursor is static.
 Item {
     id: root
@@ -100,7 +101,7 @@ Item {
             Text {
                 x: 20
                 anchors.verticalCenter: parent.verticalCenter
-                text: Strings.dossier
+                text: Strings.terminalTitle(Profile.vessel)
                 color: Theme.fg
                 font.family: Theme.fontSans
                 font.pixelSize: 14
@@ -149,12 +150,12 @@ Item {
 
                     Barcode {
                         width: 164
-                        seed: Profile.dossierCode
+                        seed: Profile.cardCode
                         color: Theme.surface
                     }
 
                     Text {
-                        text: Profile.dossierCode
+                        text: Profile.cardCode
                         color: Theme.surface
                         font.family: Theme.fontMono
                         font.pixelSize: 12
@@ -190,9 +191,14 @@ Item {
 
                         Text {
                             id: titleText
-                            text: Profile.dossierTitle
+                            text: Profile.isReplika ? Profile.unitCode : Profile.name
                             color: Theme.surface
                             font.family: Theme.displayFont(text)
+                            // A long name shrinks instead of running under the logo.
+                            width: details.width - 52 - 64
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 32
+                            elide: Text.ElideRight
                             font.pixelSize: 64
                             font.weight: Font.Bold
                         }
@@ -201,7 +207,7 @@ Item {
                             id: roleText
                             anchors.top: titleText.baseline
                             anchors.topMargin: 12
-                            text: Profile.dossierRole[Strings.lang] ?? ""
+                            text: Profile.isReplika ? Strings.replikaRole(Profile.unitModel) : Strings.rolePilot
                             color: Theme.hover
                             font.family: Theme.fontSans
                             font.pixelSize: 16
@@ -224,11 +230,13 @@ Item {
 
                     Repeater {
                         model: [
-                            [Strings.model, Profile.dossierModel[Strings.lang] ?? ""],
-                            [Strings.unit, Profile.dossierUnit[Strings.lang] ?? ""],
-                            [Strings.operator, Profile.user],
+                            Profile.isReplika
+                                ? [Strings.model, Strings.replikaName(Profile.unitModel)]
+                                : [Strings.crewmate, Strings.unitLabel(Profile.unitCode, Profile.unitModel)],
+                            [Strings.vessel, Strings.vesselName(Profile.vessel)],
+                            [Strings.account, Profile.user],
                             [Strings.lockedAt, Strings.at(Qt.formatTime(Lock.lockedAt, "HH:mm"))]
-                        ]
+                        ].filter(r => r[1] !== "")
 
                         Column {
                             required property var modelData

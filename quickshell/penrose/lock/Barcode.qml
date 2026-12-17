@@ -5,7 +5,7 @@ import QtQuick
 Row {
     id: root
 
-    property string seed: "0512-LSTR"
+    property string seed: "PENROSE-512"
     property color color: "#101413"
     property int barHeight: 40
     property int count: 40

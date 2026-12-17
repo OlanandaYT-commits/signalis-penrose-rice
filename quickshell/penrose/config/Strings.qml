@@ -40,17 +40,55 @@ Singleton {
     readonly property string today: ru ? "сегодня" : "today"
     readonly property string yesterday: ru ? "вчера" : "yesterday"
 
-    // Lock screen
-    readonly property string dossier: ru ? "Личное дело" : "Personnel file"
+    // Lock screen card and other in-world text.
+    // Frame: the shell is the onboard terminal of a Penrose-type scout ship
+    // of the Eusan Nation (two crew: a Gestalt pilot and an LSTR Replika).
+    // Sources and reasons: docs/lore.md. Only premise-level facts, no plot.
+    function vesselName(number) { return (ru ? "Пенроуз-" : "Penrose-") + number; }
+    function terminalTitle(number) {
+        return ru ? "Бортовой терминал «" + vesselName(number) + "»" : vesselName(number) + " onboard terminal";
+    }
+    readonly property string crewPass: ru ? "Допуск экипажа" : "Crew pass"
+    readonly property string rolePilot: ru ? "Пилот, гештальт" : "Pilot, Gestalt"
+    readonly property string vessel: ru ? "Корабль" : "Vessel"
+    readonly property string crewmate: ru ? "Напарник" : "Crewmate"
     readonly property string model: ru ? "Модель" : "Model"
-    readonly property string unit: ru ? "Приписка" : "Assigned to"
-    readonly property string operator: ru ? "Оператор" : "Operator"
+    readonly property string account: ru ? "Учётная запись" : "Account"
     readonly property string lockedAt: ru ? "Заблокировано" : "Locked"
     readonly property string lockedStamp: ru ? "Заблокировано" : "Locked"
     readonly property string password: ru ? "Пароль" : "Password"
     readonly property string checking: ru ? "Проверка…" : "Checking…"
     readonly property string wrongPassword: ru ? "Неверный пароль" : "Wrong password"
-    readonly property string avatarSlot: ru ? "Аватар" : "Avatar"
+    readonly property string avatarSlot: ru ? "Фото" : "Photo"
+
+    // Replika models by their four-letter code: [ru name, en name, ru role,
+    // en role]. Codes and English names/roles follow the game (Replika
+    // Units page of signalis.wiki.gg). GUESS: Russian spellings are ours,
+    // not taken from an official translation.
+    readonly property var replikaModels: ({
+        "LSTR": ["Эльстер", "Elster", "Разведка местности и техник корабля", "Land survey and ship technician"],
+        "STAR": ["Штар", "Star", "Охрана", "Security guard"],
+        "STCR": ["Шторх", "Storch", "Командир охраны", "Security controller"],
+        "KLBR": ["Колибри", "Kolibri", "Управление, биорезонанс", "Command, bioresonance"],
+        "FKLR": ["Фальке", "Falke", "Оперативное управление", "Operational command"],
+        "EULR": ["Ойле", "Eule", "Универсальная лёгкая модель", "Light general purpose"],
+        "ARAR": ["Ара", "Ara", "Ремонтные работы", "Repair worker"],
+        "MNHR": ["Майна", "Mynah", "Добыча и ядерная техника", "Mining and nuclear tech"],
+        "ADLR": ["Адлер", "Adler", "Администрация и логистика", "Administration and logistics"]
+    })
+    function replikaName(modelCode) {
+        const m = replikaModels[modelCode];
+        return m ? m[ru ? 0 : 1] : "";
+    }
+    function replikaRole(modelCode) {
+        const m = replikaModels[modelCode];
+        return m ? m[ru ? 2 : 3] : (ru ? "Реплика" : "Replika");
+    }
+    // "Эльстер, LSTR-512", or just the code for an unknown model.
+    function unitLabel(code, modelCode) {
+        const n = replikaName(modelCode);
+        return n !== "" ? n + ", " + code : code;
+    }
     function at(time) { return ru ? "в " + time : "at " + time; }
 
     // On-screen display

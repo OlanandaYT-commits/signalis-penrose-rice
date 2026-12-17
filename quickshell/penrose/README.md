@@ -6,7 +6,7 @@ Pieces so far:
 
 - **Bar** on every screen: logo (system menu), Niri workspaces, tray, keyboard layout, sound, CPU, memory, battery, clock.
 - **Launcher**: a full-width sheet under the bar with search, six pinned apps (Alt+1…6) and recent folders.
-- **Lock screen**: a personnel-file card with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
+- **Lock screen**: the crew pass of the ship's onboard terminal (you as the Gestalt pilot, LSTR-512 as your crewmate, or you as a Replika; see [docs/lore.md](../../docs/lore.md)) with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
 - **Sound and brightness level** that pops up at the bottom for 1.5 s after a change.
 - **Session menu**: lock, sleep, log out, restart, shut down. The last three ask once more.
 - **Administrator password window** (polkit agent).
