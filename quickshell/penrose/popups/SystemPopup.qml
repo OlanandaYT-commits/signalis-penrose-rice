@@ -329,7 +329,7 @@ Card {
         }
         PopupText {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Strings.terminalTitle(Profile.vessel)
+            text: Strings.terminalTitle
             color: Theme.textMuted
             font.pixelSize: 12
         }

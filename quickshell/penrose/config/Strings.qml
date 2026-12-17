@@ -40,19 +40,12 @@ Singleton {
     readonly property string today: ru ? "сегодня" : "today"
     readonly property string yesterday: ru ? "вчера" : "yesterday"
 
-    // Lock screen card and other in-world text.
-    // Frame: the shell is the onboard terminal of a Penrose-type scout ship
-    // of the Eusan Nation (two crew: a Gestalt pilot and an LSTR Replika).
-    // Sources and reasons: docs/lore.md. Only premise-level facts, no plot.
-    function vesselName(number) { return (ru ? "Пенроуз-" : "Penrose-") + number; }
-    function terminalTitle(number) {
-        return ru ? "Бортовой терминал «" + vesselName(number) + "»" : vesselName(number) + " onboard terminal";
-    }
-    readonly property string crewPass: ru ? "Допуск экипажа" : "Crew pass"
-    readonly property string rolePilot: ru ? "Пилот, гештальт" : "Pilot, Gestalt"
-    readonly property string vessel: ru ? "Корабль" : "Vessel"
-    readonly property string crewmate: ru ? "Напарник" : "Crewmate"
-    readonly property string model: ru ? "Модель" : "Model"
+    // Lock screen card and other SIGNALIS-styled text. The style is
+    // decoration (the onboard terminal of the Penrose-512); the user is
+    // never given an in-world role. Sources: docs/lore.md. No plot.
+    readonly property string vesselName: ru ? "Пенроуз-512" : "Penrose-512"
+    readonly property string terminalTitle: ru ? "Бортовой терминал «Пенроуз-512»" : "Penrose-512 onboard terminal"
+    readonly property string computer: ru ? "Компьютер" : "Computer"
     readonly property string account: ru ? "Учётная запись" : "Account"
     readonly property string lockedAt: ru ? "Заблокировано" : "Locked"
     readonly property string lockedStamp: ru ? "Заблокировано" : "Locked"
@@ -61,34 +54,15 @@ Singleton {
     readonly property string wrongPassword: ru ? "Неверный пароль" : "Wrong password"
     readonly property string avatarSlot: ru ? "Фото" : "Photo"
 
-    // Replika models by their four-letter code: [ru name, en name, ru role,
-    // en role]. Codes and English names/roles follow the game (Replika
-    // Units page of signalis.wiki.gg). GUESS: Russian spellings are ours,
-    // not taken from an official translation.
-    readonly property var replikaModels: ({
-        "LSTR": ["Эльстер", "Elster", "Разведка местности и техник корабля", "Land survey and ship technician"],
-        "STAR": ["Штар", "Star", "Охрана", "Security guard"],
-        "STCR": ["Шторх", "Storch", "Командир охраны", "Security controller"],
-        "KLBR": ["Колибри", "Kolibri", "Управление, биорезонанс", "Command, bioresonance"],
-        "FKLR": ["Фальке", "Falke", "Оперативное управление", "Operational command"],
-        "EULR": ["Ойле", "Eule", "Универсальная лёгкая модель", "Light general purpose"],
-        "ARAR": ["Ара", "Ara", "Ремонтные работы", "Repair worker"],
-        "MNHR": ["Майна", "Mynah", "Добыча и ядерная техника", "Mining and nuclear tech"],
-        "ADLR": ["Адлер", "Adler", "Администрация и логистика", "Administration and logistics"]
-    })
-    function replikaName(modelCode) {
-        const m = replikaModels[modelCode];
-        return m ? m[ru ? 0 : 1] : "";
-    }
-    function replikaRole(modelCode) {
-        const m = replikaModels[modelCode];
-        return m ? m[ru ? 2 : 3] : (ru ? "Реплика" : "Replika");
-    }
-    // "Эльстер, LSTR-512", or just the code for an unknown model.
-    function unitLabel(code, modelCode) {
-        const n = replikaName(modelCode);
-        return n !== "" ? n + ", " + code : code;
-    }
+    // Optional "Ariane Yeong" card (Profile.arianeCard): the game
+    // character's crew pass, premise facts only (signalis.wiki.gg,
+    // Penrose-512 page). GUESS: Russian spellings «Ариана Йонг» and
+    // «Эльстер» are ours, not from an official translation.
+    readonly property string arianeName: ru ? "Ариана Йонг" : "Ariane Yeong"
+    readonly property string arianeRole: ru ? "Пилот" : "Pilot"
+    readonly property string vessel: ru ? "Корабль" : "Vessel"
+    readonly property string crewmate: ru ? "Напарник" : "Crewmate"
+    readonly property string elster: ru ? "Эльстер, LSTR-512" : "Elster, LSTR-512"
     function at(time) { return ru ? "в " + time : "at " + time; }
 
     // On-screen display

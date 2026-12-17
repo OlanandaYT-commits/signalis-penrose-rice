@@ -5,8 +5,9 @@ import qs.config
 import qs.services
 
 // Lock screen, design "Досье": big clock over the wallpaper and a light
-// crew pass of the ship's onboard terminal with the password field
-// (who is on it: config/Profile.qml). Red is used only for the
+// card of the ship's onboard terminal with the password field. The card
+// shows the login name only; the SIGNALIS wording is decoration
+// (config/Profile.qml, docs/lore.md). Red is used only for the
 // "Заблокировано" stamp. Nothing blinks, the input cursor is static.
 Item {
     id: root
@@ -101,7 +102,7 @@ Item {
             Text {
                 x: 20
                 anchors.verticalCenter: parent.verticalCenter
-                text: Strings.terminalTitle(Profile.vessel)
+                text: Strings.terminalTitle
                 color: Theme.fg
                 font.family: Theme.fontSans
                 font.pixelSize: 14
@@ -133,7 +134,7 @@ Item {
                         Image {
                             id: avatar
                             anchors.fill: parent
-                            source: Profile.avatar ? "file://" + Profile.avatar : ""
+                            source: !Profile.arianeCard && Profile.avatar ? "file://" + Profile.avatar : ""
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                         }
@@ -187,11 +188,11 @@ Item {
                     Item {
                         id: titleCol
                         implicitWidth: Math.max(titleText.width, roleText.width)
-                        implicitHeight: roleText.y + roleText.height
+                        implicitHeight: roleText.visible ? roleText.y + roleText.height : titleText.height
 
                         Text {
                             id: titleText
-                            text: Profile.isReplika ? Profile.unitCode : Profile.name
+                            text: Profile.arianeCard ? Strings.arianeName : Profile.user
                             color: Theme.surface
                             font.family: Theme.displayFont(text)
                             // A long name shrinks instead of running under the logo.
@@ -207,7 +208,8 @@ Item {
                             id: roleText
                             anchors.top: titleText.baseline
                             anchors.topMargin: 12
-                            text: Profile.isReplika ? Strings.replikaRole(Profile.unitModel) : Strings.rolePilot
+                            text: Profile.arianeCard ? Strings.arianeRole : ""
+                            visible: text !== ""
                             color: Theme.hover
                             font.family: Theme.fontSans
                             font.pixelSize: 16
@@ -229,14 +231,15 @@ Item {
                     rowSpacing: 14
 
                     Repeater {
-                        model: [
-                            Profile.isReplika
-                                ? [Strings.model, Strings.replikaName(Profile.unitModel)]
-                                : [Strings.crewmate, Strings.unitLabel(Profile.unitCode, Profile.unitModel)],
-                            [Strings.vessel, Strings.vesselName(Profile.vessel)],
-                            [Strings.account, Profile.user],
+                        model: (Profile.arianeCard ? [
+                            [Strings.vessel, Strings.vesselName],
+                            [Strings.crewmate, Strings.elster],
+                            [Strings.account, Profile.user]
+                        ] : [
+                            [Strings.computer, Profile.host]
+                        ]).concat([
                             [Strings.lockedAt, Strings.at(Qt.formatTime(Lock.lockedAt, "HH:mm"))]
-                        ].filter(r => r[1] !== "")
+                        ]).filter(r => r[1] !== "")
 
                         Column {
                             required property var modelData

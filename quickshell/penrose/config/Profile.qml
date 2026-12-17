@@ -4,19 +4,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Personal settings: pinned launcher apps and who is shown on the lock
-// screen card.
+// Personal settings: pinned launcher apps and the lock screen card.
 //
-// In-world frame (see docs/lore.md): the shell is the onboard terminal of a
-// Penrose-type scout ship of the Eusan Nation. A Penrose ship carries two:
-// a Gestalt (human) pilot and an LSTR Replika. By default you are the
-// pilot and the LSTR unit is your crewmate; you can choose to be the
-// Replika instead.
+// The SIGNALIS look is decoration only: the shell is styled as the onboard
+// terminal of the Penrose-512, but you are not a character in it. The lock
+// card shows your login name and nothing else about you (see docs/lore.md).
 //
-// Change these in ~/.config/penrose/settings.json (the same file the
-// settings window uses), for example:
-//   { "profile.role": "replika", "profile.unitCode": "LSTR-512",
-//     "profile.name": "Аня", "profile.vessel": "512" }
+// Optional: an "Ariane Yeong" card, styled as the game character's crew
+// pass. Off by default. Turn on in ~/.config/penrose/settings.json:
+//   { "lock.card": "ariane" }
 // The file is read live; missing keys use the defaults below.
 Singleton {
     id: root
@@ -33,10 +29,7 @@ Singleton {
     ]
 
     readonly property var defaults: ({
-        "profile.role": "gestalt",     // "gestalt" (pilot) | "replika"
-        "profile.name": "",            // empty = the login name
-        "profile.unitCode": "LSTR-512", // the Replika: your crewmate, or you
-        "profile.vessel": "512"        // ship number: Penrose-<this>
+        "lock.card": "plain"   // "plain" | "ariane"
     })
 
     property var _data: ({})
@@ -48,28 +41,19 @@ Singleton {
     }
 
     readonly property string user: Quickshell.env("USER") ?? ""
-    // Optional avatar image; empty shows a plain slot.
+    // Optional avatar image; empty shows a plain slot. Not used on the
+    // Ariane card (no game art is shipped).
     readonly property string avatar: Quickshell.env("HOME") + "/.face"
+    readonly property bool arianeCard: value("lock.card") === "ariane"
+    // Code printed under the barcode: the ship's name, pure decoration.
+    readonly property string cardCode: "PENROSE-512"
+    property string host: ""
 
-    readonly property bool isReplika: value("profile.role") === "replika"
-    readonly property string name: {
-        const n = String(value("profile.name")).trim();
-        return n !== "" ? n.slice(0, 32) : root.user;
+    FileView {
+        path: "/etc/hostname"
+        printErrors: false
+        onLoaded: root.host = text().trim()
     }
-    // Upper case, letters, digits and dashes only, at most 16 characters.
-    readonly property string unitCode: {
-        const c = String(value("profile.unitCode")).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 16);
-        return c !== "" ? c : "LSTR-512";
-    }
-    // Four-letter model part of the code, e.g. "LSTR" in "LSTR-512".
-    readonly property string unitModel: unitCode.split("-")[0]
-    readonly property string vessel: {
-        const v = String(value("profile.vessel")).replace(/[^0-9A-Za-z]/g, "").slice(0, 8);
-        return v !== "" ? v : "512";
-    }
-    // Code printed under the barcode: your unit code as a Replika, the
-    // ship's name as the pilot.
-    readonly property string cardCode: isReplika ? unitCode : "PENROSE-" + vessel.toUpperCase()
 
     readonly property string _path: {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
