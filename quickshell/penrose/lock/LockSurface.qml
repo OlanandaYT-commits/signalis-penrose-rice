@@ -64,6 +64,7 @@ Item {
         height: dateText.y + dateText.height
 
         Text {
+            textFormat: Text.PlainText
             id: clockText
             text: Qt.formatTime(clock.date, "HH:mm")
             color: Theme.fg
@@ -73,6 +74,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: dateText
             anchors.top: clockText.baseline
             anchors.topMargin: 22
@@ -134,6 +136,7 @@ Item {
                 spacing: 14
 
                 Text {
+                    textFormat: Text.PlainText
                     id: fieldLabel
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.context.failed ? Strings.wrongPassword : (root.context.busy ? Strings.checking : Strings.passwordFor(Profile.user))
@@ -192,9 +195,10 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.error
-                    radius: 2
+                    radius: Theme.radiusSmall ?? 2
 
                     Text {
+                        textFormat: Text.PlainText
                         id: capsText
                         anchors.centerIn: parent
                         text: "Caps Lock"
@@ -214,9 +218,10 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.outline
-                    radius: 2
+                    radius: Theme.radiusSmall ?? 2
 
                     Text {
+                        textFormat: Text.PlainText
                         id: badgeText
                         anchors.centerIn: parent
                         text: {
@@ -243,9 +248,10 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.outline
-                    radius: 2
+                    radius: Theme.radiusSmall ?? 2
 
                     Text {
+                        textFormat: Text.PlainText
                         id: enterText
                         anchors.centerIn: parent
                         text: "Enter"
@@ -266,6 +272,7 @@ Item {
         spacing: 28
 
         Text {
+            textFormat: Text.PlainText
             readonly property var dev: UPower.displayDevice
             visible: dev !== null && dev.isLaptopBattery
             text: visible ? Strings.battery + " " + Math.round((dev.percentage > 1 ? dev.percentage / 100 : dev.percentage) * 100) + "%" : ""

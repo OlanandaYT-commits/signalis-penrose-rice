@@ -137,6 +137,7 @@ Item {
                 steps: 4
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 8
@@ -152,6 +153,7 @@ Item {
 
     // Code under the photo, on the frame.
     Text {
+        textFormat: Text.PlainText
         x: root.band
         anchors.verticalCenter: footerLine.verticalCenter
         text: root.code
@@ -171,6 +173,7 @@ Item {
 
     // Tag, bottom right.
     Text {
+        textFormat: Text.PlainText
         anchors.right: parent.right
         anchors.rightMargin: 40
         anchors.verticalCenter: footerLine.verticalCenter
@@ -245,6 +248,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: nameText
             y: bar.height + 8
             width: parent.width - 4
@@ -261,6 +265,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             id: roleText
             anchors.top: nameText.bottom
             anchors.topMargin: -8
@@ -300,6 +305,7 @@ Item {
                     spacing: 10
 
                     Text {
+                        textFormat: Text.PlainText
                         text: parent.modelData[0]
                         color: root.inkMuted
                         font.family: Theme.displayFont(text)
@@ -308,6 +314,7 @@ Item {
                         renderType: root.textRender
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: parent.modelData[1]
                         color: root.ink
                         font.family: Theme.displayFont(text)
@@ -393,6 +400,7 @@ Item {
         antialiasing: !root.pixel
 
         Text {
+            textFormat: Text.PlainText
             id: stampText
             anchors.centerIn: parent
             text: root.stamp
