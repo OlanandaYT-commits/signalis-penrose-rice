@@ -30,6 +30,11 @@ ShellRoot {
         Osd {}
     }
     PowerMenu {}
-    PolkitDialog {}
+    // PENROSE_POLKIT=off leaves the password window to another agent
+    // (Noctalia's while both run); only one polkit agent can be registered.
+    LazyLoader {
+        active: Quickshell.env("PENROSE_POLKIT") !== "off"
+        PolkitDialog {}
+    }
     KeyCheatsheet {}
 }

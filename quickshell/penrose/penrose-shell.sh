@@ -55,11 +55,18 @@ strip_include() {
 # handler then starts the bar again. Keep asking until no instance is left, so
 # a restart never ends up with two bars.
 stop_bar() {
-    local i
-    for i in 1 2 3 4 5 6 7 8 9 10; do
-        qs -c penrose kill >/dev/null 2>&1 || true
+    local i quiet=0
+    for i in $(seq 1 30); do
+        if qs list --all 2>/dev/null | grep -q "Config path: $qs_dir/shell.qml"; then
+            quiet=0
+            qs -c penrose kill >/dev/null 2>&1 || true
+        else
+            # The crash handler restarts after a short delay: only trust
+            # "nothing running" once it has held for about 3 seconds.
+            quiet=$((quiet + 1))
+            (( quiet >= 5 )) && return 0
+        fi
         sleep 0.6
-        qs list -c penrose 2>/dev/null | grep -q "Instance" || return 0
     done
 }
 
@@ -85,7 +92,7 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        'spawn-at-startup "qs" "-n" "-c" "penrose"' > "$niri_file"
+        'spawn-at-startup "env" "PENROSE_POLKIT=off" "qs" "-n" "-c" "penrose"' > "$niri_file"
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
@@ -109,7 +116,8 @@ turn_on() {
     noctalia msg wallpaper-set "$wallpaper" >/dev/null 2>&1 || true
 
     stop_bar
-    niri msg action spawn -- qs -n -c penrose >/dev/null
+    # Noctalia keeps the password window; two polkit agents would fight.
+    niri msg action spawn -- env PENROSE_POLKIT=off qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
