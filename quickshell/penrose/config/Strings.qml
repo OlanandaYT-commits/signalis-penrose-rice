@@ -101,7 +101,7 @@ Singleton {
     readonly property string modeSaver: ru ? "Экономия" : "Power saver"
     readonly property string modeBalanced: ru ? "Баланс" : "Balanced"
     readonly property string modePerformance: ru ? "Производительность" : "Performance"
-    readonly property string onBattery: ru ? "от батареи" : "on battery"
+    readonly property string runningOnBattery: ru ? "от батареи" : "on battery"
     readonly property string fullyCharged: ru ? "заряжена" : "full"
     readonly property string timeLeft: ru ? "Осталось" : "Time left"
     readonly property string timeToFull: ru ? "До полной" : "Until full"

@@ -24,7 +24,7 @@
 
 Установщик проверяет Niri, Noctalia и шрифты IBM Plex и сохраняет ваши сочетания клавиш: если клавиша уже занята в `config.kdl`, Penrose её не трогает (с `--penrose-keys` клавиши Penrose заменят ваши). Все затронутые файлы он сохраняет в `~/.local/state/signalis-penrose/`, копирует профиль и добавляет `include "penrose.kdl"` в конец `config.kdl` (подключения в Niri позиционные, поэтому раскладка окон Penrose работает, только если строка стоит последней). Затем он запускает `niri validate` и `noctalia config validate` и при ошибке возвращает резервную копию. Чтобы сменить язык, запустите его снова с другим `--lang`.
 
-Если установлен Quickshell (`qs`), установщик предложит и панель Penrose (бета) вместо панели Noctalia, подробнее в [quickshell/penrose](quickshell/penrose/README.md). С `--shell` он включит её без вопроса, с `--no-shell` пропустит. Экран блокировки и лаунчер остаются от Noctalia, уведомления показывает Penrose.
+Если установлен Quickshell (`qs`), установщик предложит и панель Penrose (бета) вместо панели Noctalia, подробнее в [quickshell/penrose](quickshell/penrose/README.md). С `--shell` он включит её без вопроса, с `--no-shell` пропустит. Уведомления показывает Penrose, а экран блокировки и лаунчер остаются от Noctalia, пока вы не выполните `penrose-shell noctalia off`: тогда их тоже берёт Penrose (`penrose-shell noctalia on` возвращает Noctalia).
 
 Параметры, сохранённые через интерфейс Noctalia, могут перекрывать TOML. При необходимости выберите Penrose и нужный язык в настройках. Если язык интерфейса не обновился, выйдите из сессии и войдите снова.
 

@@ -263,7 +263,6 @@ Rectangle {
                 }
                 StepRow {
                     key: "clipboard.limitGb"
-                    pending: true
                     title: Strings.t("Размер истории", "History size")
                     description: Strings.t("Когда истории больше этого, самые старые записи удаляются.", "When the history grows past this, the oldest entries are removed.")
                     from: 0.25

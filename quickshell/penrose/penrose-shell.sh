@@ -225,7 +225,7 @@ start_lock() {
     niri msg action spawn -- qs -n -p "$lock_qml" >/dev/null
     for _ in $(seq 1 25); do
         sleep 0.4
-        lock_running && qs -p "$lock_qml" ipc show 2>/dev/null | grep -q 'target lock' && return 0
+        lock_running && grep -q 'target lock' <<< "$(qs -p "$lock_qml" ipc show 2>/dev/null)" && return 0
     done
     return 1
 }
@@ -288,7 +288,7 @@ bar_polkit_failed() {
     id="$(qs list --all 2>/dev/null | awk -v p="Config path: $qs_dir/shell.qml" '/^Instance/ {i=$2} index($0, p) {print i}' | tr -d ':' | tail -n1)"
     [[ -n "$id" ]] || return 0
     log="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell/by-id/$id/log.qslog"
-    qs log "$log" 2>/dev/null | grep -q 'polkit.*failed to register'
+    grep -q 'polkit.*failed to register' <<< "$(qs log "$log" 2>/dev/null)"
 }
 
 # The Penrose password window instead of another agent. The other agent's

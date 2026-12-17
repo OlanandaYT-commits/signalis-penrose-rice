@@ -58,7 +58,7 @@ case "${1:-}" in
     freeze)
         dir="$2"; tag="$3"; shift 3
         have grim || { echo "grim missing" >&2; exit 3; }
-        mkdir -p -m 700 "$dir" && chmod 700 "$dir" || exit 4
+        ( umask 077 && mkdir -p "$dir" ) && chmod 700 "$dir" || exit 4
         # Old frames are no longer shown by anyone.
         find "$dir" -maxdepth 1 -name '*.png' -mmin +2 -delete 2>/dev/null
         pids=()

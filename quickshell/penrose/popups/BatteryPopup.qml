@@ -27,7 +27,7 @@ Card {
     }
 
     title: Strings.battery
-    note: full ? Strings.fullyCharged : (charging ? Strings.charging : Strings.onBattery)
+    note: full ? Strings.fullyCharged : (charging ? Strings.charging : Strings.runningOnBattery)
     width: 420
 
     Row {
