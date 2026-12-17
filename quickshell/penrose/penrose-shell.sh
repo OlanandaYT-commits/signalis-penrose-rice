@@ -103,6 +103,14 @@ stop_bar() {
     done
 }
 
+# Binds for penrose-shell.kdl. niri takes only one "binds" block per file,
+# so every feature adds its lines here and write_binds writes them once.
+bind_lines=()
+write_binds() {
+    (( ${#bind_lines[@]} )) || return 0
+    { printf '\nbinds {\n'; printf '    %s\n' "${bind_lines[@]}"; printf '}\n'; } >> "$niri_file"
+}
+
 turn_on() {
     command -v qs >/dev/null || die "Quickshell (qs) is not installed"
     command -v noctalia >/dev/null || die "Noctalia is not installed"
@@ -129,10 +137,9 @@ turn_on() {
     # Mod+V opens the Penrose clipboard. This file is included last, so this
     # bind wins over an older Mod+V; "off" removes it and the old one is back.
     if [[ "$clipboard" == on ]]; then
-        printf '%s\n%s\n%s\n' "binds {" \
-            "    Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }" \
-            "}" >> "$niri_file"
+        bind_lines+=("Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }")
     fi
+    write_binds
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
