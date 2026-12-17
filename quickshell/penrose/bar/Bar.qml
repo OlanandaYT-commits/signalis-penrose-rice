@@ -79,6 +79,7 @@ PanelWindow {
             screenName: bar.modelData.name
         }
         Tray {
+            visible: Settings.moduleOn("tray")
             anchors.verticalCenter: parent.verticalCenter
             barWindow: bar
             screenName: bar.modelData.name
@@ -95,6 +96,7 @@ PanelWindow {
         Stat {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
+            visible: Settings.moduleOn("cpu")
             leftPopup: "cpu"
             rightPopup: "cpuGraph"
             label: Strings.cpu
@@ -104,6 +106,7 @@ PanelWindow {
         Stat {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
+            visible: Settings.moduleOn("memory")
             leftPopup: "memory"
             rightPopup: "memoryGraph"
             label: Strings.memory
@@ -115,6 +118,7 @@ PanelWindow {
             screenName: bar.modelData.name
         }
         QuickButton {
+            visible: Settings.moduleOn("quick")
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
         }

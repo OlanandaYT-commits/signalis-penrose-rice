@@ -11,7 +11,7 @@ Module {
     required property string screenName
     readonly property var player: Media.player
 
-    visible: Media.hasTrack
+    visible: Media.hasTrack && Settings.moduleOn("music")
     active: Popups.current === "media" && Popups.screenName === screenName
 
     onClicked: mouse => {

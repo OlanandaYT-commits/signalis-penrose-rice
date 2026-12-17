@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import qs.services
 
 // UI strings in Russian and English, matching the repo's ru/en profiles.
 // Language: $PENROSE_LANG ("ru" or "en"), otherwise the system locale.
@@ -10,7 +11,7 @@ Singleton {
     id: root
 
     readonly property string lang: {
-        const forced = Quickshell.env("PENROSE_LANG");
+        const forced = Settings.language;
         if (forced === "ru" || forced === "en")
             return forced;
         return Qt.locale().name.startsWith("ru") ? "ru" : "en";

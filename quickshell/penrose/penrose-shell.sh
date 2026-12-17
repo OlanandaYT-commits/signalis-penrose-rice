@@ -36,11 +36,17 @@ bin="$HOME/.local/bin/penrose-shell"
 notifications="${PENROSE_NOTIFICATIONS:-on}"
 [[ "$notifications" == off ]] || notifications=on
 # The bar keeps a clipboard history (cliphist) unless PENROSE_CLIPBOARD=off.
+# The variable is only passed on when it is "off": an "on" would lock the
+# switch in the settings window (~/.config/penrose/settings.json).
+clipboard_env=""
+[[ "${PENROSE_CLIPBOARD:-on}" != off ]] || clipboard_env="PENROSE_CLIPBOARD=off"
 clipboard="${PENROSE_CLIPBOARD:-on}"
 [[ "$clipboard" == off ]] || clipboard=on
 # Size limit of the clipboard history in GB (default 2); the oldest entries go first.
-clip_limit="${PENROSE_CLIPBOARD_LIMIT_GB:-2}"
-[[ "$clip_limit" =~ ^[0-9]+([.][0-9]+)?$ ]] || clip_limit=2
+# Like the clipboard switch, passed on only when set, so the settings
+# window can change it otherwise.
+clip_limit_env=""
+[[ "${PENROSE_CLIPBOARD_LIMIT_GB:-}" =~ ^[0-9]+([.][0-9]+)?$ ]] && clip_limit_env="PENROSE_CLIPBOARD_LIMIT_GB=$PENROSE_CLIPBOARD_LIMIT_GB"
 
 # Icon theme for tray and app icons. Without one Quickshell only finds the
 # few icons in hicolor and draws the rest as a checkerboard.
@@ -170,7 +176,7 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"PENROSE_CLIPBOARD_LIMIT_GB=$clip_limit\" \"QS_ICON_THEME=$icons\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" ${clipboard_env:+\"$clipboard_env\"} ${clip_limit_env:+\"$clip_limit_env\"} \"QS_ICON_THEME=$icons\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
     # Mod+V opens the Penrose clipboard. This file is included last, so this
     # bind wins over an older Mod+V; "off" removes it and the old one is back.
     if [[ "$clipboard" == on ]]; then
@@ -206,7 +212,7 @@ turn_on() {
 
     stop_bar
     # Noctalia keeps the password window; two polkit agents would fight.
-    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" PENROSE_CLIPBOARD_LIMIT_GB="$clip_limit" QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
+    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" ${clipboard_env:+"$clipboard_env"} ${clip_limit_env:+"$clip_limit_env"} QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 

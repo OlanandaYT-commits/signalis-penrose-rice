@@ -10,7 +10,7 @@ Module {
 
     required property string screenName
 
-    visible: Notifications.enabled
+    visible: Notifications.enabled && Settings.moduleOn("bell")
     active: Popups.current === "notifications" && Popups.screenName === screenName
 
     onClicked: mouse => {

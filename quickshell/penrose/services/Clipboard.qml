@@ -14,7 +14,7 @@ Singleton {
     property bool panelOpen: false
     property bool available: false
     property bool checked: false
-    readonly property bool collect: Quickshell.env("PENROSE_CLIPBOARD") !== "off"
+    readonly property bool collect: Settings.clipboardEnabled
     // [{ id, text, image }] newest first; image entries carry a short description.
     property var entries: []
 
@@ -234,11 +234,11 @@ Singleton {
     }
 
     // The history stays between sessions; only its size is limited.
-    // PENROSE_CLIPBOARD_LIMIT_GB (default 2): past it, the oldest entries
+    // Settings "clipboard.limitGb" (default 2): past it, the oldest entries
     // go first. cliphist itself would keep only 750 entries, so it is told
     // to keep (almost) any number and bin/penrose-clip-trim counts bytes.
     readonly property real limitGiB: {
-        const v = Number(Quickshell.env("PENROSE_CLIPBOARD_LIMIT_GB"));
+        const v = Number(Settings.value("clipboard.limitGb"));
         return v > 0 ? v : 2;
     }
     Process {

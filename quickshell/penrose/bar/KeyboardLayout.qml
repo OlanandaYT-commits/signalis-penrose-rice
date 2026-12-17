@@ -7,7 +7,7 @@ import qs.services
 Module {
     id: root
 
-    visible: Niri.keyboardLayouts.length > 1
+    visible: Niri.keyboardLayouts.length > 1 && Settings.moduleOn("layout")
     onClicked: Niri.switchKeyboardLayout()
 
     function shortName(name) {

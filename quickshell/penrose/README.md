@@ -19,6 +19,8 @@ Pieces so far:
 - **Screenshots**: area, window or whole screen, with a choice of selection look, a loupe, a delay timer, marks (arrow, box, pen, marker, text, numbers, pixelate, black out), copy and save, **text recognition** (Russian and English), **QR code reading** and pinning a picture on top of other windows. See below.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
+- **Settings window**: switches and choices for the look, bar parts, clipboard, do not disturb, power and lock, saved live in `~/.config/penrose/settings.json`.
+
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
 
 ## Try it next to Noctalia
@@ -173,3 +175,14 @@ sudo pacman -S grim wl-clipboard tesseract tesseract-data-rus tesseract-data-eng
 Missing programs are reported in the menu and in the result card with this command; the rest keeps working.
 
 **Keys.** `penrose-shell on` adds `Mod+Print` (menu), `Mod+Shift+Print` (area), `Mod+Ctrl+Print` (read text) and `Mod+Alt+Print` (read QR code), but only those that no `.kdl` in your niri folder uses already. `Print`, `Ctrl+Print`, `Alt+Print` and `Mod+Shift+S` keep doing whatever they do now; to use the Penrose tool there, point them at `qs -c penrose ipc call shot region` yourself. The helper `bin/penrose-shot` can be used alone (`penrose-shot ocr picture.png`).
+Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
+
+## Settings
+
+Open the window with `qs -c penrose ipc call settings toggle` (the same command works as a key bind, for example `Mod+Comma { spawn "qs" "-c" "penrose" "ipc" "call" "settings" "toggle"; }` in Niri's config.kdl). Menus open it with `Settings.windowOpen = true`.
+
+Every change is written at once to `~/.config/penrose/settings.json` and applied by the running shell and the lock process without a restart; editing the file by hand works the same. Missing keys use their defaults (`services/Settings.qml`), `reset` in "About" empties the file.
+
+The old variables still work and win over the file: `PENROSE_CLIPBOARD=off`, `PENROSE_OSD=off`, `PENROSE_POLKIT=off`, `PENROSE_REDUCE_MOTION=1`, `PENROSE_LANG`, `PENROSE_LOCK_AFTER`, `PENROSE_SCREEN_OFF_AFTER` (seconds) and `PENROSE_LOCK_ON_SLEEP=off`. A setting held by one is shown locked in the window with the variable's name.
+
+Settings marked "soon" in the window are saved but nothing reads them yet: theme, pixel mode, night mode, clipboard size and the screenshot options wait for the pull requests that add those features. Code reads a setting with `Settings.value("section.name")`.

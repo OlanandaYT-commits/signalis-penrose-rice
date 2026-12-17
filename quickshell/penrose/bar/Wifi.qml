@@ -9,7 +9,7 @@ Module {
     required property string screenName
     readonly property var net: Network.current
 
-    visible: Network.available
+    visible: Network.available && Settings.moduleOn("wifi")
     active: Popups.current === "wifi" && Popups.screenName === screenName
     onClicked: Popups.toggle("wifi", root, root.screenName)
 
