@@ -14,15 +14,52 @@ Singleton {
 
     // Palette lookup order:
     //   1. $PENROSE_PALETTE (explicit override)
-    //   2. $XDG_CONFIG_HOME/noctalia/palettes/Penrose.json (where the README installs it)
-    //   3. ~/.config/noctalia/palettes/Penrose.json
+    //   2. $XDG_CONFIG_HOME/noctalia/palettes/<paletteName>.json, where
+    //      paletteName follows Noctalia's custom colour scheme (Penrose by
+    //      default; the system menu can switch it)
+    readonly property string paletteDir: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        const base = xdg ? xdg : Quickshell.env("HOME") + "/.config";
+        return base + "/noctalia/palettes";
+    }
+    property string paletteName: "Penrose"
     readonly property string palettePath: {
         const override = Quickshell.env("PENROSE_PALETTE");
         if (override)
             return override;
-        const xdg = Quickshell.env("XDG_CONFIG_HOME");
-        const base = xdg ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/noctalia/palettes/Penrose.json";
+        return root.paletteDir + "/" + root.paletteName + ".json";
+    }
+    // Names of the palettes in paletteDir, for the theme switcher.
+    property var paletteNames: []
+
+    // Switch the colours of the bar and Noctalia together. Instant, no fade.
+    function setPalette(name) {
+        if (!name || name === root.paletteName)
+            return;
+        root.paletteName = name;
+        Quickshell.execDetached(["noctalia", "msg", "color-scheme-set", "custom", name]);
+    }
+
+    // Follow the scheme Noctalia uses ("custom <name>") at start-up.
+    Process {
+        running: !Quickshell.env("PENROSE_PALETTE")
+        command: ["sh", "-c", "noctalia msg color-scheme-get 2>/dev/null; echo; ls -1 \"$1\" 2>/dev/null | sed -n 's/\\.json$//p' | sed 's/^/palette /'", "sh", root.paletteDir]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const names = [];
+                let current = "";
+                for (const line of text.split("\n")) {
+                    const parts = line.trim().split(" ");
+                    if (parts[0] === "palette" && parts[1])
+                        names.push(line.trim().slice(8));
+                    else if (parts[0] === "custom" && parts[1])
+                        current = line.trim().slice(7);
+                }
+                root.paletteNames = names;
+                if (current !== "" && names.indexOf(current) >= 0)
+                    root.paletteName = current;
+            }
+        }
     }
 
     property var _palette: ({})

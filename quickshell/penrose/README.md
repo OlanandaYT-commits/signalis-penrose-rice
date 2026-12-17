@@ -4,7 +4,7 @@ A custom [Quickshell](https://quickshell.org) shell for the Penrose rice, meant 
 
 Pieces so far:
 
-- **Bar** on every screen: logo, Niri workspaces, tray, keyboard layout, sound, CPU, memory, battery, clock.
+- **Bar** on every screen: logo (system menu), Niri workspaces, tray, keyboard layout, sound, CPU, memory, battery, clock.
 - **Launcher**: a full-width sheet under the bar with search, six pinned apps (Alt+1…6) and recent folders.
 - **Lock screen**: a personnel-file card with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
 - **Sound and brightness level** that pops up at the bottom for 1.5 s after a change.
@@ -13,7 +13,8 @@ Pieces so far:
 - **Key cheatsheet**: a drawn keyboard with your niri binds, per modifier layer.
 - **Music** in the bar (MPRIS): what plays, with a card for previous / play / next and the player choice.
 - **Quick panel**: Wi-Fi, Bluetooth, microphone and "do not disturb" switches, sound and brightness sliders, Bluetooth devices.
-- **Clipboard history** with search (cliphist).
+- **Clipboard history** (cliphist): search, filters, preview, pinned texts, Enter pastes into the window you came from. Mod+V opens it.
+- **System menu** behind the logo, like the Start or Apple menu: pinned apps, all apps, recent folders, settings, colour theme, "About this computer" and the session. Right click on the logo opens the window overview.
 - **Caps Lock warning** on the lock screen.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
@@ -68,13 +69,29 @@ Only one program can show notifications. With `PENROSE_NOTIFICATIONS=on` the bar
 
 ## Clipboard history
 
-Needs `cliphist` and `wl-clipboard` (`sudo pacman -S cliphist wl-clipboard`). The bar feeds cliphist with everything copied (text and pictures); `PENROSE_CLIPBOARD=off` stops that when another history already runs. Open it from the quick panel or with `qs -c penrose ipc call clipboard toggle`: type to search, ↑ ↓ to choose, Enter puts it back on the clipboard (paste with Ctrl+V), Delete removes it, Esc closes. Your Mod+V still opens the Noctalia clipboard; Penrose does not take keys you use.
+Needs `cliphist` and `wl-clipboard` (`sudo pacman -S cliphist wl-clipboard`), and `wtype` to paste by itself. The bar feeds cliphist with everything copied (text and pictures); passwords from password managers are skipped. `PENROSE_CLIPBOARD=off penrose-shell on` turns the history off.
+
+`penrose-shell on` binds **Mod+V** to it (the bind lives in `penrose-shell.kdl`, `penrose-shell off` gives your old Mod+V back), or run `qs -c penrose ipc call clipboard toggle`.
+
+| Key | Does |
+|---|---|
+| typing | search |
+| Tab, Shift+Tab | All / Text / Links / Pictures |
+| ↑ ↓, PageUp, PageDown | choose |
+| Enter, click | paste into the window you came from (Ctrl+Shift+V in terminals) |
+| Shift+Enter | only copy |
+| Alt+1…9 | paste that row |
+| Ctrl+P, right click | pin or unpin a text; pinned texts stay at the top and survive "Clear history" |
+| Delete | remove |
+| Esc | close |
 
 The session menu's **Sleep** locks first with whichever lock screen runs (Penrose, then Noctalia, then logind) and does not sleep at all if none of them answers.
 
 ## Settings
 
-- Colours are read live from `$cfg/noctalia/palettes/Penrose.json` (installed by the main README). `PENROSE_PALETTE=/path/to/Penrose.json` picks another file. Built-in defaults are used when it is missing.
+- Colours are read live from `$cfg/noctalia/palettes/<name>.json`, where `<name>` is Noctalia's custom colour scheme (Penrose by default). The system menu's **Colour theme** switches the bar and Noctalia together. `PENROSE_PALETTE=/path/to/file.json` picks a fixed file. Built-in defaults are used when it is missing.
+- Tray and app icons use the Papirus-Dark icon theme when it is installed (then breeze, Adwaita). `PENROSE_ICON_THEME=name penrose-shell on` picks another.
+- The top-left hot corner of niri is off (`gestures { hot-corners { off } }` in `penrose.kdl`); the logo there opens the system menu instead.
 - Language follows the system locale. `PENROSE_LANG=ru` or `PENROSE_LANG=en` forces one.
 - Pinned apps, the lock card text and the avatar (`~/.face`) are in `config/Profile.qml`.
 - The lock screen checks passwords with PAM service `login`.

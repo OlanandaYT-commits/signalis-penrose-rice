@@ -10,7 +10,7 @@ import Quickshell.Services.SystemTray
 Singleton {
     id: root
 
-    // "", "battery", "cpu", "cpuGraph", "memory", "memoryGraph", "sound", "mixer", "tray", "wifi", "notifications", "media", "quick"
+    // "", "battery", "cpu", "cpuGraph", "memory", "memoryGraph", "sound", "mixer", "tray", "wifi", "notifications", "media", "quick", "system"
     property string current: ""
     property string screenName: ""
     // Right edge of the bar cell, in screen coordinates.
@@ -47,7 +47,8 @@ Singleton {
             }
             const ws = Niri.workspaces.find(w => w.is_focused);
             root.screenName = ws ? ws.output : (Quickshell.screens[0]?.name ?? "");
-            root.anchorRight = 100000;
+            // The system menu sits under the logo on the left, the rest on the right.
+            root.anchorRight = name === "system" ? 0 : 100000;
             root.trayItem = null;
             root.current = name;
         }

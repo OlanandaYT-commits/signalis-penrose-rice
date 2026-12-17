@@ -35,18 +35,31 @@ PanelWindow {
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: Theme.barPadding
+        anchors.leftMargin: Theme.barPadding - 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacing
 
-        // Penrose triangle mark.
-        Image {
+        // Penrose triangle mark: the system menu. Right click: window overview
+        // (the top-left hot corner is off, so this is where it lives now).
+        Module {
+            id: logo
             anchors.verticalCenter: parent.verticalCenter
-            source: Qt.resolvedUrl("../assets/penrose-logo.svg")
-            sourceSize.height: Theme.logoSize
-            height: Theme.logoSize
-            fillMode: Image.PreserveAspectFit
-            smooth: true
+            active: Popups.current === "system" && Popups.screenName === bar.modelData.name
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    Niri.action(["toggle-overview"]);
+                else
+                    Popups.toggle("system", logo, bar.modelData.name);
+            }
+
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: Qt.resolvedUrl("../assets/penrose-logo.svg")
+                sourceSize.height: Theme.logoSize
+                height: Theme.logoSize
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
         }
 
         Workspaces {

@@ -9,6 +9,9 @@ import qs.services
 // Also opens from the quick panel.
 Scope {
     LazyLoader {
+        // Prepare the window in the background at start-up, so the first
+        // Mod+V opens it at once.
+        loading: true
         active: Clipboard.panelOpen
 
         PanelWindow {
@@ -43,7 +46,7 @@ Scope {
             }
 
             ClipboardSheet {
-                width: Math.min(680, window.width - 40)
+                width: Math.min(900, window.width - 40)
                 height: implicitHeight
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Math.max(Theme.barHeight + 20, (window.height - height) / 3)

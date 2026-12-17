@@ -36,7 +36,25 @@ notifications="${PENROSE_NOTIFICATIONS:-on}"
 clipboard="${PENROSE_CLIPBOARD:-on}"
 [[ "$clipboard" == off ]] || clipboard=on
 
+# Icon theme for tray and app icons. Without one Quickshell only finds the
+# few icons in hicolor and draws the rest as a checkerboard.
+icon_theme() {
+    local t d
+    for t in ${PENROSE_ICON_THEME:-} Papirus-Dark Papirus breeze-dark breeze Adwaita; do
+        for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" /usr/local/share/icons /usr/share/icons; do
+            [[ -f "$d/$t/index.theme" ]] && { printf '%s' "$t"; return; }
+        done
+    done
+    printf 'hicolor'
+}
+icons="$(icon_theme)"
+
 say() { printf '▌ %s\n' "$*"; }
+# msg "English" "Русский": follows PENROSE_LANG, then the locale.
+msg() {
+    local l="${PENROSE_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+    if [[ "$l" == ru* ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi
+}
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
 
 pick_wallpaper() {
@@ -103,7 +121,14 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"QS_ICON_THEME=$icons\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+    # Mod+V opens the Penrose clipboard. This file is included last, so this
+    # bind wins over an older Mod+V; "off" removes it and the old one is back.
+    if [[ "$clipboard" == on ]]; then
+        printf '%s\n%s\n%s\n' "binds {" \
+            "    Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }" \
+            "}" >> "$niri_file"
+    fi
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
@@ -132,7 +157,7 @@ turn_on() {
 
     stop_bar
     # Noctalia keeps the password window; two polkit agents would fight.
-    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" qs -n -c penrose >/dev/null
+    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
