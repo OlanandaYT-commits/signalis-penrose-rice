@@ -19,8 +19,17 @@ import qs.power
 import qs.screenshot
 import qs.services
 import qs.settings
+import qs.wallpaper
 
 ShellRoot {
+    // Desktop picture, only when Noctalia (which normally draws it) is off.
+    LazyLoader {
+        active: !!Quickshell.env("PENROSE_WALLPAPER")
+        Wallpaper {
+            source: Quickshell.env("PENROSE_WALLPAPER")
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 

@@ -141,8 +141,11 @@ Card {
 
         MenuRow {
             text: Strings.t("Настройки", "Settings")
-            hint: "›"
-            onClicked: root.page = "settings"
+            // The settings window (Mod+S too).
+            onClicked: {
+                Popups.close();
+                Settings.windowOpen = true;
+            }
         }
         MenuRow {
             text: Strings.t("Цветовая тема", "Colour theme")

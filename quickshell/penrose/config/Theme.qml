@@ -24,6 +24,7 @@ Singleton {
         return base + "/noctalia/palettes";
     }
     property string paletteName: "Penrose"
+    readonly property string paletteStateFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/signalis-penrose/palette"
     readonly property string palettePath: {
         const override = Quickshell.env("PENROSE_PALETTE");
         if (override)
@@ -38,13 +39,14 @@ Singleton {
         if (!name || name === root.paletteName)
             return;
         root.paletteName = name;
-        Quickshell.execDetached(["noctalia", "msg", "color-scheme-set", "custom", name]);
+        // Remembered here too, for when Noctalia does not run.
+        Quickshell.execDetached(["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf 'custom %s\\n' \"$2\" > \"$1\"; command -v noctalia >/dev/null && noctalia msg color-scheme-set custom \"$2\"", "sh", root.paletteStateFile, name]);
     }
 
     // Follow the scheme Noctalia uses ("custom <name>") at start-up.
     Process {
         running: !Quickshell.env("PENROSE_PALETTE")
-        command: ["sh", "-c", "noctalia msg color-scheme-get 2>/dev/null; echo; ls -1 \"$1\" 2>/dev/null | sed -n 's/\\.json$//p' | sed 's/^/palette /'", "sh", root.paletteDir]
+        command: ["sh", "-c", "noctalia msg color-scheme-get 2>/dev/null || cat \"$2\" 2>/dev/null; echo; ls -1 \"$1\" 2>/dev/null | sed -n 's/\\.json$//p' | sed 's/^/palette /'", "sh", root.paletteDir, root.paletteStateFile]
         stdout: StdioCollector {
             onStreamFinished: {
                 const names = [];
