@@ -231,8 +231,10 @@ PanelWindow {
                             text: Strings.t("Скопировать", "Copy")
                             onClicked: Screenshot.copyText(card.modelData.text)
                         }
+                        // Only web links: a QR code is anyone's text, and other
+                        // schemes (file:, app handlers) could start programs.
                         ShotButton {
-                            visible: card.modelData.kind === "qr" && /^[a-z][a-z0-9+.-]*:\/\//i.test(card.modelData.text.split("\n")[0])
+                            visible: card.modelData.kind === "qr" && /^https?:\/\/\S+$/i.test(card.modelData.text.split("\n")[0])
                             text: Strings.t("Открыть ссылку", "Open link")
                             onClicked: Screenshot.open(card.modelData.text.split("\n")[0])
                         }
