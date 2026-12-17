@@ -102,21 +102,25 @@ key_taken() {
     return 1
 }
 
-write_shot_binds() {
+# Binds for penrose-shell.kdl. niri takes only one "binds" block per file,
+# so every feature adds its lines here and write_binds writes them once.
+bind_lines=()
+write_binds() {
+    (( ${#bind_lines[@]} )) || return 0
+    { printf '\nbinds {\n'; printf '    %s\n' "${bind_lines[@]}"; printf '}\n'; } >> "$niri_file"
+}
+
+add_shot_binds() {
     local entry key action title added=()
-    {
-        printf '\nbinds {\n'
-        for entry in "${shot_keys[@]}"; do
-            IFS='|' read -r key action title <<< "$entry"
-            if key_taken "$key"; then
-                say "Key $key is already yours, screenshot '$action' has no key (use: qs -c penrose ipc call shot $action)" >&2
-                continue
-            fi
-            printf '    %s repeat=false hotkey-overlay-title="%s" { spawn "qs" "-c" "penrose" "ipc" "call" "shot" "%s"; }\n' "$key" "$title" "$action"
-            added+=("$key")
-        done
-        printf '}\n'
-    } >> "$niri_file"
+    for entry in "${shot_keys[@]}"; do
+        IFS='|' read -r key action title <<< "$entry"
+        if key_taken "$key"; then
+            say "Key $key is already yours, screenshot '$action' has no key (use: qs -c penrose ipc call shot $action)" >&2
+            continue
+        fi
+        bind_lines+=("$(printf '%s repeat=false hotkey-overlay-title="%s" { spawn "qs" "-c" "penrose" "ipc" "call" "shot" "%s"; }' "$key" "$title" "$action")")
+        added+=("$key")
+    done
     (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
 }
 
@@ -143,7 +147,8 @@ turn_on() {
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
         "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
-    write_shot_binds
+    add_shot_binds
+    write_binds
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
