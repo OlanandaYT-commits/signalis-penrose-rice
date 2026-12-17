@@ -164,6 +164,8 @@ PanelWindow {
                                 width: parent.width
                                 text: card.modelData.text
                                 readOnly: true
+                                // No cursor at all: Qt's own one blinks.
+                                cursorDelegate: Item {}
                                 selectByMouse: true
                                 wrapMode: TextEdit.Wrap
                                 textFormat: TextEdit.PlainText
