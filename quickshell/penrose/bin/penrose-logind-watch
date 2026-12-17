@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Watches logind for the Penrose lock (lock.qml) and prints one word per event:
+#
+#   sleep   the computer is about to sleep (lid closed, systemctl suspend, ...)
+#   wake    it woke up again
+#   lock    something asked to lock this session (loginctl lock-session)
+#
+# Needs gdbus (part of glib2). Exits with code 3 when it is missing.
+set -uo pipefail
+
+command -v gdbus >/dev/null || { echo "penrose-logind-watch: gdbus not found" >&2; exit 3; }
+
+login1=(--system --dest org.freedesktop.login1)
+
+# Our own session's object path, so a lock request for another user's
+# session is ignored. Niri started by systemd may not set XDG_SESSION_ID;
+# then the user's graphical ("Display") session is used.
+sid="${XDG_SESSION_ID:-}"
+[[ -n "$sid" ]] || sid="$(loginctl show-user "$(id -u)" -p Display --value 2>/dev/null || true)"
+session_path=""
+if [[ -n "$sid" ]]; then
+    session_path="$(gdbus call "${login1[@]}" --object-path /org/freedesktop/login1 \
+        --method org.freedesktop.login1.Manager.GetSession "$sid" 2>/dev/null \
+        | sed -n "s/^(objectpath '\([^']*\)',)$/\1/p")"
+fi
+
+# Lines look like:
+#   /org/freedesktop/login1: org.freedesktop.login1.Manager.PrepareForSleep (true,)
+#   /org/freedesktop/login1/session/_32: org.freedesktop.login1.Session.Lock ()
+# A plain read loop, not awk: some awks (mawk) hold piped input back until a
+# whole block has arrived, which would let the computer sleep unlocked.
+gdbus monitor "${login1[@]}" | while IFS= read -r line; do
+    case "$line" in
+        *" org.freedesktop.login1.Manager.PrepareForSleep (true,)") echo sleep ;;
+        *" org.freedesktop.login1.Manager.PrepareForSleep (false,)") echo wake ;;
+        "$session_path: org.freedesktop.login1.Session.Lock ()")
+            [[ -n "$session_path" ]] && echo lock ;;
+    esac
+done

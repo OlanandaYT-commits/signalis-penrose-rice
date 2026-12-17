@@ -20,6 +20,10 @@ import qs.services
 ShellRoot {
     LockScreen {}
 
+    // Lock before sleep (lid close, systemctl suspend) and on
+    // `loginctl lock-session`. PENROSE_LOCK_ON_SLEEP=off turns it off.
+    SleepGuard {}
+
     // Auto-lock after PENROSE_LOCK_AFTER seconds without input (default
     // 5 minutes, 0 turns it off). Apps that inhibit idle, like video
     // players, are respected.
