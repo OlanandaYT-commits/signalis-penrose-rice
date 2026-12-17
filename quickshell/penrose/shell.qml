@@ -15,6 +15,7 @@ import qs.osd
 import qs.polkit
 import qs.popups
 import qs.power
+import qs.screenshot
 
 ShellRoot {
     Variants {
@@ -44,4 +45,6 @@ ShellRoot {
     Toasts {}
     // Clipboard history (cliphist); opens from the quick panel or IPC.
     ClipboardPanel {}
+    // Screenshots: area, window, screen, text and QR reading, pins.
+    ScreenshotTool {}
 }

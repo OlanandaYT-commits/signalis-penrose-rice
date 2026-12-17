@@ -1,7 +1,9 @@
 import QtQuick
 import qs.config
+import qs.ui
 
-// Key cap label, e.g. [Enter]. Plex Mono, outlined, thicker bottom edge.
+// Key cap label, e.g. [Enter]: Plex Mono on a small raised key with a
+// thicker bottom edge.
 Item {
     id: root
 
@@ -9,22 +11,22 @@ Item {
     property color textColor: Theme.fg
 
     implicitWidth: label.implicitWidth + 14
-    implicitHeight: label.implicitHeight + 5
+    implicitHeight: label.implicitHeight + 6
 
-    Rectangle {
+    // the key's side, seen under it
+    Stepped {
         anchors.fill: parent
-        color: "transparent"
-        border.width: 1
-        border.color: Theme.outline
-        radius: 2
+        radius: Theme.pixel ? 0 : 4
+        step: Theme.pixel ? Theme.px : 0
+        color: Theme.edge
     }
-
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 2
-        color: Theme.outline
+    Box {
+        width: parent.width
+        height: parent.height - 2
+        radius: Theme.pixel ? 0 : 4
+        color: Theme.face
+        edgeColor: Theme.edge
+        bevel: "raised"
     }
 
     Text {

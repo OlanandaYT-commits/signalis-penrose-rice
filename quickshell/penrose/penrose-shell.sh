@@ -4,6 +4,8 @@
 #   penrose-shell.sh on       Penrose bar, notifications and wallpaper, Noctalia keeps the rest
 #   penrose-shell.sh off      everything back as it was
 #   penrose-shell.sh status
+#   penrose-shell.sh pixel on|off   pixel look (stepped corners, hard shadows) or smooth
+#   penrose-shell.sh pixel-font on|off   pixel font (Tiny5) inside the pixel look
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
@@ -111,6 +113,41 @@ write_binds() {
     { printf '\nbinds {\n'; printf '    %s\n' "${bind_lines[@]}"; printf '}\n'; } >> "$niri_file"
 }
 
+# Screenshot keys. Only keys that no niri config of yours uses yet are added,
+# so your own shortcuts stay as they are (niri refuses two binds on one key).
+# Print, Ctrl+Print, Alt+Print and Mod+Shift+S stay with whatever they do now.
+shot_keys=(
+    "Mod+Print|menu|Screenshot menu"
+    "Mod+Shift+Print|region|Screenshot: area, window, tools"
+    "Mod+Ctrl+Print|text|Screenshot: read text"
+    "Mod+Alt+Print|qr|Screenshot: read QR code"
+)
+
+key_taken() {
+    # True when a bind for this key (case-insensitive) is in any .kdl under niri/
+    # other than the file this script writes.
+    local key="$1" f
+    for f in "$cfg"/niri/*.kdl; do
+        [[ -f "$f" && "$f" != "$niri_file" ]] || continue
+        grep -Eiq "^[[:space:]]*${key//+/\\+}([[:space:]]|\{)" "$f" && return 0
+    done
+    return 1
+}
+
+add_shot_binds() {
+    local entry key action title added=()
+    for entry in "${shot_keys[@]}"; do
+        IFS='|' read -r key action title <<< "$entry"
+        if key_taken "$key"; then
+            say "Key $key is already yours, screenshot '$action' has no key (use: qs -c penrose ipc call shot $action)" >&2
+            continue
+        fi
+        bind_lines+=("$(printf '%s repeat=false hotkey-overlay-title="%s" { spawn "qs" "-c" "penrose" "ipc" "call" "shot" "%s"; }' "$key" "$title" "$action")")
+        added+=("$key")
+    done
+    (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
+}
+
 turn_on() {
     command -v qs >/dev/null || die "Quickshell (qs) is not installed"
     command -v noctalia >/dev/null || die "Noctalia is not installed"
@@ -139,6 +176,7 @@ turn_on() {
     if [[ "$clipboard" == on ]]; then
         bind_lines+=("Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }")
     fi
+    add_shot_binds
     write_binds
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
@@ -205,4 +243,28 @@ case "${1:-}" in
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
     *) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    pixel|pixel-font)
+        case "${2:-}" in
+            on) value=true ;;
+            off) value=false ;;
+            *) die "Usage: penrose-shell $1 on|off" ;;
+        esac
+        look_dir="${XDG_CONFIG_HOME:-$HOME/.config}/penrose"
+        look_file="$look_dir/look.json"
+        mkdir -p "$look_dir"
+        # Keep the other switch as it is.
+        pixel=false pixel_font=false
+        grep -q '"pixel": *true' "$look_file" 2>/dev/null && pixel=true
+        grep -q '"pixelFont": *true' "$look_file" 2>/dev/null && pixel_font=true
+        if [[ "$1" == pixel ]]; then pixel=$value; else pixel_font=$value; fi
+        printf '{"pixel": %s, "pixelFont": %s}\n' "$pixel" "$pixel_font" > "$look_file"
+        # A running bar switches at once; otherwise the next start reads the file.
+        if [[ "$1" == pixel ]]; then
+            qs -c penrose ipc call look pixel "$2" >/dev/null 2>&1 || true
+        else
+            qs -c penrose ipc call look font "$2" >/dev/null 2>&1 || true
+        fi
+        say "$1: $2"
+        ;;
+    *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

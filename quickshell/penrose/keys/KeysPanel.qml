@@ -2,12 +2,14 @@ import QtQuick
 import qs.config
 import qs.services
 import qs.bar
+import qs.ui
 
 // The cheatsheet card: layer tabs, the drawn keyboard and the list of
 // binds in the chosen layer. Keys with a bind in this layer are drawn in
 // full colour; the pointed key gets the selection marks (red underline,
-// #303B35 fill, bold), and its rows in the list get the red stripe.
-Rectangle {
+// a lighter face, bold), and its rows in the list get the red mark.
+// Bound keys are raised keycaps; unbound ones are flat outlines.
+Box {
     id: root
 
     signal closeRequested()
@@ -43,9 +45,9 @@ Rectangle {
 
     width: 15 * unit + 14 * gap + 48
     height: column.implicitHeight + 24
-    color: Theme.surfaceContainer
-    border.width: 1
-    border.color: Theme.outline
+    color: Theme.panel
+    bevel: "raised"
+    shadow: true
 
     focus: true
     Component.onCompleted: forceActiveFocus()
@@ -149,7 +151,7 @@ Rectangle {
                     Repeater {
                         model: keyRow.modelData
 
-                        Rectangle {
+                        Box {
                             id: key
                             required property var modelData
                             readonly property string niriKey: modelData[1]
@@ -158,9 +160,10 @@ Rectangle {
 
                             width: modelData[2] * root.unit + (modelData[2] - 1) * root.gap
                             height: 46
-                            color: isPointed ? Theme.hover : (isBound ? Theme.surface : "transparent")
-                            border.width: 1
-                            border.color: isBound ? Theme.outline : Theme.hover
+                            radius: Theme.radiusSmall
+                            bevel: isBound ? "raised" : "none"
+                            color: isPointed ? Theme.faceSelected : (isBound ? Theme.face : Theme.panel)
+                            edgeColor: isBound ? Theme.edge : Theme.hover
 
                             Text {
                                 anchors.centerIn: parent
@@ -171,12 +174,15 @@ Rectangle {
                                 font.weight: key.isPointed ? Font.DemiBold : Font.Normal
                             }
 
-                            Rectangle {
+                            Stepped {
                                 visible: key.isPointed
-                                anchors.left: parent.left
-                                anchors.right: parent.right
+                                anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 5
+                                width: Math.min(24, parent.width - 12)
                                 height: Theme.selectedStripe
+                                radius: 1.5
+                                step: 0
                                 color: Theme.primary
                             }
 
@@ -210,12 +216,16 @@ Rectangle {
                     width: (list.width - list.columnSpacing) / 2
                     required property int index
                     height: 36
+                    radius: Theme.radiusSmall
                     color: isPointed ? Theme.hover : "transparent"
 
                     Rectangle {
                         visible: bindRow.isPointed
-                        width: Theme.selectedStripe
-                        height: parent.height
+                        x: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.pixel ? Theme.px * 2 : 3
+                        height: 18
+                        radius: Theme.pixel ? 0 : 1.5
                         color: Theme.primary
                     }
 

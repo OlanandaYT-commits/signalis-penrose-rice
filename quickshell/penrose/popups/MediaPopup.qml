@@ -1,6 +1,7 @@
 import QtQuick
 import qs.bar
 import qs.config
+import qs.ui
 import qs.services
 
 // Player card: cover, title, artist, album, previous / play / next, and a
@@ -18,13 +19,13 @@ Card {
         width: parent.width
         spacing: 14
 
-        Rectangle {
+        Box {
             id: cover
             width: 96
             height: 96
-            color: Theme.surface
-            border.width: Theme.borderWidth
-            border.color: Theme.outline
+            radius: Theme.radiusSmall
+            color: Theme.well
+            bevel: "sunken"
 
             // Shown until (or instead of) the cover.
             PixelIcon {

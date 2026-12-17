@@ -1,7 +1,9 @@
 import QtQuick
 import qs.config
+import qs.ui
 
-// Flat horizontal slider 0..1. Drag, click or wheel to change; no animation.
+// Horizontal slider 0..1. Drag, click or wheel to change; no animation.
+// The knob is red: it marks the current value.
 Item {
     id: root
 
@@ -15,26 +17,21 @@ Item {
         root.moved(Math.max(0, Math.min(1, v)));
     }
 
-    Rectangle {
-        id: track
+    Meter {
+        id: meter
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 4
-        color: Theme.hover
+        value: root.value
+        fillColor: root.muted ? Theme.textMuted : Theme.fg
     }
 
-    Rectangle {
+    Stepped {
         anchors.verticalCenter: parent.verticalCenter
-        width: Math.min(1, root.value) * track.width
-        height: 4
-        color: root.muted ? Theme.textMuted : Theme.fg
-    }
-
-    Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        x: Math.min(1, root.value) * (track.width - width)
-        width: 4
+        x: Math.min(1, root.value) * (root.width - width)
+        width: Theme.pixel ? Theme.px * 4 : 6
         height: 16
+        radius: 3
+        step: Theme.pixel ? Theme.px : 0
         color: root.muted ? Theme.textMuted : Theme.primary
     }
 

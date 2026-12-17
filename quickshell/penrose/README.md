@@ -16,6 +16,7 @@ Pieces so far:
 - **Clipboard history** (cliphist): search, filters, preview, pinned texts, Enter pastes into the window you came from. Mod+V opens it.
 - **System menu** behind the logo, like the Start or Apple menu: pinned apps, all apps, recent folders, settings, colour theme, "About this computer" and the session. Right click on the logo opens the window overview.
 - **Caps Lock warning** on the lock screen.
+- **Screenshots**: area, window or whole screen, with a choice of selection look, a loupe, a delay timer, marks (arrow, box, pen, marker, text, numbers, pixelate, black out), copy and save, **text recognition** (Russian and English), **QR code reading** and pinning a picture on top of other windows. See below.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
@@ -96,13 +97,15 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 - Pinned apps, the lock card text and the avatar (`~/.face`) are in `config/Profile.qml`.
 - The lock screen checks passwords with PAM service `login`.
 - `PENROSE_LOCK_AFTER` and `PENROSE_SCREEN_OFF_AFTER` set the idle times in seconds (`0` turns one off).
+- Look: smooth by default (soft corners, a light edge on raised surfaces, soft shadows). The pixel look swaps them for stepped corners, full bevels, hard offset shadows and block meters. Switch it under "Look" in the quick panel, with `penrose-shell pixel on|off`, or `qs -c penrose ipc call look pixel on`. It is kept in `$cfg/penrose/look.json`; `PENROSE_PIXEL=on|off` in the environment overrides the file. Neither look moves or blinks. Inside the pixel look there is a second switch, off by default: the pixel font Tiny5 (bundled, OFL, with Cyrillic) for text, while paths and commands stay in Plex Mono. Turn it on in the quick panel, with `penrose-shell pixel-font on`, `qs -c penrose ipc call look font on`, or `PENROSE_PIXEL_FONT=on`.
 
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
 | `shell.qml` | Entry point |
-| `config/` | Theme (palette, fonts, sizes), strings in ru/en, personal profile |
+| `config/` | Theme (palette, fonts, sizes, smooth or pixel look), strings in ru/en, personal profile |
+| `ui/` | Shared pieces every window is built from: `Box` (surface with bevel and shadow), `Panel` (with a title strip), `Button`, `Segmented`, `Meter`, `Stepped` (round or pixel corners) |
 | `services/` | Niri state, key binds from the niri config, CPU and memory, brightness, apps, recent folders, session actions, lock state |
 | `bar/` | Bar and its widgets |
 | `lock.qml` | Second entry point: lock screen and idle handling |
@@ -114,7 +117,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 | `keys/` | Key cheatsheet |
 | `clipboard/` | Clipboard history window |
 | `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
-| `assets/` | Logo and lock screen wallpaper |
+| `assets/` | Logo, lock screen wallpaper, the Tiny5 pixel font (`fonts/`, OFL) |
 | `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
 
 ## Controls
@@ -137,4 +140,36 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 
 ## Ideas and credits
 
-Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
+Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. The look (one shared surface for panels, buttons and fields, bevels, title strips, key caps, the optional pixel look with stepped corners and hard shadows) follows ideas from [angelOS](https://github.com/MixaDoDs/AngelOS-Dotfiles) by MixaDoDs. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
+
+## Screenshots
+
+Everything works through `qs -c penrose ipc call shot <name>`. The screen is captured first (so menus that close on a key press are still in the picture), shown frozen with a dim shade, and you choose what to take.
+
+| Command | What it does |
+| --- | --- |
+| `shot menu` | the menu: what to take, delay (none, 3, 5, 10 s), look of the selection, what Enter does |
+| `shot region` | drag an area, or click a window; then tools and actions appear under it |
+| `shot window` / `shot screen` | click a window / the whole screen under the pointer |
+| `shot quick` | drag an area, it is copied and saved at once |
+| `shot text` | drag over text: it is recognised (Russian + English) and copied |
+| `shot qr` | drag over a QR code (a click searches the whole screen): the content is copied, links get an "Open link" button |
+| `shot last` | the same area as last time |
+| `shot delayed region 5` | any mode after N seconds (a number counts down in the corner) |
+| `shot cancel` | stop |
+
+While choosing: **Tab** changes the look of the selection (frame, corners, crosshair, crop marks), **M** switches the loupe, **F** takes the whole screen, **Shift** keeps a square, right click goes back one step, Esc closes. With an area chosen you can drag it, pull its edges, nudge it with the arrow keys (Shift = 10 px, Ctrl = resize), and draw: **1** arrow, **2** box, **3** pen, **4** marker, **5** text, **6** numbers, **7** pixelate, **8** black out, `[` `]` thickness, Ctrl+Z / Ctrl+Y undo and redo. **Enter** does what the menu says (copy and save by default), **Ctrl+C** copies, **Ctrl+S** saves, **T** reads the text, **Q** reads a QR code, **P** pins the picture. A pinned picture can be dragged, scaled with the wheel and closed with right click or Esc.
+
+Results (path, recognised text, QR content) show as cards bottom right; short ones go away after 6 s, text and errors stay until closed.
+
+Pictures go to `~/Pictures/Screenshots` (`PENROSE_SHOT_DIR` changes it). `PENROSE_OCR_LANGS=rus+eng` picks the recognition languages. Settings (look, delay, Enter action) are kept in `~/.local/state/signalis-penrose/screenshot.json`.
+
+Needs `grim` and `wl-clipboard`; text recognition needs `tesseract` with the `rus` and `eng` data, QR needs `zbar`:
+
+```bash
+sudo pacman -S grim wl-clipboard tesseract tesseract-data-rus tesseract-data-eng zbar
+```
+
+Missing programs are reported in the menu and in the result card with this command; the rest keeps working.
+
+**Keys.** `penrose-shell on` adds `Mod+Print` (menu), `Mod+Shift+Print` (area), `Mod+Ctrl+Print` (read text) and `Mod+Alt+Print` (read QR code), but only those that no `.kdl` in your niri folder uses already. `Print`, `Ctrl+Print`, `Alt+Print` and `Mod+Shift+S` keep doing whatever they do now; to use the Penrose tool there, point them at `qs -c penrose ipc call shot region` yourself. The helper `bin/penrose-shot` can be used alone (`penrose-shot ocr picture.png`).

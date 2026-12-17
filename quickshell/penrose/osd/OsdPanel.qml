@@ -1,17 +1,20 @@
 import QtQuick
 import qs.config
+import qs.ui
 
-// The OSD card: label, level bar and value.
-Rectangle {
+// The OSD card: label, level meter and value. A raised panel with a soft
+// shadow (hard in the pixel look); the meter is blocks in the pixel look.
+Box {
     id: root
 
     property string label
     property real value: 0
     property bool muted: false
 
-    color: Theme.surfaceContainer
-    border.width: 1
-    border.color: Theme.outline
+    color: Theme.panel
+    bevel: "raised"
+    shadow: true
+    radius: Theme.pixel ? 0 : height / 2
 
     Row {
         anchors.fill: parent
@@ -29,21 +32,11 @@ Rectangle {
             font.pixelSize: 14
         }
 
-        Item {
+        Meter {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - labelText.width - valueText.width - parent.spacing * 2
-            height: 6
-
-            Rectangle {
-                anchors.fill: parent
-                color: Theme.hover
-            }
-
-            Rectangle {
-                width: parent.width * Math.max(0, Math.min(1, root.muted ? 0 : root.value))
-                height: parent.height
-                color: Theme.fg
-            }
+            thickness: 8
+            value: root.muted ? 0 : root.value
         }
 
         Text {

@@ -78,10 +78,11 @@ Scope {
                 return Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0];
             }
             anchors.bottom: true
-            margins.bottom: 96
+            margins.bottom: 86
             exclusiveZone: 0
-            implicitWidth: 360
-            implicitHeight: 64
+            // the card plus room for its shadow
+            implicitWidth: 384
+            implicitHeight: 88
             color: "transparent"
             WlrLayershell.namespace: "penrose-osd"
             WlrLayershell.layer: WlrLayer.Overlay
@@ -90,6 +91,8 @@ Scope {
 
             OsdPanel {
                 anchors.fill: parent
+                anchors.margins: 12
+                anchors.bottomMargin: 14
                 label: root.kind === "sound" ? Strings.sound : Strings.brightness
                 muted: root.kind === "sound" && (root.sink?.audio?.muted ?? false)
                 value: root.kind === "sound" ? (root.sink?.audio?.volume ?? 0) : Brightness.value

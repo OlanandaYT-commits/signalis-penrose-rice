@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Helper for the Penrose screenshot tool (screenshot/*.qml, services/Screenshot.qml).
+# The shell draws the selection and crops the picture; this script talks to
+# the command-line tools. Every tool is optional: "check" says what is there.
+#
+#   penrose-shot check                 prints "name yes|no" for every tool
+#   penrose-shot freeze DIR TAG OUT…   grim of every output to DIR/TAG-OUT.png
+#   penrose-shot finish FILE ACTIONS   ACTIONS: copy, save or copy,save;
+#                                      prints the saved path (if saved)
+#   penrose-shot ocr FILE              recognised text (Russian and English) to
+#                                      stdout and the clipboard
+#   penrose-shot qr FILE               decoded QR / barcodes, one per line,
+#                                      the first one also to the clipboard
+#   penrose-shot copy-text             stdin to the clipboard
+#   penrose-shot folder                prints the save folder
+#
+# Settings (environment): PENROSE_SHOT_DIR  save folder
+#                         PENROSE_OCR_LANGS tesseract languages, default rus+eng
+set -uo pipefail
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+folder() {
+    if [[ -n "${PENROSE_SHOT_DIR:-}" ]]; then
+        printf '%s\n' "$PENROSE_SHOT_DIR"
+        return
+    fi
+    local pictures=""
+    have xdg-user-dir && pictures="$(xdg-user-dir PICTURES 2>/dev/null)"
+    # xdg-user-dir answers $HOME when PICTURES is not set up.
+    [[ -n "$pictures" && "$pictures" != "$HOME" ]] || pictures="$HOME/Pictures"
+    printf '%s\n' "$pictures/Screenshots"
+}
+
+ocr_langs() {
+    local want="${PENROSE_OCR_LANGS:-rus+eng}" have_langs out=() l
+    have_langs="$(tesseract --list-langs 2>/dev/null | tail -n +2)"
+    IFS='+' read -ra list <<< "$want"
+    for l in "${list[@]}"; do
+        grep -qx "$l" <<< "$have_langs" && out+=("$l")
+    done
+    local IFS='+'
+    printf '%s\n' "${out[*]:-eng}"
+}
+
+case "${1:-}" in
+    check)
+        for t in grim wl-copy tesseract zbarimg xdg-open; do
+            if have "$t"; then echo "$t yes"; else echo "$t no"; fi
+        done
+        if have tesseract; then
+            langs="$(tesseract --list-langs 2>/dev/null | tail -n +2 | tr '\n' ' ')"
+            echo "tesseract-langs ${langs:-none}"
+        fi
+        echo "folder $(folder)"
+        ;;
+    freeze)
+        dir="$2"; tag="$3"; shift 3
+        have grim || { echo "grim missing" >&2; exit 3; }
+        mkdir -p "$dir"
+        # Old frames are no longer shown by anyone.
+        find "$dir" -maxdepth 1 -name '*.png' -mmin +2 -delete 2>/dev/null
+        pids=()
+        for out in "$@"; do
+            grim -o "$out" "$dir/$tag-$out.png" & pids+=($!)
+        done
+        status=0
+        for p in "${pids[@]}"; do wait "$p" || status=1; done
+        exit "$status"
+        ;;
+    finish)
+        file="$2"; actions="${3:-copy,save}"
+        [[ -s "$file" ]] || { echo "no picture" >&2; exit 2; }
+        if [[ "$actions" == *copy* ]]; then
+            # wl-copy stays in the background to serve the picture; keep its
+            # output off our pipe so the shell does not wait for it.
+            if have wl-copy; then
+                wl-copy --type image/png < "$file" >/dev/null 2>&1
+            else
+                echo "wl-copy missing" >&2
+            fi
+        fi
+        if [[ "$actions" == *save* ]]; then
+            dest="$(folder)"
+            mkdir -p "$dest" || exit 4
+            name="Penrose_$(date +%Y-%m-%d_%H-%M-%S)"
+            target="$dest/$name.png"
+            n=2
+            while [[ -e "$target" ]]; do target="$dest/$name-$n.png"; n=$((n + 1)); done
+            cp "$file" "$target" || exit 4
+            printf '%s\n' "$target"
+        fi
+        ;;
+    ocr)
+        file="$2"
+        have tesseract || { echo "tesseract missing" >&2; exit 3; }
+        langs="$(ocr_langs)"
+        # psm 3 finds blocks on its own; a single line or word comes out
+        # better with psm 6 when the first pass finds nothing.
+        text="$(tesseract "$file" stdout -l "$langs" --psm 3 2>/dev/null | tr -d '\f')"
+        if [[ -z "${text//[[:space:]]/}" ]]; then
+            text="$(tesseract "$file" stdout -l "$langs" --psm 6 2>/dev/null | tr -d '\f')"
+        fi
+        # Drop trailing blank lines and spaces at line ends.
+        text="$(printf '%s' "$text" | sed -e 's/[[:space:]]*$//' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')"
+        [[ -n "${text//[[:space:]]/}" ]] || exit 1
+        have wl-copy && printf '%s' "$text" | wl-copy >/dev/null 2>&1
+        printf '%s\n' "$text"
+        ;;
+    qr)
+        file="$2"
+        have zbarimg || { echo "zbarimg missing" >&2; exit 3; }
+        codes="$(zbarimg -q --raw "$file" 2>/dev/null)"
+        [[ -n "$codes" ]] || exit 1
+        have wl-copy && printf '%s' "$(head -n1 <<< "$codes")" | wl-copy >/dev/null 2>&1
+        printf '%s\n' "$codes"
+        ;;
+    copy-text)
+        have wl-copy || exit 3
+        wl-copy >/dev/null 2>&1
+        ;;
+    folder)
+        folder
+        ;;
+    *)
+        sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+        exit 2
+        ;;
+esac
