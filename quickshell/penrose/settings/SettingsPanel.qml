@@ -212,17 +212,30 @@ Rectangle {
                     }
                 }
                 SwitchRow {
-                    key: "appearance.pixelMode"
-                    pending: true
-                    title: Strings.t("Пиксельный режим", "Pixel mode")
-                    description: Strings.t("Пиксельные шрифты и рамки, как на экранах корабля.", "Pixel fonts and borders, like the ship's screens.")
+                    custom: true
+                    current: Theme.pixel
+                    forceLocked: Theme.pixelLocked
+                    onFlipped: value => Theme.setPixel(value)
+                    title: Strings.t("Пиксельный вид", "Pixel look")
+                    description: Strings.t("Ступенчатые углы, жёсткие тени, полосы вместо плавных шкал." + (Theme.pixelLocked ? " Задано переменной PENROSE_PIXEL." : ""), "Stepped corners, hard shadows, segmented meters." + (Theme.pixelLocked ? " Set by PENROSE_PIXEL." : ""))
+                }
+                SwitchRow {
+                    visible: Theme.pixel
+                    custom: true
+                    current: Theme.pixelFont
+                    forceLocked: Theme.pixelFontLocked
+                    onFlipped: value => Theme.setPixelFont(value)
+                    title: Strings.t("Пиксельный шрифт", "Pixel font")
+                    description: Strings.t("Только в пиксельном виде. Кириллица остаётся обычным шрифтом, если в пиксельном её нет.", "Only inside the pixel look.")
                 }
                 ChoiceRow {
-                    key: "appearance.nightMode"
-                    pending: true
+                    visible: NightMode.available
+                    custom: true
+                    current: NightMode.temperature
+                    onChosen: value => NightMode.set(value)
                     title: Strings.t("Ночной режим", "Night mode")
-                    description: Strings.t("Тёплые цвета экрана вечером. Нужен wlsunset или gammastep.", "Warmer screen colours in the evening. Needs wlsunset or gammastep.")
-                    options: [["off", Strings.t("Выкл", "Off")], ["soft", Strings.t("Мягкий", "Soft")], ["warm", Strings.t("Тёплый", "Warm")]]
+                    description: Strings.t("Тёплые цвета экрана. Выключается при перезапуске оболочки. Нужен wlsunset или gammastep.", "Warmer screen colours. Starts off after a shell restart. Needs wlsunset or gammastep.")
+                    options: [[0, Strings.t("Выкл", "Off")], [4500, Strings.t("Мягкий", "Soft")], [3500, Strings.t("Тёплый", "Warm")]]
                 }
                 SwitchRow {
                     key: "appearance.reduceMotion"
@@ -315,19 +328,22 @@ Rectangle {
                 visible: root.section === 4
                 width: parent.width
                 ChoiceRow {
-                    key: "screenshot.clickAction"
-                    pending: true
+                    custom: true
+                    current: Screenshot.clickEmpty
+                    onChosen: value => {
+                        Screenshot.clickEmpty = value;
+                        Screenshot.saveSettings();
+                    }
                     title: Strings.t("Простой щелчок", "Plain click")
-                    description: Strings.t("Что снимать, если просто щёлкнуть, не выделяя область.", "What to capture when you just click without selecting an area.")
-                    options: [["screen", Strings.t("Весь экран", "Full screen")], ["window", Strings.t("Активное окно", "Active window")]]
+                    description: Strings.t("Что снимать, если просто щёлкнуть там, где нет окна.", "What to capture when you just click where there is no window.")
+                    options: [["screen", Strings.t("Весь экран", "Full screen")], ["active", Strings.t("Активное окно", "Active window")]]
                 }
                 SettingRow {
-                    pending: true
                     title: Strings.t("Папка для снимков", "Save folder")
-                    description: Strings.t("Пусто — Изображения/Screenshots. Путь можно вписать в settings.json (ключ screenshot.folder).", "Empty means Pictures/Screenshots. Set the path in settings.json (key screenshot.folder).")
+                    description: Strings.t("Выбирается самой программой снимков.", "Chosen by the screenshot tool itself.")
                     Text {
                         textFormat: Text.PlainText
-                        text: Settings.value("screenshot.folder") || Strings.t("по умолчанию", "default")
+                        text: Screenshot.folder || Strings.t("по умолчанию", "default")
                         color: Theme.fgVariant
                         font.family: Theme.fontMono
                         font.pixelSize: 12
