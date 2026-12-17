@@ -53,6 +53,7 @@ Box {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: root.entry?.name ?? ""
             color: Theme.fg
@@ -62,6 +63,7 @@ Box {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: root.entry?.genericName ?? ""
             visible: text !== "" && text !== root.entry?.name

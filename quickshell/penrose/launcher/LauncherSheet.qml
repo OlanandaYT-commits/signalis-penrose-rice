@@ -113,6 +113,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: input.left
                     anchors.verticalCenter: input.verticalCenter
                     visible: input.text === ""
@@ -141,6 +142,7 @@ Rectangle {
                 spacing: 12
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.searching ? Strings.results : Strings.pinned
                     color: Theme.fg
                     font.family: Theme.fontSans
@@ -191,6 +193,7 @@ Rectangle {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         visible: root.results.length === 0
                         height: 48
                         verticalAlignment: Text.AlignVCenter
@@ -233,6 +236,7 @@ Rectangle {
                 spacing: 0
 
                 Text {
+                    textFormat: Text.PlainText
                     bottomPadding: 6
                     text: Strings.recentFolders
                     color: Theme.fg
@@ -253,6 +257,7 @@ Rectangle {
                         color: folderMouse.containsMouse ? Theme.hover : "transparent"
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.left: parent.left
                             anchors.leftMargin: 8
                             anchors.right: when.left
@@ -266,6 +271,7 @@ Rectangle {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             id: when
                             anchors.right: parent.right
                             anchors.rightMargin: 8
@@ -309,6 +315,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: RecentFolders.folders.length === 0
                     topPadding: 10
                     text: Strings.noRecent

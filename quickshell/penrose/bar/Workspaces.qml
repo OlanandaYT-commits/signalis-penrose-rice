@@ -62,7 +62,7 @@ Row {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Niri.focusWorkspace(cell.modelData)
-                onWheel: wheel => Niri.focusWorkspaceRelative(wheel.angleDelta.y < 0 ? 1 : -1)
+                onWheel: wheel => Niri.focusWorkspaceRelative(wheel.angleDelta.y < 0 ? 1 : -1, root.screenName)
             }
         }
     }

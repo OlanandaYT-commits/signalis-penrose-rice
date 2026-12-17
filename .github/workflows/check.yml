@@ -1,0 +1,48 @@
+# Checks every push and pull request before anything reaches a desktop.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          shellcheck install.sh tools/*.sh tests/*.sh \
+            quickshell/penrose/penrose-shell.sh quickshell/penrose/bin/*
+      - name: niri profiles match their template
+        run: tools/build-niri.sh --check
+      - name: helper scripts
+        run: tests/test-scripts.sh
+      - name: install and uninstall in a scratch home
+        run: tests/test-install.sh
+
+  qml:
+    name: QML files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Qt tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libegl1 libgl1 libxkbcommon0 libfontconfig1
+          pip install PySide6-Essentials
+      - name: parse every file, no blinking cursors or endless animations
+        run: tests/check-qml.py pyside6-qmlformat
+      - name: JSON files parse
+        run: |
+          python -c "import json,sys; [json.load(open(f)) for f in sys.argv[1:]]" \
+            noctalia/palettes/Penrose.json vscodium/package.json vscodium/themes/penrose.json

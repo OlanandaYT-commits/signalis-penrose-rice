@@ -48,6 +48,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: muteButton
         anchors.right: percent.left
         anchors.rightMargin: 10

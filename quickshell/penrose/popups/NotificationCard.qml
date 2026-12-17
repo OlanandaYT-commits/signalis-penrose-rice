@@ -32,7 +32,11 @@ Box {
         const img = notification?.image ?? "";
         if (img === "")
             return "";
-        return img.startsWith("/") ? "file://" + img : img;
+        if (img.startsWith("/"))
+            return "file://" + img;
+        // Local sources only. A notification can name any URL, and loading a
+        // web address would tell its sender when and from where it was read.
+        return img.startsWith("file:") || img.startsWith("image://") ? img : "";
     }
     readonly property string appIconSource: {
         const icon = notification?.appIcon ?? "";
@@ -40,8 +44,10 @@ Box {
             return "";
         if (icon.startsWith("/"))
             return "file://" + icon;
-        if (icon.startsWith("file:") || icon.startsWith("image:"))
+        if (icon.startsWith("file:") || icon.startsWith("image://"))
             return icon;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(icon))
+            return "";   // http:, ftp:, ...: never fetched
         return Quickshell.iconPath(icon, true);
     }
 
@@ -164,6 +170,7 @@ Box {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: when
                     anchors.right: close.left
                     anchors.rightMargin: 10
@@ -176,6 +183,7 @@ Box {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: close
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter

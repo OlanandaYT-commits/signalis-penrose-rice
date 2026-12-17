@@ -80,6 +80,7 @@ Box {
             height: 52
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: Strings.keysTitle
                 color: Theme.fg
@@ -103,6 +104,7 @@ Box {
                         height: parent.height
 
                         Text {
+                            textFormat: Text.PlainText
                             id: tabText
                             anchors.centerIn: parent
                             text: root.layerName(tab.index)
@@ -166,6 +168,7 @@ Box {
                             edgeColor: isBound ? Theme.edge : Theme.hover
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: key.modelData[0]
                                 color: key.isBound ? Theme.fg : Theme.fgFaint
@@ -230,6 +233,7 @@ Box {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - combo.width - 36
@@ -279,6 +283,7 @@ Box {
             spacing: 28
 
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: Strings.keysSource + " · " + KeyBinds.binds.length
                 color: Theme.fgFaint
@@ -290,6 +295,7 @@ Box {
                 spacing: 8
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "← →" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.ru ? "Слой" : "Layer"
                     color: Theme.fgVariant
@@ -302,6 +308,7 @@ Box {
                 spacing: 8
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.hintClose
                     color: Theme.fgVariant
