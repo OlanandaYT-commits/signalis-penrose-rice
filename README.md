@@ -14,9 +14,38 @@ The original setup ran on CachyOS with Niri 26.04 and Noctalia 5.5. The public p
 
 ## Installation
 
-Run the commands from the repository root in Bash. Use `lang=ru` for Russian or `lang=en` for English. These profiles set Noctalia's interface language, including translated launcher and lock screen strings, and Niri's workspace names and shortcut descriptions. The system locale and keyboard layout stay as configured. Strings supplied by external apps and missing upstream translations may use another language.
+Run the installer from the repository root:
 
-1. Back up your Niri and Noctalia configuration directories and the Noctalia state directory (`${XDG_STATE_HOME:-$HOME/.local/state}/noctalia`). Keep the backups until you have tested the profile. The four destination files below are reserved for Penrose. Move any existing files at those paths into your backup before proceeding.
+```bash
+./install.sh                 # asks for English or Russian
+./install.sh --lang ru --vscodium
+./install.sh --dry-run       # show what would change
+```
+
+The installer checks for Niri, Noctalia and the IBM Plex fonts, and keeps your own shortcuts: a Penrose key that `config.kdl` already uses is left out (`--penrose-keys` lets Penrose take them over instead). It backs up every file it touches to `~/.local/state/signalis-penrose/`, copies the profile, and adds `include "penrose.kdl"` at the end of `config.kdl` (includes are positional, so Penrose layout and window rules only win when the include comes last). Then it runs `niri validate` and `noctalia config validate`. If either fails, it puts the backup back. To switch languages, run it again with the other `--lang`.
+
+Settings saved through Noctalia's UI can override the TOML files. If needed, select Penrose and your language in Settings. Log out and back in if the interface language stays cached.
+
+### Shortcuts
+
+`Mod+Shift+/` shows all of them. The main ones:
+
+| Keys | Action |
+| --- | --- |
+| `Mod+Space`, `Mod+Tab`, `Mod+V` | Launcher, overview, clipboard |
+| `Mod+1–4`, `Mod+Ctrl+1–4` | Go to a workspace, move the column there |
+| `Mod+H/J/K/L` | Focus left, down, up, right |
+| `Mod+Shift+H/L`, `Mod+Shift+J/K` | Move the column left or right, move the window down or up |
+| Volume, mute, mic, media and brightness keys | Change them through Noctalia, with its on-screen indicator |
+| `Print`, `Ctrl+Print`, `Alt+Print` | Screenshot of a region, the screen, the focused window |
+| `Mod+Shift+S` | Freeze the screen and annotate a screenshot |
+| `Mod+Alt+L` | Lock screen |
+
+The bar hides empty workspaces. Niri always keeps one extra unnamed workspace at the end, and this keeps it from showing up as "5". Set `hide_when_empty = false` in `noctalia/penrose.toml` to always show all four names.
+
+### Manual installation
+
+1. Back up your Niri and Noctalia configuration directories and the Noctalia state directory (`${XDG_STATE_HOME:-$HOME/.local/state}/noctalia`).
 2. Copy the configuration files:
 
    ```bash
@@ -27,19 +56,20 @@ Run the commands from the repository root in Bash. Use `lang=ru` for Russian or 
    install -Dm644 "noctalia/$lang.toml" "$cfg/noctalia/91-penrose-language.toml"
    install -Dm644 "niri/$lang.kdl" "$cfg/niri/penrose.kdl"
    ```
-3. Add `include "penrose.kdl"` once at the top level of `$cfg/niri/config.kdl`. Review overlapping shortcuts first. Keep one definition for each key combination and merge any workspace names you already use.
-4. Run `niri validate -c "$cfg/niri/config.kdl"` and `noctalia config validate`. After both pass, use `noctalia msg config-reload` in your session. Log out and back in if the interface language stays cached. Settings saved through Noctalia's UI can override the TOML files. If needed, select Penrose and your language in Settings.
-5. Open the launcher with `Mod+Space`, switch workspaces with `Mod+1–4`, and test the lock screen with `Mod+Alt+L`. Choose your own wallpaper from Noctalia's wallpaper picker.
+3. Add `include "penrose.kdl"` once at the end of `$cfg/niri/config.kdl`.
+4. Run `niri validate -c "$cfg/niri/config.kdl"` and `noctalia config validate`, then `noctalia msg config-reload`.
 
-To switch languages, repeat step 2 for the language TOML and Niri fragment, then repeat steps 4–5. The screenshots were taken in clean nested sessions with a neutral background and the device indicators hidden.
+### Editing the Niri profile
+
+`niri/en.kdl` and `niri/ru.kdl` are generated. Edit `niri/penrose.kdl.in` for keys and layout, and `niri/lang/<lang>.txt` for workspace names and shortcut titles, then run `tools/build-niri.sh`. A new language only needs a new strings file (and a matching `noctalia/<lang>.toml`).
 
 ### Optional VSCodium theme
 
-Copy `vscodium/` into `~/.vscode-oss/extensions/local.signalis-penrose-1.0.0/`. Restart VSCodium and choose **SIGNALIS — Penrose** in **Preferences: Color Theme**.
+`./install.sh --vscodium` installs it. To do it by hand, copy `vscodium/` into `~/.vscode-oss/extensions/local.signalis-penrose-1.0.0/`. Restart VSCodium and choose **SIGNALIS — Penrose** in **Preferences: Color Theme**.
 
 ### Rollback
 
-Remove the Niri include, remove the four Penrose files, and restore any settings you edited from your backup. If you changed Noctalia settings in the UI, restore the backed-up Noctalia state with Noctalia stopped. Validate both configurations before logging back in. Remove the optional editor extension if installed and reselect your previous theme.
+Run `./install.sh --uninstall`. It removes the include and the Penrose files and puts back the files the first install replaced. If you changed Noctalia settings in the UI, restore the backed-up Noctalia state with Noctalia stopped.
 
 ## AI assistance and license
 

@@ -37,6 +37,8 @@ label_source = "name"
 max_label_chars = 8
 focused_color = "primary"
 show_labels = true
+# Niri always keeps one extra unnamed workspace at the end. Hide it while it is empty.
+hide_when_empty = true
 
 [widget.network]
 show_label = false
