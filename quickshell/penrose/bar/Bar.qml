@@ -64,22 +64,39 @@ PanelWindow {
         Tray {
             anchors.verticalCenter: parent.verticalCenter
             barWindow: bar
+            screenName: bar.modelData.name
         }
         KeyboardLayout { anchors.verticalCenter: parent.verticalCenter }
-        Volume { anchors.verticalCenter: parent.verticalCenter }
+        Wifi {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
+        Volume {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
         Stat {
             anchors.verticalCenter: parent.verticalCenter
-            interactive: false
+            screenName: bar.modelData.name
+            leftPopup: "cpu"
+            rightPopup: "cpuGraph"
             label: Strings.cpu
+            icon: "cpu"
             value: Math.round(SystemStats.cpu * 100) + "%"
         }
         Stat {
             anchors.verticalCenter: parent.verticalCenter
-            interactive: false
+            screenName: bar.modelData.name
+            leftPopup: "memory"
+            rightPopup: "memoryGraph"
             label: Strings.memory
+            icon: "memory"
             value: Math.round(SystemStats.memory * 100) + "%"
         }
-        Battery { anchors.verticalCenter: parent.verticalCenter }
+        Battery {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
         Clock { anchors.verticalCenter: parent.verticalCenter }
     }
 }

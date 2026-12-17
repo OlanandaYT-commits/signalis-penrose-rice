@@ -8,6 +8,8 @@ Item {
 
     default property alias content: row.data
     property bool interactive: true
+    // Its popup is open: keeps the hover tint and adds a red underline.
+    property bool active: false
     readonly property bool hovered: mouse.containsMouse
 
     signal clicked(var mouse)
@@ -20,8 +22,17 @@ Item {
         anchors.fill: parent
         anchors.topMargin: 6
         anchors.bottomMargin: 6
-        color: root.interactive && root.hovered ? Theme.hover : "transparent"
+        color: root.interactive && (root.hovered || root.active) ? Theme.hover : "transparent"
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
+    }
+
+    Rectangle {
+        visible: root.active
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: Theme.activeUnderline
+        color: Theme.primary
     }
 
     Row {

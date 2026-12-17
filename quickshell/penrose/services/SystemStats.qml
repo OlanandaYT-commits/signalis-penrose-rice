@@ -11,6 +11,16 @@ Singleton {
     property real cpu: 0      // 0..1, all cores
     property real memory: 0   // 0..1, (MemTotal - MemAvailable) / MemTotal
     property real memoryUsedGiB: 0
+    property real memoryTotalGiB: 0
+    // Last 90 samples (3 minutes), oldest first, for the graphs.
+    property var cpuHistory: []
+    property var memoryHistory: []
+    readonly property int historyLength: 90
+
+    function _push(list, value) {
+        const next = list.concat([value]);
+        return next.length > root.historyLength ? next.slice(next.length - root.historyLength) : next;
+    }
 
     property var _prevIdle: 0
     property var _prevTotal: 0
@@ -36,7 +46,10 @@ Singleton {
             const used = t - Number(avail[1]);
             root.memory = used / t;
             root.memoryUsedGiB = used / 1048576;
+            root.memoryTotalGiB = t / 1048576;
         }
+        root.cpuHistory = root._push(root.cpuHistory, root.cpu);
+        root.memoryHistory = root._push(root.memoryHistory, root.memory);
     }
 
     Process {

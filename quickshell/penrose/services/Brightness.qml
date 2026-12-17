@@ -11,6 +11,9 @@ Singleton {
 
     property real value: 0      // 0..1
     property bool available: false
+    property string device: ""
+    property int maxRaw: 0
+    property int _raw: -1
 
     signal changed()
 
@@ -24,6 +27,9 @@ Singleton {
         // Machine output: device,class,current,percent,max
         const parts = text.trim().split("\n")[0]?.split(",") ?? [];
         if (parts.length >= 5) {
+            root.device = parts[0];
+            root.maxRaw = Number(parts[4]);
+            root._raw = Number(parts[2]);
             root.value = Math.max(0, Math.min(1, Number(parts[2]) / Number(parts[4])));
             root.available = true;
         }
@@ -46,5 +52,30 @@ Singleton {
                 root.changed();
             }
         }
+    }
+
+    // Other tools (Noctalia, the niri keys) change brightness too. sysfs does
+    // not send change events, so look at the value twice a second.
+    FileView {
+        id: sysfs
+        path: root.device ? "/sys/class/backlight/" + root.device + "/brightness" : ""
+        printErrors: false
+        onLoaded: {
+            const raw = parseInt(text());
+            if (isNaN(raw) || root.maxRaw <= 0 || raw === root._raw)
+                return;
+            const first = root._raw < 0;
+            root._raw = raw;
+            root.value = Math.max(0, Math.min(1, raw / root.maxRaw));
+            if (!first)
+                root.changed();
+        }
+    }
+
+    Timer {
+        interval: 500
+        running: root.device !== ""
+        repeat: true
+        onTriggered: sysfs.reload()
     }
 }

@@ -46,6 +46,10 @@ Replace `/home/YOU` with your home folder (niri does not expand `~` in arguments
 
 If the lock process dies while the screen is locked, niri keeps the screen locked and blank. Switch to a TTY (Ctrl+Alt+F2), log in and run the `qs -p … lock.qml` command again.
 
+## Turn it on in place of the Noctalia bar
+
+`./penrose-shell.sh on` copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps notifications, the lock screen, its launcher and the password window. `penrose-shell off` puts everything back.
+
 ## Settings
 
 - Colours are read live from `$cfg/noctalia/palettes/Penrose.json` (installed by the main README). `PENROSE_PALETTE=/path/to/Penrose.json` picks another file. Built-in defaults are used when it is missing.
@@ -77,7 +81,11 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 - Clock: click toggles seconds.
 - Keyboard layout: click switches to the next layout.
 - Tray: left click activates, right click opens the menu, middle click is the secondary action.
-- Sound: wheel ±5 %, left click mutes, right click opens `pavucontrol`.
+- Sound: wheel ±5 %, left click opens output and microphone sliders (and the output device), right click the per-app volume mixer, middle click mutes.
+- Processor and memory: left click lists the programs using the most, right click shows a 3-minute graph.
+- Battery: click shows time left and the power mode switch (power-profiles-daemon).
+- Wi-Fi: click lists networks; click one to connect, a password line appears for new secured networks (NetworkManager / nmcli).
+- Popups close on Esc or a click elsewhere. `qs -c penrose ipc call popup toggle <battery|cpu|cpuGraph|memory|memoryGraph|sound|mixer|wifi>` opens one from a key bind.
 - Launcher: type to search, arrows to select, Enter to open, Alt+1…6 for pinned apps, Esc to close.
 - Session menu: a letter (L, S, E, R, P) or arrows and Enter; Esc goes back.
 - Key cheatsheet: point at a key to see its binds, ← → or 1…5 switch the modifier layer.

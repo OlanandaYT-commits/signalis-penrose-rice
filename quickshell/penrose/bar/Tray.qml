@@ -4,14 +4,16 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.config
+import qs.services
 
 // StatusNotifier tray. Left click activates, right click (or a menu-only
-// item) opens the item's menu, wheel scrolls.
+// item) opens the item's menu as a Penrose card, wheel scrolls.
 Row {
     id: root
 
     // The bar window, needed to anchor tray menus.
     required property var barWindow
+    required property string screenName
 
     spacing: 4
     height: Theme.barHeight
@@ -23,25 +25,38 @@ Row {
             id: cell
 
             required property SystemTrayItem modelData
+            readonly property var trayItem: modelData
+            readonly property bool open: Popups.current === "tray" && Popups.trayItem === modelData
 
-            width: 22
+            width: 26
             height: Theme.barHeight
 
             Rectangle {
                 anchors.centerIn: parent
-                width: 22
-                height: 22
-                color: mouse.containsMouse ? Theme.hover : "transparent"
+                width: 26
+                height: 26
+                color: mouse.containsMouse || cell.open ? Theme.hover : "transparent"
+            }
+
+            Rectangle {
+                visible: cell.open
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: Theme.activeUnderline
+                color: Theme.primary
             }
 
             IconImage {
                 anchors.centerIn: parent
                 implicitSize: 16
                 source: cell.modelData.icon
-                // Desaturate so tray icons stay within the palette.
+                // Tint to the palette so tray icons match the bar text.
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     saturation: -1.0
+                    colorization: 0.55
+                    colorizationColor: mouse.containsMouse || cell.open ? Theme.fg : Theme.fgVariant
                 }
             }
 
@@ -55,10 +70,8 @@ Row {
                     if (mouse.button === Qt.MiddleButton) {
                         item.secondaryActivate();
                     } else if (mouse.button === Qt.RightButton || item.onlyMenu) {
-                        if (item.hasMenu) {
-                            const pos = cell.mapToItem(null, 0, cell.height);
-                            item.display(root.barWindow, pos.x, pos.y);
-                        }
+                        if (item.hasMenu)
+                            Popups.toggle("tray", cell, root.screenName);
                     } else {
                         item.activate();
                     }

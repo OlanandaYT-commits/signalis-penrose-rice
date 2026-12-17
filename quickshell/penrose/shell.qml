@@ -11,6 +11,7 @@ import qs.keys
 import qs.launcher
 import qs.osd
 import qs.polkit
+import qs.popups
 import qs.power
 
 ShellRoot {
@@ -20,6 +21,7 @@ ShellRoot {
         Bar {}
     }
 
+    PopupLayer {}
     Launcher {}
     // PENROSE_OSD=off leaves the sound/brightness level to another shell
     // (for example Noctalia while both run side by side).

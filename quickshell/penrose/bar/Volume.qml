@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import qs.config
 
-// Default PipeWire sink. Wheel changes volume by 5%, left click mutes,
-// right click opens pavucontrol (GUESS: swap for your mixer).
+// Default PipeWire sink. Wheel changes volume by 5%, left click opens the
+// output and microphone sliders, right click the per-app mixer, middle click mutes.
 Stat {
     id: root
 
@@ -15,16 +15,20 @@ Stat {
 
     visible: sink !== null
     label: Strings.sound
-    value: muted ? Strings.muted : Math.round(volume * 100) + "%"
+    icon: "speaker"
+    iconLevel: volume
+    iconOff: muted
+    dimValue: muted
+    leftPopup: "sound"
+    rightPopup: "mixer"
+    value: Math.round(volume * 100) + "%"
 
     PwObjectTracker {
         objects: root.sink ? [root.sink] : []
     }
 
     onClicked: mouse => {
-        if (mouse.button === Qt.RightButton)
-            Quickshell.execDetached(["pavucontrol"]);
-        else if (ready)
+        if (mouse.button === Qt.MiddleButton && ready)
             sink.audio.muted = !sink.audio.muted;
     }
 

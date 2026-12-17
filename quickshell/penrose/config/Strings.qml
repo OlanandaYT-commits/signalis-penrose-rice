@@ -75,6 +75,28 @@ Singleton {
     readonly property string authFailed: ru ? "Не подошло, попробуй ещё раз" : "That did not work, try again"
     readonly property string authAs: ru ? "Пользователь" : "User"
 
+    // Bar popups
+    function t(ruText, enText) { return ru ? ruText : enText; }
+    readonly property string powerMode: ru ? "Режим питания" : "Power mode"
+    readonly property string modeSaver: ru ? "Экономия" : "Power saver"
+    readonly property string modeBalanced: ru ? "Баланс" : "Balanced"
+    readonly property string modePerformance: ru ? "Производительность" : "Performance"
+    readonly property string onBattery: ru ? "от батареи" : "on battery"
+    readonly property string fullyCharged: ru ? "заряжена" : "full"
+    readonly property string timeLeft: ru ? "Осталось" : "Time left"
+    readonly property string timeToFull: ru ? "До полной" : "Until full"
+    readonly property string topCpu: ru ? "Больше всего грузят процессор" : "Top processor use"
+    readonly property string topMemory: ru ? "Больше всего занимают память" : "Top memory use"
+    readonly property string openMonitor: ru ? "Открыть btop" : "Open btop"
+    readonly property string cpuHistory: ru ? "Процессор за 3 минуты" : "Processor, last 3 minutes"
+    readonly property string memoryHistory: ru ? "Память за 3 минуты" : "Memory, last 3 minutes"
+    readonly property string output: ru ? "Выход" : "Output"
+    readonly property string microphone: ru ? "Микрофон" : "Microphone"
+    readonly property string mixer: ru ? "Громкость приложений" : "App volume"
+    readonly property string noStreams: ru ? "Сейчас ничего не играет" : "Nothing is playing"
+    readonly property string hintLeftRight: ru ? "Левый клик: подробно, правый: график" : "Left click: details, right click: graph"
+    readonly property string back: ru ? "Назад" : "Back"
+
     // Key cheatsheet
     readonly property string keysTitle: ru ? "Сочетания клавиш" : "Keyboard shortcuts"
     readonly property string keysHint: ru ? "Наведи на клавишу, чтобы увидеть её действия" : "Point at a key to see what it does"

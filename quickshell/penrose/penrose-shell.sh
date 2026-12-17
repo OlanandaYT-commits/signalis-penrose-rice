@@ -7,8 +7,8 @@
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
 # ~/.local/bin/penrose-shell, so "penrose-shell off" works from any terminal.
-# Noctalia keeps running for notifications, the lock screen, the launcher, the
-# sound/brightness level and the password window; only its bar is hidden.
+# Noctalia keeps running for notifications, the lock screen, the launcher and
+# the password window; its bar and its sound/brightness level are hidden.
 set -euo pipefail
 
 src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -61,6 +61,8 @@ turn_on() {
     [[ -f "$niri_cfg" ]] || die "$niri_cfg not found"
     mkdir -p "$state" "$(dirname "$wallpaper")" "$HOME/.local/bin"
 
+    # Stop a running bar first: it watches its files and would reload half-copied ones.
+    stop_bar
     say "Copying the shell to $qs_dir"
     if [[ -e "$qs_dir" && ! -f "$qs_dir/.penrose-shell" ]]; then
         die "$qs_dir exists and was not made by this script; move it away first"
@@ -75,7 +77,7 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        'spawn-at-startup "env" "PENROSE_OSD=off" "qs" "-n" "-c" "penrose"' > "$niri_file"
+        'spawn-at-startup "qs" "-n" "-c" "penrose"' > "$niri_file"
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
@@ -86,8 +88,9 @@ turn_on() {
     fi
 
     say "Hiding the Noctalia bar"
-    printf '%s\n%s\n%s\n' "# Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        "[bar.default]" "enabled = false" > "$noctalia_file"
+    # The Penrose bar draws its own sound/brightness level, so Noctalia's is off too.
+    printf '%s\n%s\n%s\n\n%s\n%s\n' "# Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
+        "[bar.default]" "enabled = false" "[osd]" "enabled = false" > "$noctalia_file"
     noctalia msg config-reload >/dev/null 2>&1 || true
 
     say "Setting the Penrose wallpaper"
@@ -98,7 +101,7 @@ turn_on() {
     noctalia msg wallpaper-set "$wallpaper" >/dev/null 2>&1 || true
 
     stop_bar
-    niri msg action spawn -- env PENROSE_OSD=off qs -n -c penrose >/dev/null
+    niri msg action spawn -- qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
