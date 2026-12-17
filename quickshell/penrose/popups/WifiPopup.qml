@@ -136,6 +136,8 @@ Card {
                         font.family: Theme.fontSans
                         font.pixelSize: 13
                         clip: true
+                        // The default cursor blinks; a static one is drawn below.
+                        cursorDelegate: Item {}
                         focus: entry.asking
                         onVisibleChanged: if (visible) forceActiveFocus()
                         Keys.onReturnPressed: go.submit()
@@ -147,6 +149,16 @@ Card {
                             text: Strings.t("Пароль сети", "Network password")
                             color: Theme.textMuted
                             font: password.font
+                        }
+
+                        // Static cursor.
+                        Rectangle {
+                            x: Math.min(password.cursorRectangle.x, password.width - 2)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 2
+                            height: 18
+                            color: Theme.primary
+                            visible: password.activeFocus
                         }
                     }
 
