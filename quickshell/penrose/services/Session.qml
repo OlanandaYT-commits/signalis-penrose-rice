@@ -7,16 +7,17 @@ import Quickshell
 Singleton {
     id: root
 
-    // The lock lives in its own instance (lock.qml), reached over IPC.
-    readonly property var lockCommand: ["qs", "-p", Quickshell.shellPath("lock.qml"), "ipc", "call", "lock", "lock"]
+    // bin/penrose-session finds the lock screen that is running (the
+    // Penrose lock in lock.qml, Noctalia, or logind) and only puts the
+    // machine to sleep once one of them has locked it.
+    readonly property string sessionTool: Quickshell.shellPath("bin/penrose-session")
 
     function lock() {
-        Quickshell.execDetached(root.lockCommand);
+        Quickshell.execDetached([root.sessionTool, "lock"]);
     }
 
-    // Lock first, so the machine wakes up locked.
     function suspend() {
-        Quickshell.execDetached(["sh", "-c", root.lockCommand.map(a => "'" + a.replace(/'/g, "'\\''") + "'").join(" ") + "; sleep 1; systemctl suspend"]);
+        Quickshell.execDetached([root.sessionTool, "suspend"]);
     }
 
     function logout() {
