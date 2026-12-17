@@ -25,7 +25,7 @@ Module {
     readonly property bool full: present && device.state === UPowerDeviceState.FullyCharged
     readonly property bool warn: present && !charging && !full && level < 0.15
 
-    visible: present
+    visible: present && Settings.moduleOn("battery")
     active: Popups.current === "battery"
     onClicked: Popups.toggle("battery", root, root.screenName)
 

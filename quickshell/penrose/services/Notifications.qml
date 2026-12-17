@@ -21,7 +21,17 @@ Singleton {
     id: root
 
     readonly property bool enabled: Quickshell.env("PENROSE_NOTIFICATIONS") === "on"
-    property bool dnd: false
+    property bool dnd: Settings.dnd
+    // Quick panel and bell set dnd directly (which drops the binding above),
+    // so keep the settings file and the live value in step both ways.
+    onDndChanged: Settings.set("notifications.dnd", dnd)
+    Connections {
+        target: Settings
+        function onDndChanged() {
+            if (root.dnd !== Settings.dnd)
+                root.dnd = Settings.dnd;
+        }
+    }
 
     // Newest first.
     readonly property var list: loader.item ? Array.prototype.slice.call(loader.item.trackedNotifications.values).reverse() : []

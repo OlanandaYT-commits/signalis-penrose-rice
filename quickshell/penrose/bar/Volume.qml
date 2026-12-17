@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 import qs.config
+import qs.services
 
 // Default PipeWire sink. Wheel changes volume by 5%, left click opens the
 // output and microphone sliders, right click the per-app mixer, middle click mutes.
@@ -13,7 +14,7 @@ Stat {
     readonly property real volume: ready ? sink.audio.volume : 0
     readonly property bool muted: ready ? sink.audio.muted : true
 
-    visible: sink !== null
+    visible: sink !== null && Settings.moduleOn("sound")
     label: Strings.sound
     icon: "speaker"
     iconLevel: volume
