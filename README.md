@@ -4,7 +4,7 @@
 
 Looking for the orange-and-cyan setup? See the [SIGNALIS port for Hyprland](https://github.com/OlanandaYT-commits/i3-signalis/tree/hyprland/port).
 
-An unofficial SIGNALIS-inspired desktop theme for Niri and Noctalia. Penrose pairs a dark green palette with red focus accents, a compact top bar, and four named workspaces.
+An unofficial SIGNALIS-inspired desktop theme for Niri and Noctalia. Penrose pairs a dark green palette with red focus accents, a compact top bar, and four named workspaces. The name comes from the Penrose-512, the small two-person scout ship of the game, and the shell plays its onboard terminal ([how the lore is used](docs/lore.md)).
 
 ![English profile with the Penrose launcher](docs/desktop-en.png)
 
@@ -24,7 +24,7 @@ Run the installer from the repository root:
 
 The installer checks for Niri, Noctalia and the IBM Plex fonts, and keeps your own shortcuts: a Penrose key that `config.kdl` already uses is left out (`--penrose-keys` lets Penrose take them over instead). It backs up every file it touches to `~/.local/state/signalis-penrose/`, copies the profile, and adds `include "penrose.kdl"` at the end of `config.kdl` (includes are positional, so Penrose layout and window rules only win when the include comes last). Then it runs `niri validate` and `noctalia config validate`. If either fails, it puts the backup back. To switch languages, run it again with the other `--lang`.
 
-If Quickshell (`qs`) is installed, the installer also offers the Penrose bar (beta) in place of the Noctalia bar; see [quickshell/penrose](quickshell/penrose/README.md). `--shell` turns it on without asking, `--no-shell` skips it. Noctalia keeps the lock screen and the launcher.
+If Quickshell (`qs`) is installed, the installer also offers the Penrose bar (beta) in place of the Noctalia bar; see [quickshell/penrose](quickshell/penrose/README.md). `--shell` turns it on without asking, `--no-shell` skips it. Noctalia keeps the lock screen and the launcher until you run `penrose-shell noctalia off`, which hands those to Penrose too (`penrose-shell noctalia on` brings Noctalia back).
 
 Settings saved through Noctalia's UI can override the TOML files. If needed, select Penrose and your language in Settings. Log out and back in if the interface language stays cached.
 
@@ -73,10 +73,14 @@ The bar hides empty workspaces. Niri always keeps one extra unnamed workspace at
 
 Run `./install.sh --uninstall`. It turns the Penrose bar off and removes it if it was on, removes the include and the Penrose files and puts back the files the first install replaced. If you changed Noctalia settings in the UI, restore the backed-up Noctalia state with Noctalia stopped.
 
+## App colours
+
+The same palette for programs other than the bar: kitty, btop, GTK 3/4 apps, Qt apps (qt6ct) and KDE apps such as Dolphin. `./install.sh --apps` (or `themes/apply.sh install`) adds them; `--uninstall` puts your own config files back exactly as they were. Every file it touches is copied to `~/.local/state/signalis-penrose/apps/` first, and your own settings stay: it only adds an include or an import line, or changes the colour setting. The files in `themes/` are generated from the palette by `tools/build-themes.py`. For Qt, set `QT_QPA_PLATFORMTHEME=qt6ct` in your session; for GTK 4 apps with libadwaita the colours apply after a restart.
+
 ## AI assistance and license
 
 This rice was created primarily with AI assistance. An estimated 3% was written by hand.
 
-The published code and configuration are available under the [MIT License](LICENSE). See [credits](CREDITS.md) for attribution.
+The published code and configuration are available under the [MIT License](LICENSE). See [credits](CREDITS.md) for attribution. The look of the Penrose shell (shared surfaces with bevels, title strips, the optional pixel look) borrows ideas from [angelOS](https://github.com/MixaDoDs/AngelOS-Dotfiles) by MixaDoDs; no code or pictures were copied.
 
 The MIT License lets anyone use, change and share this project. We also ask, as a request and not a license term, that nobody uses it for malware, breaking into systems without permission, fraud, spying on people or other harm.

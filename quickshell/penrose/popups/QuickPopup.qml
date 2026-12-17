@@ -3,6 +3,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import qs.config
 import qs.services
+import qs.ui
 
 // Quick panel: switches for Wi-Fi, Bluetooth, microphone and "do not
 // disturb", sound and brightness sliders, Bluetooth devices, and the
@@ -133,6 +134,41 @@ Card {
         }
     }
 
+    // Night mode.
+    Column {
+        visible: NightMode.available
+        width: parent.width
+        spacing: 4
+
+        PopupText {
+            text: Strings.t("Ночной режим", "Night mode")
+            color: Theme.fgVariant
+            font.pixelSize: 12
+        }
+
+        Row {
+            id: night
+            width: parent.width
+            spacing: 6
+
+            Repeater {
+                model: [
+                    { kelvin: 0, label: Strings.t("Выкл", "Off") },
+                    { kelvin: 4500, label: Strings.t("Мягкий", "Soft") },
+                    { kelvin: 3500, label: Strings.t("Тёплый", "Warm") }
+                ]
+
+                FlatButton {
+                    required property var modelData
+                    width: (night.width - night.spacing * 2) / 3
+                    text: modelData.label
+                    selected: NightMode.temperature === modelData.kelvin
+                    onClicked: NightMode.set(modelData.kelvin)
+                }
+            }
+        }
+    }
+
     // Bluetooth devices.
     Column {
         visible: root.btDevices.length > 0
@@ -157,6 +193,41 @@ Card {
                 selected: modelData.connected
                 onClicked: modelData.connected = !modelData.connected
             }
+        }
+    }
+
+    // Look of the shell: smooth (default) or pixel. Saved in
+    // ~/.config/penrose/look.json; PENROSE_PIXEL in the environment wins.
+    Column {
+        width: parent.width
+        spacing: 4
+
+        PopupText {
+            text: Theme.pixelLocked ? Strings.t("Вид (задан PENROSE_PIXEL)", "Look (set by PENROSE_PIXEL)") : Strings.t("Вид", "Look")
+            color: Theme.fgVariant
+            font.pixelSize: 12
+        }
+
+        Segmented {
+            width: parent.width
+            fill: true
+            enabled: !Theme.pixelLocked
+            opacity: enabled ? 1 : 0.5
+            model: [[false, Strings.t("Плавный", "Smooth")], [true, Strings.t("Пиксельный", "Pixel")]]
+            current: Theme.pixel
+            onPicked: value => Theme.setPixel(value)
+        }
+
+        // Second switch, only in the pixel look: the pixel font.
+        Segmented {
+            visible: Theme.pixel
+            width: parent.width
+            fill: true
+            enabled: !Theme.pixelFontLocked
+            opacity: enabled ? 1 : 0.5
+            model: [[false, Strings.t("Обычный шрифт", "Normal font")], [true, Strings.t("Пиксельный шрифт", "Pixel font")]]
+            current: Theme.pixelFont
+            onPicked: value => Theme.setPixelFont(value)
         }
     }
 

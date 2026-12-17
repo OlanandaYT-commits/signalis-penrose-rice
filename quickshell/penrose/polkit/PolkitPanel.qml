@@ -1,10 +1,11 @@
 import QtQuick
 import qs.config
+import qs.ui
 import qs.bar
 
 // Card for one polkit request: what asks, why, and a password field with a
 // static cursor. A failed try shows text in the error colour, no flashing.
-Rectangle {
+Panel {
     id: root
 
     required property var flow
@@ -23,10 +24,8 @@ Rectangle {
     }
 
     width: 520
-    height: column.implicitHeight
-    color: Theme.surfaceContainer
-    border.width: 1
-    border.color: Theme.outline
+    height: column.implicitHeight + root.border
+    title: Strings.authTitle
 
     Column {
         id: column
@@ -34,17 +33,7 @@ Rectangle {
 
         Item {
             width: parent.width
-            height: 48
-
-            Text {
-                x: 20
-                anchors.verticalCenter: parent.verticalCenter
-                text: Strings.authTitle
-                color: Theme.fg
-                font.family: Theme.fontSans
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
-            }
+            height: root.contentY + 10
         }
 
         Column {
@@ -54,6 +43,7 @@ Rectangle {
             bottomPadding: 20
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: root.flow?.message ?? ""
@@ -63,6 +53,7 @@ Rectangle {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 elide: Text.ElideMiddle
                 text: root.flow?.actionId ?? ""
@@ -72,12 +63,14 @@ Rectangle {
             }
 
             // Password field.
-            Rectangle {
+            Box {
                 width: parent.width
                 height: 48
-                color: Theme.surface
-                border.width: root.failed ? 1 : 0
-                border.color: Theme.error
+                radius: Theme.radiusSmall
+                color: Theme.well
+                bevel: "sunken"
+                border: root.failed ? 1 : 0
+                edgeColor: Theme.error
 
                 Row {
                     anchors.fill: parent
@@ -86,6 +79,7 @@ Rectangle {
                     spacing: 14
 
                     Text {
+                        textFormat: Text.PlainText
                         id: prompt
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
@@ -134,6 +128,7 @@ Rectangle {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: text !== ""
                 width: parent.width
                 wrapMode: Text.WordWrap
@@ -151,6 +146,7 @@ Rectangle {
                     spacing: 8
                     Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Enter" }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: Strings.authConfirm
                         color: Theme.fgVariant
@@ -163,6 +159,7 @@ Rectangle {
                     spacing: 8
                     Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: Strings.cancel
                         color: Theme.fgVariant

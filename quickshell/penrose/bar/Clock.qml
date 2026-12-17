@@ -1,15 +1,23 @@
 import QtQuick
 import Quickshell
 import qs.config
+import qs.services
 
 // Date in Plex Sans (dimmed) and time in Plex Sans Condensed 18 px 600.
-// Click toggles seconds.
+// Left click opens the calendar, right click toggles seconds.
 Module {
     id: root
 
+    required property string screenName
     property bool showSeconds: false
 
-    onClicked: showSeconds = !showSeconds
+    active: Popups.current === "calendar" && Popups.screenName === screenName
+    onClicked: mouse => {
+        if (mouse.button === Qt.RightButton)
+            showSeconds = !showSeconds;
+        else
+            Popups.toggle("calendar", root, root.screenName);
+    }
 
     SystemClock {
         id: clock

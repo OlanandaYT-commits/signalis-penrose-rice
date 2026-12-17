@@ -3,10 +3,11 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import qs.config
+import qs.ui
 
-// Search result row. Selected: 3 px red stripe on the left, #303B35 fill,
-// bold name.
-Rectangle {
+// Search result row. Selected: a raised rounded face with a short red mark
+// on the left, bold name.
+Box {
     id: root
 
     required property var entry
@@ -16,13 +17,19 @@ Rectangle {
     signal hoveredIn()
 
     height: 48
-    color: selected ? Theme.hover : "transparent"
+    radius: Theme.radiusSmall
+    border: Theme.pixel && selected ? Theme.borderWidth : 0
+    bevel: selected ? "raised" : "none"
+    color: selected ? Theme.faceSelected : "transparent"
 
-    Rectangle {
+    Stepped {
         visible: root.selected
-        width: Theme.selectedStripe
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
+        x: Theme.pixel ? Theme.px * 2 : 5
+        anchors.verticalCenter: parent.verticalCenter
+        width: Theme.pixel ? Theme.px * 2 : 3
+        height: 24
+        radius: 1.5
+        step: 0
         color: Theme.primary
     }
 
@@ -46,6 +53,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: root.entry?.name ?? ""
             color: Theme.fg
@@ -55,6 +63,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: root.entry?.genericName ?? ""
             visible: text !== "" && text !== root.entry?.name

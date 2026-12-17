@@ -1,6 +1,7 @@
 import QtQuick
 import qs.bar
 import qs.config
+import qs.ui
 import qs.services
 
 // Player card: cover, title, artist, album, previous / play / next, and a
@@ -18,13 +19,13 @@ Card {
         width: parent.width
         spacing: 14
 
-        Rectangle {
+        Box {
             id: cover
             width: 96
             height: 96
-            color: Theme.surface
-            border.width: Theme.borderWidth
-            border.color: Theme.outline
+            radius: Theme.radiusSmall
+            color: Theme.well
+            bevel: "sunken"
 
             // Shown until (or instead of) the cover.
             PixelIcon {
@@ -39,7 +40,9 @@ Card {
                 id: art
                 anchors.fill: parent
                 anchors.margins: 1
-                source: root.player?.trackArtUrl ?? ""
+                // Cover from a file or over https only (players like Spotify
+                // use https); other schemes are not loaded.
+                source: /^(file:|https:)/i.test(root.player?.trackArtUrl ?? "") ? root.player.trackArtUrl : ""
                 sourceSize.width: 192
                 sourceSize.height: 192
                 fillMode: Image.PreserveAspectCrop

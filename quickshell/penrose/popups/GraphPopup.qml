@@ -72,6 +72,7 @@ Card {
             model: [100, 75, 50, 25, 0]
 
             Text {
+                textFormat: Text.PlainText
                 required property int modelData
                 required property int index
                 anchors.right: parent.right

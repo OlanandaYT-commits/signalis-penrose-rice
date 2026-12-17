@@ -24,37 +24,24 @@ ShellRoot {
     // `loginctl lock-session`. PENROSE_LOCK_ON_SLEEP=off turns it off.
     SleepGuard {}
 
-    // Auto-lock after PENROSE_LOCK_AFTER seconds without input (default
-    // 5 minutes, 0 turns it off). Apps that inhibit idle, like video
-    // players, are respected.
+    // Auto-lock after power.lockAfterMin minutes without input (default 5,
+    // 0 turns it off). Apps that inhibit idle, like video players, are
+    // respected. PENROSE_LOCK_AFTER (seconds) still overrides the setting.
     IdleMonitor {
-        readonly property real after: {
-            const raw = Quickshell.env("PENROSE_LOCK_AFTER");
-            if (!raw)
-                return 300;
-            const v = Number(raw);
-            return isNaN(v) || v < 0 ? 300 : v;
-        }
-        enabled: after > 0 && !Lock.locked
-        timeout: after
+        enabled: Settings.lockAfterSeconds > 0 && !Lock.locked
+        timeout: Settings.lockAfterSeconds
         onIsIdleChanged: {
             if (isIdle)
                 Lock.lock();
         }
     }
 
-    // Turn the screens off after PENROSE_SCREEN_OFF_AFTER seconds (default
-    // 10 minutes, 0 turns it off). Any input wakes them again.
+    // Turn the screens off after power.screenOffAfterMin minutes (default
+    // 10, 0 turns it off). Any input wakes them again.
+    // PENROSE_SCREEN_OFF_AFTER (seconds) still overrides the setting.
     IdleMonitor {
-        readonly property real after: {
-            const raw = Quickshell.env("PENROSE_SCREEN_OFF_AFTER");
-            if (!raw)
-                return 600;
-            const v = Number(raw);
-            return isNaN(v) || v < 0 ? 600 : v;
-        }
-        enabled: after > 0
-        timeout: after
+        enabled: Settings.screenOffAfterSeconds > 0
+        timeout: Settings.screenOffAfterSeconds
         onIsIdleChanged: {
             if (isIdle)
                 Quickshell.execDetached(["niri", "msg", "action", "power-off-monitors"]);

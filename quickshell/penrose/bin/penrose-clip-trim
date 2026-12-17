@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Keeps the cliphist history under a size limit by removing the oldest
+# entries (the newest one always stays). Pinned texts live in their own
+# file and are never touched.
+#
+#   penrose-clip-trim LIMIT_BYTES
+#
+# Sizes: pictures from cliphist's own preview ("[[ binary data 96 KiB png
+# ... ]]"), short texts from the preview, long texts (cut in the preview)
+# by decoding them once; known sizes are kept in a small cache file.
+set -uo pipefail
+
+limit="${1:?usage: penrose-clip-trim LIMIT_BYTES}"
+[[ "$limit" =~ ^[0-9]+$ ]] || { echo "penrose-clip-trim: limit must be a number of bytes" >&2; exit 2; }
+command -v cliphist >/dev/null || exit 0
+
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/penrose"
+sizes="$cache_dir/clipboard-sizes"
+mkdir -p "$cache_dir"
+touch "$sizes"
+
+list="$(cliphist list 2>/dev/null)" || exit 0
+[[ -n "$list" ]] || { : > "$sizes"; exit 0; }
+
+# Long texts not measured yet: decode each once.
+new_sizes="$(mktemp)"
+trap 'rm -f "$new_sizes"' EXIT
+while IFS=$'\t' read -r id preview; do
+    [[ "$id" =~ ^[0-9]+$ ]] || continue
+    [[ "$preview" == "[[ binary data "* ]] && continue
+    (( ${#preview} >= 99 )) || continue
+    grep -q "^$id " "$sizes" && continue
+    printf '%s %s\n' "$id" "$(printf '%s\t\n' "$id" | cliphist decode 2>/dev/null | wc -c)" >> "$new_sizes"
+done <<< "$list"
+cat "$sizes" "$new_sizes" | sort -u -k1,1 > "$new_sizes.all" && mv "$new_sizes.all" "$sizes"
+
+# Newest first: add up sizes, everything past the limit goes.
+victims="$(awk -v limit="$limit" -v sizes="$sizes" '
+    BEGIN {
+        while ((getline line < sizes) > 0) { split(line, a, " "); known[a[1]] = a[2] }
+        unit["B"] = 1; unit["KiB"] = 1024; unit["MiB"] = 1048576; unit["GiB"] = 1073741824
+    }
+    {
+        tab = index($0, "\t"); id = substr($0, 1, tab - 1); p = substr($0, tab + 1)
+        if (p ~ /^\[\[ binary data /) {
+            split(p, w, " "); size = w[4] * (w[5] in unit ? unit[w[5]] : 1)
+        } else if (id in known) {
+            size = known[id]
+        } else {
+            size = length(p) + 1
+        }
+        total += size
+        if (NR > 1 && total > limit) print id
+    }' <<< "$list")"
+
+if [[ -n "$victims" ]]; then
+    while read -r id; do
+        printf '%s\t\n' "$id" | cliphist delete
+    done <<< "$victims"
+    # Forget sizes of entries that are gone.
+    awk 'NR == FNR { gone[$1] = 1; next } !($1 in gone)' <(printf '%s\n' "$victims") "$sizes" > "$sizes.new" && mv "$sizes.new" "$sizes"
+fi

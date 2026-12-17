@@ -21,6 +21,7 @@ Row {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.verticalCenter: parent.verticalCenter
         text: root.label
         color: Theme.fgVariant

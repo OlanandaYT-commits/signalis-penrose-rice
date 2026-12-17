@@ -113,6 +113,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.left: input.left
                     anchors.verticalCenter: input.verticalCenter
                     visible: input.text === ""
@@ -128,6 +129,7 @@ Rectangle {
                 Rectangle {
                     width: 4
                     height: 64
+                    radius: Theme.pixel ? 0 : 2
                     anchors.verticalCenter: parent.verticalCenter
                     x: input.x + Math.min(input.cursorRectangle.x, input.width) - 10
                     color: Theme.primary
@@ -140,6 +142,7 @@ Rectangle {
                 spacing: 12
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.searching ? Strings.results : Strings.pinned
                     color: Theme.fg
                     font.family: Theme.fontSans
@@ -190,6 +193,7 @@ Rectangle {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         visible: root.results.length === 0
                         height: 48
                         verticalAlignment: Text.AlignVCenter
@@ -232,6 +236,7 @@ Rectangle {
                 spacing: 0
 
                 Text {
+                    textFormat: Text.PlainText
                     bottomPadding: 6
                     text: Strings.recentFolders
                     color: Theme.fg
@@ -248,10 +253,13 @@ Rectangle {
                         required property var modelData
                         width: aside.listWidth
                         height: 42
+                        radius: Theme.radiusSmall
                         color: folderMouse.containsMouse ? Theme.hover : "transparent"
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.left: parent.left
+                            anchors.leftMargin: 8
                             anchors.right: when.left
                             anchors.rightMargin: 16
                             anchors.verticalCenter: parent.verticalCenter
@@ -263,8 +271,10 @@ Rectangle {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             id: when
                             anchors.right: parent.right
+                            anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             text: {
                                 const d = folderRow.modelData.modified;
@@ -287,6 +297,7 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             height: 1
+                            visible: !folderMouse.containsMouse
                             color: Theme.hover
                         }
 
@@ -304,6 +315,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: RecentFolders.folders.length === 0
                     topPadding: 10
                     text: Strings.noRecent

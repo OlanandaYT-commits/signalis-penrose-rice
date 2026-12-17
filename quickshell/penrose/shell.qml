@@ -6,6 +6,7 @@
 
 import QtQuick
 import Quickshell
+import qs.alerts
 import qs.bar
 import qs.clipboard
 import qs.keys
@@ -15,8 +16,20 @@ import qs.osd
 import qs.polkit
 import qs.popups
 import qs.power
+import qs.screenshot
+import qs.services
+import qs.settings
+import qs.wallpaper
 
 ShellRoot {
+    // Desktop picture, only when Noctalia (which normally draws it) is off.
+    LazyLoader {
+        active: !!Quickshell.env("PENROSE_WALLPAPER")
+        Wallpaper {
+            source: Quickshell.env("PENROSE_WALLPAPER")
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -24,18 +37,19 @@ ShellRoot {
     }
 
     PopupLayer {}
+    BatteryAlert {}
     Launcher {}
     // PENROSE_OSD=off leaves the sound/brightness level to another shell
     // (for example Noctalia while both run side by side).
     LazyLoader {
-        active: Quickshell.env("PENROSE_OSD") !== "off"
+        active: Settings.osdEnabled
         Osd {}
     }
     PowerMenu {}
     // PENROSE_POLKIT=off leaves the password window to another agent
     // (Noctalia's while both run); only one polkit agent can be registered.
     LazyLoader {
-        active: Quickshell.env("PENROSE_POLKIT") !== "off"
+        active: Settings.polkitEnabled
         PolkitDialog {}
     }
     KeyCheatsheet {}
@@ -44,4 +58,8 @@ ShellRoot {
     Toasts {}
     // Clipboard history (cliphist); opens from the quick panel or IPC.
     ClipboardPanel {}
+    // Screenshots: area, window, screen, text and QR reading, pins.
+    ScreenshotTool {}
+    // Settings window: logo menu, IPC `settings toggle`, file ~/.config/penrose/settings.json.
+    SettingsWindow {}
 }

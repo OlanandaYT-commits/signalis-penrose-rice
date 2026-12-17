@@ -3,10 +3,12 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Widgets
 import qs.config
+import qs.ui
 
-// Pinned app tile, 128 px high. Selected: #303B35 fill, outline border,
-// 3 px red line along the bottom, bold name (two cues, never colour alone).
-Rectangle {
+// Pinned app tile, 128 px high: a raised face. Selected: lighter face and
+// outline, a short red line at the bottom, bold name (two cues, never colour
+// alone).
+Box {
     id: root
 
     required property var entry
@@ -17,11 +19,14 @@ Rectangle {
     signal hoveredIn()
 
     height: 128
-    color: selected ? Theme.hover : Theme.surface
-    border.width: 1
-    border.color: selected ? Theme.outline : Theme.hover
+    radius: Theme.radius
+    bevel: mouse.pressed ? "sunken" : "raised"
+    color: selected ? Theme.faceSelected : mouse.containsMouse ? Theme.faceHover : Theme.face
+    border: Theme.pixel || selected ? Theme.borderWidth : 0
+    edgeColor: selected ? Theme.mix(Theme.outline, Theme.fg, 0.25) : Theme.edge
 
     Text {
+        textFormat: Text.PlainText
         x: 10
         y: 8
         text: root.number
@@ -47,6 +52,7 @@ Rectangle {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, root.width - 16)
             elide: Text.ElideRight
@@ -58,16 +64,20 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    Stepped {
         visible: root.selected
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: 8
+        width: 32
         height: Theme.selectedStripe
+        radius: 1.5
+        step: 0
         color: Theme.primary
     }
 
     MouseArea {
+        id: mouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor

@@ -55,10 +55,13 @@ Scope {
                     case "sound": return sound;
                     case "mixer": return mixer;
                     case "tray": return tray;
+                    case "trayMore": return trayMore;
                     case "wifi": return wifi;
                     case "notifications": return notifications;
                     case "media": return media;
                     case "quick": return quick;
+                    case "system": return system;
+                    case "calendar": return calendar;
                     }
                     return null;
                 }
@@ -82,7 +85,10 @@ Scope {
             Component { id: notifications; NotificationsPopup {} }
             Component { id: media; MediaPopup {} }
             Component { id: quick; QuickPopup {} }
+            Component { id: system; SystemPopup {} }
+            Component { id: calendar; CalendarPopup {} }
             Component { id: tray; TrayMenuPopup { item: Popups.trayItem } }
+            Component { id: trayMore; TrayMorePopup {} }
         }
     }
 }

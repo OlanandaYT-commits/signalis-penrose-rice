@@ -31,7 +31,8 @@ Singleton {
                 continue;
             }
             const dir = path.endsWith("/") ? path.slice(0, -1) : path.slice(0, path.lastIndexOf("/"));
-            if (!dir)
+            // Local absolute paths only ("file://host/..." would be relative).
+            if (!dir || !dir.startsWith("/"))
                 continue;
             const when = mod ? new Date(mod[1]) : new Date(0);
             if (!best[dir] || best[dir] < when)

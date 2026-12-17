@@ -43,7 +43,7 @@ Scope {
             }
 
             ClipboardSheet {
-                width: Math.min(680, window.width - 40)
+                width: Math.min(900, window.width - 40)
                 height: implicitHeight
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Math.max(Theme.barHeight + 20, (window.height - height) / 3)

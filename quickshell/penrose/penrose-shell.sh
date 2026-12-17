@@ -4,6 +4,15 @@
 #   penrose-shell.sh on       Penrose bar, notifications and wallpaper, Noctalia keeps the rest
 #   penrose-shell.sh off      everything back as it was
 #   penrose-shell.sh status
+#   penrose-shell.sh pixel on|off   pixel look (stepped corners, hard shadows) or smooth
+#   penrose-shell.sh pixel-font on|off   pixel font (Tiny5) inside the pixel look
+#   penrose-shell.sh noctalia off   Penrose does everything: lock screen (also
+#                                   before sleep and on lid close), launcher,
+#                                   password window, wallpaper; Noctalia stops
+#   penrose-shell.sh noctalia on    Noctalia comes back as before
+#   penrose-shell.sh polkit on      the Penrose administrator password window
+#                                   in place of another agent (hyprpolkitagent...)
+#   penrose-shell.sh polkit off     the other agent comes back
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
@@ -12,6 +21,7 @@
 # window; its bar, sound/brightness level and notifications are turned off.
 # PENROSE_NOTIFICATIONS=off penrose-shell.sh on   leaves notifications to Noctalia.
 # PENROSE_CLIPBOARD=off penrose-shell.sh on       keeps no clipboard history.
+# PENROSE_CLIPBOARD_LIMIT_GB=3 penrose-shell.sh on  history size limit (default 2 GB).
 set -euo pipefail
 
 src="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
@@ -29,14 +39,48 @@ include_marker='// Penrose bar (added by penrose-shell.sh)'
 wallpaper="$data/signalis-penrose/penrose-wallpaper.png"
 saved_wallpaper="$state/wallpaper-before-penrose-shell"
 bin="$HOME/.local/bin/penrose-shell"
+# Present while "noctalia off" is in effect.
+noctalia_off_mark="$state/noctalia-off"
+noctalia_spawn_mark='// penrose-shell noctalia off: '
+lock_qml="$qs_dir/lock.qml"
+# Present while "polkit on" is in effect; holds the agent services it stopped.
+polkit_mark="$state/polkit-penrose"
+polkit_units=(hyprpolkitagent.service polkit-gnome-authentication-agent-1.service plasma-polkit-agent.service polkit-kde-authentication-agent-1.service lxpolkit.service mate-polkit.service)
 # Penrose shows notifications unless PENROSE_NOTIFICATIONS=off is set for "on".
 notifications="${PENROSE_NOTIFICATIONS:-on}"
 [[ "$notifications" == off ]] || notifications=on
 # The bar keeps a clipboard history (cliphist) unless PENROSE_CLIPBOARD=off.
+# The variable is only passed on when it is "off": an "on" would lock the
+# switch in the settings window (~/.config/penrose/settings.json).
+clipboard_env=""
+[[ "${PENROSE_CLIPBOARD:-on}" != off ]] || clipboard_env="PENROSE_CLIPBOARD=off"
 clipboard="${PENROSE_CLIPBOARD:-on}"
 [[ "$clipboard" == off ]] || clipboard=on
+# Size limit of the clipboard history in GB (default 2); the oldest entries go first.
+# Like the clipboard switch, passed on only when set, so the settings
+# window can change it otherwise.
+clip_limit_env=""
+[[ "${PENROSE_CLIPBOARD_LIMIT_GB:-}" =~ ^[0-9]+([.][0-9]+)?$ ]] && clip_limit_env="PENROSE_CLIPBOARD_LIMIT_GB=$PENROSE_CLIPBOARD_LIMIT_GB"
+
+# Icon theme for tray and app icons. Without one Quickshell only finds the
+# few icons in hicolor and draws the rest as a checkerboard.
+icon_theme() {
+    local t d
+    for t in ${PENROSE_ICON_THEME:-} Papirus-Dark Papirus breeze-dark breeze Adwaita; do
+        for d in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" /usr/local/share/icons /usr/share/icons; do
+            [[ -f "$d/$t/index.theme" ]] && { printf '%s' "$t"; return; }
+        done
+    done
+    printf 'hicolor'
+}
+icons="$(icon_theme)"
 
 say() { printf '▌ %s\n' "$*"; }
+# msg "English" "Русский": follows PENROSE_LANG, then the locale.
+msg() {
+    local l="${PENROSE_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+    if [[ "$l" == ru* ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi
+}
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
 
 pick_wallpaper() {
@@ -81,9 +125,228 @@ stop_bar() {
     done
 }
 
+# Binds for penrose-shell.kdl. niri takes only one "binds" block per file,
+# so every feature adds its lines here and write_binds writes them once.
+bind_lines=()
+write_binds() {
+    (( ${#bind_lines[@]} )) || return 0
+    { printf '\nbinds {\n'; printf '    %s\n' "${bind_lines[@]}"; printf '}\n'; } >> "$niri_file"
+}
+
+# Screenshot keys. Only keys that no niri config of yours uses yet are added,
+# so your own shortcuts stay as they are (niri refuses two binds on one key).
+# Print, Ctrl+Print, Alt+Print and Mod+Shift+S stay with whatever they do now.
+shot_keys=(
+    "Mod+Print|menu|Screenshot menu"
+    "Mod+Shift+Print|region|Screenshot: area, window, tools"
+    "Mod+Ctrl+Print|text|Screenshot: read text"
+    "Mod+Alt+Print|qr|Screenshot: read QR code"
+)
+
+key_taken() {
+    # True when a bind for this key (case-insensitive) is in any .kdl under niri/
+    # other than the file this script writes.
+    local key="$1" f
+    for f in "$cfg"/niri/*.kdl; do
+        [[ -f "$f" && "$f" != "$niri_file" ]] || continue
+        grep -Eiq "^[[:space:]]*${key//+/\\+}([[:space:]]|\{)" "$f" && return 0
+    done
+    return 1
+}
+
+noctalia_off() { [[ -f "$noctalia_off_mark" ]]; }
+
+# Keys that start Noctalia actions in your niri config, pointed at Penrose
+# instead. Only keys found there are bound, with their own options
+# (allow-when-locked and so on); keys already in bind_lines are left alone.
+add_noctalia_binds() {
+    local f line key opts args cmd taken
+    for f in "$cfg"/niri/*.kdl; do
+        [[ -f "$f" && "$f" != "$niri_file" ]] || continue
+        while IFS= read -r line; do
+            [[ "$line" == *'spawn "noctalia" "msg"'* ]] || continue
+            line="${line#"${line%%[![:space:]]*}"}"
+            [[ "$line" == //* ]] && continue
+            key="${line%%[[:space:]\{]*}"
+            opts="${line#"$key"}"; opts="${opts%%\{*}"
+            args="${line#*\"msg\"}"; args="${args%%;*}"
+            args="$(grep -o '"[^"]*"' <<< "$args" | tr -d '"' | tr '\n' ' ')"
+            args="${args% }"
+            case "$args" in
+                "panel-toggle launcher") cmd='"qs" "-c" "penrose" "ipc" "call" "launcher" "toggle"' ;;
+                "session lock") cmd="\"$qs_dir/bin/penrose-session\" \"lock\"" ;;
+                "session lock-and-suspend") cmd="\"$qs_dir/bin/penrose-session\" \"suspend\"" ;;
+                "panel-toggle session") cmd='"qs" "-c" "penrose" "ipc" "call" "power" "toggle"' ;;
+                "settings-toggle")
+                    if [[ -d "$qs_dir/settings" ]]; then cmd='"qs" "-c" "penrose" "ipc" "call" "settings" "toggle"'
+                    else cmd='"qs" "-c" "penrose" "ipc" "call" "popup" "toggle" "system"'; fi ;;
+                "panel-toggle clipboard") cmd='"qs" "-c" "penrose" "ipc" "call" "clipboard" "toggle"' ;;
+                volume-up) cmd='"wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"' ;;
+                volume-down) cmd='"wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"' ;;
+                volume-mute) cmd='"wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"' ;;
+                mic-mute) cmd='"wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"' ;;
+                "media next") cmd='"playerctl" "next"' ;;
+                "media previous") cmd='"playerctl" "previous"' ;;
+                "media toggle") cmd='"playerctl" "play-pause"' ;;
+                "media pause") cmd='"playerctl" "pause"' ;;
+                "media stop") cmd='"playerctl" "stop"' ;;
+                brightness-up) cmd='"qs" "-c" "penrose" "ipc" "call" "osd" "brightnessUp"' ;;
+                brightness-down) cmd='"qs" "-c" "penrose" "ipc" "call" "osd" "brightnessDown"' ;;
+                screenshot-region|screenshot-fullscreen|screenshot-window)
+                    [[ -d "$qs_dir/screenshot" ]] || continue
+                    case "$args" in
+                        screenshot-region) cmd='"qs" "-c" "penrose" "ipc" "call" "shot" "region"' ;;
+                        screenshot-fullscreen) cmd='"qs" "-c" "penrose" "ipc" "call" "shot" "screen"' ;;
+                        *) cmd='"qs" "-c" "penrose" "ipc" "call" "shot" "window"' ;;
+                    esac ;;
+                *) continue ;;   # nothing like it in Penrose: the key stays as it is
+            esac
+            taken=0
+            for l in "${bind_lines[@]}"; do [[ "${l%% *}" == "$key" ]] && taken=1; done
+            (( taken )) && continue
+            opts="$(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/ Noctalia"/"/' <<< "$opts")"
+            bind_lines+=("$key${opts:+ $opts} { spawn $cmd; }")
+        done < "$f"
+    done
+}
+
+# The lid: when it is closed, Penrose locks and then sleeps, but only where
+# the old lid action went through Noctalia (otherwise logind already sleeps
+# and Penrose locks before that on its own).
+write_lid() {
+    grep -Eqs '^[[:space:]]*lid-close[[:space:]].*noctalia' "$cfg"/niri/*.kdl || return 0
+    printf '\nswitch-events {\n    lid-close { spawn "%s" "suspend"; }\n}\n' "$qs_dir/bin/penrose-session" >> "$niri_file"
+}
+
+lock_running() { grep -Fq "Config path: $lock_qml" <<< "$(qs list --all 2>/dev/null || true)"; }
+
+start_lock() {
+    lock_running && return 0
+    niri msg action spawn -- qs -n -p "$lock_qml" >/dev/null
+    for _ in $(seq 1 25); do
+        sleep 0.4
+        lock_running && grep -q 'target lock' <<< "$(qs -p "$lock_qml" ipc show 2>/dev/null)" && return 0
+    done
+    return 1
+}
+
+add_shot_binds() {
+    local entry key action title added=()
+    for entry in "${shot_keys[@]}"; do
+        IFS='|' read -r key action title <<< "$entry"
+        if key_taken "$key"; then
+            say "Key $key is already yours, screenshot '$action' has no key (use: qs -c penrose ipc call shot $action)" >&2
+            continue
+        fi
+        bind_lines+=("$(printf '%s repeat=false hotkey-overlay-title="%s" { spawn "qs" "-c" "penrose" "ipc" "call" "shot" "%s"; }' "$key" "$title" "$action")")
+        added+=("$key")
+    done
+    (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
+}
+
+stop_lock() {
+    for _ in $(seq 1 10); do
+        lock_running || return 0
+        qs -p "$lock_qml" kill >/dev/null 2>&1 || true
+        sleep 0.5
+    done
+}
+
+# The line in config.kdl that starts Noctalia: commented out and back.
+noctalia_spawn_hide() {
+    sed -i -E "s|^([[:space:]]*)(spawn-at-startup[[:space:]]+\"noctalia\".*)$|\1$noctalia_spawn_mark\2|" "$niri_cfg"
+}
+noctalia_spawn_show() {
+    sed -i "s|$noctalia_spawn_mark||" "$niri_cfg"
+}
+
+# With Noctalia: it keeps the password window (two polkit agents would
+# fight) and the wallpaper. Without it Penrose does both, and the lock.
+bar_env() {
+    polkit_env="PENROSE_POLKIT=off"; wall_env=""; notif="$notifications"
+    if noctalia_off; then
+        polkit_env="PENROSE_POLKIT=on"; wall_env="PENROSE_WALLPAPER=$wallpaper"; notif=on
+        # Another password agent already running (hyprpolkitagent, polkit-gnome,
+        # KDE's...) keeps the job: only one can be registered.
+        if other_agent_running; then
+            polkit_env="PENROSE_POLKIT=off"
+        fi
+    fi
+    [[ -f "$polkit_mark" ]] && polkit_env="PENROSE_POLKIT=on"
+    return 0
+}
+
+other_agent_running() {
+    # Process names (at most 15 characters), not command lines: a command
+    # line that only mentions an agent is not one.
+    pgrep -x 'hyprpolkitagent|polkit-gnome-au|polkit-kde-auth|polkit-mate-aut|lxpolkit|mate-polkit' >/dev/null 2>&1
+}
+
+# True when the running bar logged that its password agent could not register.
+bar_polkit_failed() {
+    local id log
+    id="$(qs list --all 2>/dev/null | awk -v p="Config path: $qs_dir/shell.qml" '/^Instance/ {i=$2} index($0, p) {print i}' | tr -d ':' | tail -n1)"
+    [[ -n "$id" ]] || return 0
+    log="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell/by-id/$id/log.qslog"
+    grep -q 'polkit.*failed to register' <<< "$(qs log "$log" 2>/dev/null)"
+}
+
+# The Penrose password window instead of another agent. The other agent's
+# user service is stopped first and only disabled once the Penrose one has
+# registered; if it does not, the old agent is started again.
+polkit_penrose() {
+    [[ -f "$polkit_mark" ]] && { say "The Penrose password window is already on"; return 0; }
+    [[ -f "$niri_file" ]] || die "Turn the Penrose bar on first: penrose-shell on"
+    local u stopped=()
+    for u in "${polkit_units[@]}"; do
+        systemctl --user is-active --quiet "$u" 2>/dev/null && stopped+=("$u")
+    done
+    mkdir -p "$state"
+    printf '%s\n' "${stopped[@]}" > "$polkit_mark"
+    (( ${#stopped[@]} )) && { say "Stopping ${stopped[*]}"; systemctl --user stop "${stopped[@]}"; }
+    for _ in $(seq 1 10); do other_agent_running || break; sleep 0.5; done
+    if other_agent_running; then
+        rm -f "$polkit_mark"
+        (( ${#stopped[@]} )) && systemctl --user start "${stopped[@]}"
+        die "another password agent still runs (not as a user service); nothing changed"
+    fi
+    say "Restarting the bar with the password window"
+    if ! ( turn_on ) >/dev/null || { sleep 4; bar_polkit_failed; }; then
+        rm -f "$polkit_mark"
+        (( ${#stopped[@]} )) && systemctl --user start "${stopped[@]}"
+        ( turn_on ) >/dev/null || true
+        die "the Penrose password window could not register; the old one is back"
+    fi
+    (( ${#stopped[@]} )) && systemctl --user disable --quiet "${stopped[@]}"
+    say "Done. To bring the old window back: penrose-shell polkit off"
+}
+
+polkit_other() {
+    [[ -f "$polkit_mark" ]] || { say "The Penrose password window is not on"; return 0; }
+    local units=()
+    mapfile -t units < <(grep -v '^$' "$polkit_mark")
+    rm -f "$polkit_mark"
+    if (( ${#units[@]} )); then
+        say "Starting ${units[*]}"
+        systemctl --user enable --now --quiet "${units[@]}"
+    fi
+    # After the other agent runs, so the bar sees it and leaves the job to it.
+    if [[ "${1:-}" != keep-off && -f "$niri_file" ]]; then
+        say "Restarting the bar without the password window"
+        sleep 1
+        ( turn_on ) >/dev/null || true
+    fi
+    say "Done"
+}
+
+start_bar() {
+    bar_env
+    niri msg action spawn -- env "$polkit_env" PENROSE_NOTIFICATIONS="$notif" ${clipboard_env:+"$clipboard_env"} ${clip_limit_env:+"$clip_limit_env"} ${wall_env:+"$wall_env"} QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
+}
+
 turn_on() {
     command -v qs >/dev/null || die "Quickshell (qs) is not installed"
-    command -v noctalia >/dev/null || die "Noctalia is not installed"
+    noctalia_off || command -v noctalia >/dev/null || die "Noctalia is not installed"
     [[ -f "$niri_cfg" ]] || die "$niri_cfg not found"
     mkdir -p "$state" "$(dirname "$wallpaper")" "$HOME/.local/bin"
 
@@ -102,18 +365,41 @@ turn_on() {
     install -m755 "$qs_dir/penrose-shell.sh" "$bin"
 
     say "Starting the bar with Niri"
+    bar_env
+    [[ -f "$niri_file" ]] && cp -p "$niri_file" "$state/penrose-shell.kdl.previous"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+        "spawn-at-startup \"env\" \"$polkit_env\" \"PENROSE_NOTIFICATIONS=$notif\" ${clipboard_env:+\"$clipboard_env\"} ${clip_limit_env:+\"$clip_limit_env\"} ${wall_env:+\"$wall_env\"} \"QS_ICON_THEME=$icons\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+    if noctalia_off; then
+        printf 'spawn-at-startup "qs" "-n" "-p" "%s"\n' "$lock_qml" >> "$niri_file"
+    fi
+    # Mod+V opens the Penrose clipboard. This file is included last, so this
+    # bind wins over an older Mod+V; "off" removes it and the old one is back.
+    if [[ "$clipboard" == on ]]; then
+        bind_lines+=("Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }")
+    fi
+    add_shot_binds
+    if noctalia_off; then
+        add_noctalia_binds
+        write_lid
+    fi
+    write_binds
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
     fi
     if ! niri validate -c "$niri_cfg" >/dev/null 2>&1; then
-        strip_include; rm -f "$niri_file"
-        die "niri does not accept the config, nothing changed"
+        # Put the last working file back, so the bar starts as before.
+        if [[ -f "$state/penrose-shell.kdl.previous" ]]; then
+            cp -p "$state/penrose-shell.kdl.previous" "$niri_file"
+            niri msg action spawn -- sh -c "$(sed -n 's/^spawn-at-startup "env" /env /p' "$niri_file" | head -n1 | tr -d '"')" >/dev/null 2>&1 || true
+        else
+            strip_include; rm -f "$niri_file"
+        fi
+        die "niri does not accept the new config, the old one stays"
     fi
 
     say "Hiding the Noctalia bar"
+    # Written in both modes, so "noctalia on" brings Noctalia back without its bar.
     # The Penrose bar draws its own sound/brightness level, so Noctalia's is off too.
     printf '%s\n%s\n%s\n\n%s\n%s\n' "# Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
         "[bar.default]" "enabled = false" "[osd]" "enabled = false" > "$noctalia_file"
@@ -121,22 +407,34 @@ turn_on() {
     if [[ "$notifications" == on ]]; then
         printf '\n%s\n%s\n' "[notification]" "enable_daemon = false" >> "$noctalia_file"
     fi
-    noctalia msg config-reload >/dev/null 2>&1 || true
+    noctalia_off || noctalia msg config-reload >/dev/null 2>&1 || true
 
     say "Setting the Penrose wallpaper"
-    if [[ ! -f "$saved_wallpaper" ]]; then
+    if [[ ! -f "$saved_wallpaper" ]] && ! noctalia_off; then
         noctalia msg wallpaper-get 2>/dev/null > "$saved_wallpaper" || true
     fi
     cp "$(pick_wallpaper)" "$wallpaper"
-    noctalia msg wallpaper-set "$wallpaper" >/dev/null 2>&1 || true
+    noctalia_off || noctalia msg wallpaper-set "$wallpaper" >/dev/null 2>&1 || true
 
     stop_bar
-    # Noctalia keeps the password window; two polkit agents would fight.
-    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" qs -n -c penrose >/dev/null
+    start_bar
+    # The lock process read the old files (and saw them half-copied): start
+    # it again. Only reached from a command typed in an unlocked session.
+    if noctalia_off; then
+        stop_lock
+        start_lock || say "The Penrose lock screen did not start; run: penrose-shell noctalia on"
+    fi
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 
 turn_off() {
+    # The other password agent comes back first: never leave none.
+    if [[ -f "$polkit_mark" ]]; then
+        polkit_other keep-off
+    fi
+    if noctalia_off; then
+        noctalia_back
+    fi
     say "Stopping the Penrose bar"
     stop_bar
     strip_include
@@ -155,8 +453,71 @@ turn_off() {
     say "Done. The Penrose files stay in $qs_dir; \"penrose-shell on\" turns the bar on again."
 }
 
+# Penrose takes over from Noctalia. The lock screen has to answer before
+# Noctalia (and its lock) stops; if it does not, nothing changes.
+noctalia_away() {
+    [[ -f "$lock_qml" || -f "$src/lock.qml" ]] || die "lock.qml not found"
+    noctalia_off && { say "Noctalia is already off"; return 0; }
+    mkdir -p "$state"
+    cp -p "$niri_cfg" "$state/config.kdl.before-noctalia-off"
+    touch "$noctalia_off_mark"
+    if ! ( turn_on ); then
+        rm -f "$noctalia_off_mark"
+        die "could not turn the Penrose bar on, Noctalia stays"
+    fi
+    say "Starting the Penrose lock screen"
+    if ! start_lock; then
+        rm -f "$noctalia_off_mark"
+        ( turn_on ) || true
+        die "the Penrose lock screen did not start, Noctalia stays"
+    fi
+    noctalia_spawn_hide
+    if ! niri validate -c "$niri_cfg" >/dev/null 2>&1; then
+        noctalia_spawn_show
+        die "niri does not accept the config with Noctalia off; run: penrose-shell noctalia on"
+    fi
+    say "Stopping Noctalia"
+    pkill -x noctalia 2>/dev/null || true
+    for _ in $(seq 1 10); do pgrep -x noctalia >/dev/null || break; sleep 0.5; done
+    # Restart the bar: its password window could not register while
+    # Noctalia's was still there.
+    stop_bar
+    start_bar
+    say "Done. Lock: Mod+Alt+L or the logo menu. To bring Noctalia back: penrose-shell noctalia on"
+}
+
+noctalia_back() {
+    say "Bringing Noctalia back"
+    rm -f "$noctalia_off_mark"
+    noctalia_spawn_show
+    # The bar's password window goes first, so Noctalia's can register.
+    stop_bar
+    stop_lock
+    pgrep -x noctalia >/dev/null || niri msg action spawn -- noctalia >/dev/null 2>&1 || true
+    # Noctalia needs a moment before it answers messages.
+    for _ in $(seq 1 20); do noctalia msg config-reload >/dev/null 2>&1 && break; sleep 0.5; done
+}
+
 case "${1:-}" in
     on) turn_on ;;
+    noctalia)
+        case "${2:-}" in
+            off) noctalia_away ;;
+            on)
+                noctalia_off || { say "Noctalia is already on"; exit 0; }
+                noctalia_back
+                if [[ -f "$niri_file" ]]; then turn_on; else start_bar; fi
+                ;;
+            *) die "Usage: penrose-shell noctalia on|off" ;;
+        esac
+        ;;
+    polkit)
+        case "${2:-}" in
+            on) polkit_penrose ;;
+            off) polkit_other ;;
+            *) die "Usage: penrose-shell polkit on|off" ;;
+        esac
+        ;;
     off) turn_off ;;
     remove)
         turn_off removing
@@ -167,6 +528,31 @@ case "${1:-}" in
         rm -f "$bin"
         ;;
     status)
-        if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi ;;
-    *) sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+        if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi
+        if noctalia_off; then echo "Noctalia: off (Penrose lock, launcher, wallpaper)"; fi
+        if [[ -f "$polkit_mark" ]]; then echo "Password window: Penrose"; fi ;;
+    pixel|pixel-font)
+        case "${2:-}" in
+            on) value=true ;;
+            off) value=false ;;
+            *) die "Usage: penrose-shell $1 on|off" ;;
+        esac
+        look_dir="${XDG_CONFIG_HOME:-$HOME/.config}/penrose"
+        look_file="$look_dir/look.json"
+        mkdir -p "$look_dir"
+        # Keep the other switch as it is.
+        pixel=false pixel_font=false
+        grep -q '"pixel": *true' "$look_file" 2>/dev/null && pixel=true
+        grep -q '"pixelFont": *true' "$look_file" 2>/dev/null && pixel_font=true
+        if [[ "$1" == pixel ]]; then pixel=$value; else pixel_font=$value; fi
+        printf '{"pixel": %s, "pixelFont": %s}\n' "$pixel" "$pixel_font" > "$look_file"
+        # A running bar switches at once; otherwise the next start reads the file.
+        if [[ "$1" == pixel ]]; then
+            qs -c penrose ipc call look pixel "$2" >/dev/null 2>&1 || true
+        else
+            qs -c penrose ipc call look font "$2" >/dev/null 2>&1 || true
+        fi
+        say "$1: $2"
+        ;;
+    *) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

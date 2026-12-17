@@ -1,0 +1,435 @@
+import QtQuick
+import Quickshell
+import qs.config
+import qs.services
+import qs.popups
+
+// The content of the settings window: a list of sections on the left and
+// the settings of the chosen section on the right. Every change is saved at
+// once to ~/.config/penrose/settings.json and applied live.
+Rectangle {
+    id: root
+
+    signal closeRequested()
+
+    property int section: 0
+    readonly property var sections: [
+        { title: Strings.t("Вид", "Appearance"), mark: "01" },
+        { title: Strings.t("Панель", "Bar"), mark: "02" },
+        { title: Strings.t("Буфер обмена", "Clipboard"), mark: "03" },
+        { title: Strings.t("Уведомления", "Notifications"), mark: "04" },
+        { title: Strings.t("Снимки экрана", "Screenshots"), mark: "05" },
+        { title: Strings.t("Питание и блокировка", "Power and lock"), mark: "06" },
+        { title: Strings.t("Окна системы", "System windows"), mark: "07" },
+        { title: Strings.t("Клавиши", "Keys"), mark: "08" },
+        { title: Strings.t("О программе", "About"), mark: "09" }
+    ]
+
+    color: Theme.surface
+    focus: true
+    Component.onCompleted: forceActiveFocus()
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            root.closeRequested();
+        } else if (event.key === Qt.Key_Down) {
+            root.section = Math.min(root.section + 1, root.sections.length - 1);
+        } else if (event.key === Qt.Key_Up) {
+            root.section = Math.max(root.section - 1, 0);
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
+
+    // --- Sections list ---
+    Rectangle {
+        id: side
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: 230
+        color: Theme.surfaceContainer
+
+        Image {
+            id: logo
+            anchors.left: parent.left
+            anchors.leftMargin: 18
+            anchors.top: parent.top
+            anchors.topMargin: 18
+            source: Qt.resolvedUrl("../assets/penrose-logo.svg")
+            sourceSize.height: 24
+            height: 24
+            fillMode: Image.PreserveAspectFit
+        }
+        Text {
+            textFormat: Text.PlainText
+            anchors.left: logo.right
+            anchors.leftMargin: 10
+            anchors.verticalCenter: logo.verticalCenter
+            text: Strings.t("Настройки", "Settings")
+            color: Theme.fg
+            font.family: Theme.displayFont(text)
+            font.pixelSize: 18
+        }
+
+        Column {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: logo.bottom
+            anchors.topMargin: 20
+
+            Repeater {
+                model: root.sections
+
+                Rectangle {
+                    required property var modelData
+                    required property int index
+                    readonly property bool current: root.section === index
+
+                    width: parent.width
+                    height: 40
+                    color: rowMouse.containsMouse ? Theme.hover : (current ? Theme.borderInactive : "transparent")
+
+                    Rectangle {
+                        visible: parent.current
+                        width: Theme.selectedStripe
+                        height: parent.height
+                        color: Theme.primary
+                    }
+                    Text {
+                        textFormat: Text.PlainText
+                        anchors.left: parent.left
+                        anchors.leftMargin: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.mark
+                        color: Theme.textMuted
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
+                    }
+                    Text {
+                        textFormat: Text.PlainText
+                        anchors.left: parent.left
+                        anchors.leftMargin: 48
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: modelData.title
+                        color: parent.current ? Theme.fg : Theme.fgVariant
+                        font.family: Theme.fontSans
+                        font.pixelSize: 14
+                        font.weight: parent.current ? Font.DemiBold : Font.Normal
+                    }
+                    MouseArea {
+                        id: rowMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.section = index
+                    }
+                }
+            }
+        }
+
+        Text {
+            textFormat: Text.PlainText
+            anchors.left: parent.left
+            anchors.leftMargin: 18
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 14
+            text: "Esc — " + Strings.t("закрыть", "close")
+            color: Theme.textMuted
+            font.family: Theme.fontMono
+            font.pixelSize: 11
+        }
+    }
+
+    Rectangle {
+        anchors.left: side.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: Theme.borderWidth
+        color: Theme.hover
+    }
+
+    // --- Settings of the chosen section ---
+    Flickable {
+        id: scroll
+        anchors.left: side.right
+        anchors.leftMargin: 1
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        clip: true
+        contentWidth: width
+        contentHeight: page.implicitHeight + 40
+        boundsBehavior: Flickable.StopAtBounds
+
+        Column {
+            id: page
+            x: 28
+            y: 20
+            width: scroll.width - 56
+
+            Text {
+                textFormat: Text.PlainText
+                text: root.sections[root.section].title
+                color: Theme.fg
+                font.family: Theme.displayFont(text)
+                font.pixelSize: 24
+                bottomPadding: 8
+            }
+
+            // 01 Appearance
+            Column {
+                visible: root.section === 0
+                width: parent.width
+                ChoiceRow {
+                    key: "appearance.theme"
+                    pending: true
+                    title: Strings.t("Тема", "Theme")
+                    description: Strings.t("Penrose — тёмная с красным. REPLIKA — другая палитра.", "Penrose is dark with red. REPLIKA is another palette.")
+                    options: [["penrose", "Penrose"], ["replika", "REPLIKA"]]
+                }
+                SwitchRow {
+                    key: "appearance.pixelMode"
+                    pending: true
+                    title: Strings.t("Пиксельный режим", "Pixel mode")
+                    description: Strings.t("Пиксельные шрифты и рамки, как на экранах корабля.", "Pixel fonts and borders, like the ship's screens.")
+                }
+                ChoiceRow {
+                    key: "appearance.nightMode"
+                    pending: true
+                    title: Strings.t("Ночной режим", "Night mode")
+                    description: Strings.t("Тёплые цвета экрана вечером. Нужен wlsunset или gammastep.", "Warmer screen colours in the evening. Needs wlsunset or gammastep.")
+                    options: [["off", Strings.t("Выкл", "Off")], ["soft", Strings.t("Мягкий", "Soft")], ["warm", Strings.t("Тёплый", "Warm")]]
+                }
+                SwitchRow {
+                    key: "appearance.reduceMotion"
+                    title: Strings.t("Без анимаций", "No animations")
+                    description: Strings.t("Всё появляется сразу. В Penrose и так ничего не мигает.", "Everything appears at once. Nothing in Penrose blinks anyway.")
+                }
+                ChoiceRow {
+                    key: "appearance.language"
+                    title: Strings.t("Язык", "Language")
+                    description: Strings.t("Авто — как в системе.", "Auto follows the system.")
+                    options: [["auto", Strings.t("Авто", "Auto")], ["ru", "Русский"], ["en", "English"]]
+                }
+            }
+
+            // 02 Bar
+            Column {
+                visible: root.section === 1
+                width: parent.width
+                SettingRow {
+                    title: Strings.t("Что показывать на панели", "What the bar shows")
+                    description: Strings.t("Часы, рабочие столы и логотип остаются всегда. Некоторые части сами прячутся, когда не нужны (батарея на ПК, Wi-Fi без адаптера).", "Clock, workspaces and logo always stay. Some parts hide themselves when not needed (battery on a desktop PC, Wi-Fi without an adapter).")
+                }
+                SwitchRow { key: "module.music"; title: Strings.t("Музыка", "Music") }
+                SwitchRow { key: "module.tray"; title: Strings.t("Значки программ (трей)", "App icons (tray)") }
+                SwitchRow {
+                    key: "tray.overflow"
+                    title: Strings.t("Прятать фоновые значки под стрелку", "Keep background icons under an arrow")
+                    description: Strings.t("На панели остаются закреплённые значки и те, что просят внимания. Закрепить или спрятать значок: правый клик по нему.", "The bar keeps pinned icons and those asking for attention. To pin or hide an icon, right-click it.")
+                }
+                SettingRow {
+                    visible: TrayPrefs.hidden.length > 0
+                    title: Strings.t("Спрятанные значки", "Hidden icons")
+                    description: Strings.t("Сейчас спрятано: ", "Hidden now: ") + TrayPrefs.hidden.length
+                    FlatButton {
+                        text: Strings.t("Вернуть все", "Show all")
+                        onClicked: TrayPrefs.showAll()
+                    }
+                }
+                SwitchRow { key: "module.layout"; title: Strings.t("Раскладка клавиатуры", "Keyboard layout") }
+                SwitchRow { key: "module.wifi"; title: "Wi-Fi" }
+                SwitchRow { key: "module.sound"; title: Strings.t("Звук", "Sound") }
+                SwitchRow { key: "module.cpu"; title: Strings.t("Процессор", "Processor") }
+                SwitchRow { key: "module.memory"; title: Strings.t("Память", "Memory") }
+                SwitchRow { key: "module.battery"; title: Strings.t("Батарея", "Battery") }
+                SwitchRow { key: "module.quick"; title: Strings.t("Быстрая панель", "Quick panel") }
+                SwitchRow { key: "module.bell"; title: Strings.t("Колокольчик уведомлений", "Notification bell") }
+            }
+
+            // 03 Clipboard
+            Column {
+                visible: root.section === 2
+                width: parent.width
+                SwitchRow {
+                    key: "clipboard.enabled"
+                    title: Strings.t("Запоминать историю", "Keep history")
+                    description: Strings.t("Всё скопированное (текст и картинки) сохраняется, пока включено. Нужны cliphist и wl-clipboard. Выкл — ничего не записывается, старая история остаётся.", "Everything you copy (text and pictures) is saved while on. Needs cliphist and wl-clipboard. Off records nothing; old history stays.")
+                }
+                StepRow {
+                    key: "clipboard.limitGb"
+                    title: Strings.t("Размер истории", "History size")
+                    description: Strings.t("Когда истории больше этого, самые старые записи удаляются.", "When the history grows past this, the oldest entries are removed.")
+                    from: 0.25
+                    to: 10
+                    step: 0.25
+                    suffix: Strings.t("ГБ", "GB")
+                }
+                SettingRow {
+                    title: Strings.t("Очистить историю", "Clear history")
+                    description: Strings.t("Стирает всё сохранённое без возможности вернуть.", "Erases everything saved. This cannot be undone.")
+                    ConfirmButton {
+                        text: Strings.t("Очистить", "Clear")
+                        onConfirmed: Clipboard.wipe()
+                    }
+                }
+            }
+
+            // 04 Notifications
+            Column {
+                visible: root.section === 3
+                width: parent.width
+                SwitchRow {
+                    key: "notifications.dnd"
+                    title: Strings.t("Не беспокоить", "Do not disturb")
+                    description: Strings.t("Карточки не показываются, но уведомления собираются в списке за колокольчиком. Срочные всё равно приходят.", "No cards appear, but notifications still collect in the list behind the bell. Urgent ones still come through.")
+                }
+            }
+
+            // 05 Screenshots
+            Column {
+                visible: root.section === 4
+                width: parent.width
+                ChoiceRow {
+                    key: "screenshot.clickAction"
+                    pending: true
+                    title: Strings.t("Простой щелчок", "Plain click")
+                    description: Strings.t("Что снимать, если просто щёлкнуть, не выделяя область.", "What to capture when you just click without selecting an area.")
+                    options: [["screen", Strings.t("Весь экран", "Full screen")], ["window", Strings.t("Активное окно", "Active window")]]
+                }
+                SettingRow {
+                    pending: true
+                    title: Strings.t("Папка для снимков", "Save folder")
+                    description: Strings.t("Пусто — Изображения/Screenshots. Путь можно вписать в settings.json (ключ screenshot.folder).", "Empty means Pictures/Screenshots. Set the path in settings.json (key screenshot.folder).")
+                    Text {
+                        textFormat: Text.PlainText
+                        text: Settings.value("screenshot.folder") || Strings.t("по умолчанию", "default")
+                        color: Theme.fgVariant
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                    }
+                }
+            }
+
+            // 06 Power and lock
+            Column {
+                visible: root.section === 5
+                width: parent.width
+                StepRow {
+                    key: "power.lockAfterMin"
+                    title: Strings.t("Блокировать через", "Lock after")
+                    description: Strings.t("Если ничего не нажимать. Видео и звонки не считаются бездействием.", "When nothing is pressed. Video and calls do not count as idle.")
+                    from: 0
+                    to: 120
+                    step: 1
+                    suffix: Strings.t("мин", "min")
+                    zeroLabel: Strings.t("никогда", "never")
+                }
+                StepRow {
+                    key: "power.screenOffAfterMin"
+                    title: Strings.t("Гасить экран через", "Turn the screen off after")
+                    description: Strings.t("Любая клавиша включает экран обратно.", "Any key turns it back on.")
+                    from: 0
+                    to: 120
+                    step: 1
+                    suffix: Strings.t("мин", "min")
+                    zeroLabel: Strings.t("никогда", "never")
+                }
+                SwitchRow {
+                    key: "power.lockOnSleep"
+                    title: Strings.t("Блокировать перед сном", "Lock before sleep")
+                    description: Strings.t("Крышка ноутбука и меню сеанса сначала блокируют экран. Выключи, если это делает другая блокировка.", "Closing the lid or using the session menu locks the screen first. Turn off if another lock does this.")
+                }
+                SettingRow {
+                    title: Strings.t("Заблокировать сейчас", "Lock now")
+                    FlatButton {
+                        text: Strings.t("Заблокировать", "Lock")
+                        onClicked: {
+                            root.closeRequested();
+                            Session.lock();
+                        }
+                    }
+                }
+            }
+
+            // 07 System windows
+            Column {
+                visible: root.section === 6
+                width: parent.width
+                SwitchRow {
+                    key: "system.osd"
+                    title: Strings.t("Уровень звука и яркости", "Sound and brightness level")
+                    description: Strings.t("Полоска внизу экрана после смены. Выключи, если её рисует Noctalia.", "The bar at the bottom of the screen after a change. Turn off if Noctalia draws it.")
+                }
+                SwitchRow {
+                    key: "system.polkit"
+                    title: Strings.t("Окно пароля администратора", "Administrator password window")
+                    description: Strings.t("Только одна программа может его показывать. Выключи, если им занят Noctalia.", "Only one program can show it. Turn off if Noctalia has it.")
+                }
+            }
+
+            // 08 Keys
+            Column {
+                visible: root.section === 7
+                width: parent.width
+                SettingRow {
+                    title: Strings.t("Шпаргалка по клавишам", "Key cheat sheet")
+                    description: Strings.t("Нарисованная клавиатура со всеми твоими сочетаниями.", "A drawn keyboard with all your key combinations.")
+                    FlatButton {
+                        text: Strings.t("Открыть", "Open")
+                        onClicked: {
+                            root.closeRequested();
+                            Quickshell.execDetached(["qs", "-c", "penrose", "ipc", "call", "keys", "toggle"]);
+                        }
+                    }
+                }
+                SettingRow {
+                    title: Strings.t("Это окно", "This window")
+                    description: Strings.t("Открывается из меню на логотипе и командой ниже. Свою клавишу можно добавить в config.kdl Niri.", "Opens from the logo menu and with the command below. Add your own key in Niri's config.kdl.")
+                    Text {
+                        textFormat: Text.PlainText
+                        text: "qs -c penrose ipc call settings toggle"
+                        color: Theme.fgVariant
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
+                    }
+                }
+            }
+
+            // 09 About
+            Column {
+                visible: root.section === 8
+                width: parent.width
+                SettingRow {
+                    title: "Penrose"
+                    description: Strings.t("Оболочка для Niri в стиле SIGNALIS. Бета.", "A SIGNALIS-style shell for Niri. Beta.")
+                    FlatButton {
+                        text: "GitHub"
+                        onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/OlanandaYT-commits/signalis-penrose-rice"])
+                    }
+                }
+                SettingRow {
+                    title: Strings.t("Файл настроек", "Settings file")
+                    description: Settings.path
+                    FlatButton {
+                        text: Strings.t("Открыть папку", "Open folder")
+                        onClicked: Quickshell.execDetached(["xdg-open", Settings.dir])
+                    }
+                }
+                SettingRow {
+                    title: Strings.t("Вернуть всё как было", "Reset everything")
+                    description: Strings.t("Все настройки станут стандартными. Историю буфера это не трогает.", "All settings go back to defaults. Clipboard history is untouched.")
+                    ConfirmButton {
+                        text: Strings.t("Сбросить", "Reset")
+                        onConfirmed: Settings.resetAll()
+                    }
+                }
+            }
+        }
+    }
+}

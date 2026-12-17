@@ -10,6 +10,8 @@
 #   ./install.sh --penrose-keys  let Penrose keys replace yours (default: yours stay)
 #   ./install.sh --shell         also turn on the Penrose bar (beta, needs Quickshell)
 #   ./install.sh --no-shell      keep the Noctalia bar, do not ask
+#   ./install.sh --apps          also colour GTK, Qt/KDE, kitty and btop apps
+#   ./install.sh --no-apps       leave app colours alone, do not ask
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -35,6 +37,8 @@ assume_yes=0
 with_vscodium=0
 penrose_keys=0
 with_shell=""      # "" = ask (yes without a terminal), 1 = --shell, 0 = --no-shell
+with_apps=""       # same for --apps / --no-apps
+apps_tool="$root/themes/apply.sh"
 warnings=0
 shell_tool="$root/quickshell/penrose/penrose-shell.sh"
 installed_shell_tool="$HOME/.local/bin/penrose-shell"
@@ -76,7 +80,7 @@ ask_yes() { # ask_yes "question en" "вопрос ru" -> 0 for yes
 }
 
 usage() {
-    sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
     exit "${1:-0}"
 }
 
@@ -93,6 +97,8 @@ while (( $# )); do
         --penrose-keys) penrose_keys=1 ;;
         --shell) with_shell=1 ;;
         --no-shell) with_shell=0 ;;
+        --apps) with_apps=1 ;;
+        --no-apps) with_apps=0 ;;
         -h|--help) usage 0 ;;
         *) echo "unknown option: $1" >&2; usage 2 ;;
     esac
@@ -280,7 +286,13 @@ restore_backup() {
         fi
     done
     if [[ -f "$dir${niri_cfg#"$cfg"}" ]]; then
-        run install -Dm644 "$dir${niri_cfg#"$cfg"}" "$niri_cfg"
+        # Written into the existing file, so a symlink (dotfile managers) and
+        # the file mode stay as they were.
+        if (( dry_run )); then
+            run "restore $niri_cfg"
+        else
+            cat "$dir${niri_cfg#"$cfg"}" > "$niri_cfg"
+        fi
     fi
 }
 
@@ -456,6 +468,32 @@ uninstall_shell() {
     fi
 }
 
+# ---------- app colours ----------
+
+install_apps() {
+    [[ "$with_apps" == 0 ]] && return 0
+    step "App colours" "Цвета программ"
+    if [[ -z "$with_apps" ]] && ! ask_yes "Colour GTK, Qt/KDE, kitty and btop apps in Penrose? (backed up, undone by --uninstall)" \
+                                         "Покрасить программы GTK, Qt/KDE, kitty и btop в цвета Penrose? (с резервной копией, откат через --uninstall)"; then
+        info "later: themes/apply.sh install" "позже: themes/apply.sh install"
+        return 0
+    fi
+    local args=(install)
+    (( dry_run )) && args+=(--dry-run)
+    PENROSE_LANG="$lang" "$apps_tool" "${args[@]}" \
+        || warn "some app colours were not applied" "часть цветов программ не применилась"
+}
+
+uninstall_apps() {
+    [[ "$("$apps_tool" status 2>/dev/null)" == on ]] || return 0
+    step "App colours" "Цвета программ"
+    local args=(uninstall)
+    (( dry_run )) && args+=(--dry-run)
+    PENROSE_LANG="$lang" "$apps_tool" "${args[@]}" \
+        || warn "could not restore all app colours: themes/apply.sh uninstall" \
+                "не удалось вернуть все цвета программ: themes/apply.sh uninstall"
+}
+
 do_install() {
     check_tools
     check_niri_config
@@ -473,6 +511,7 @@ do_install() {
     fi
     reload
     install_shell
+    install_apps
     printf '\n'
     if (( dry_run )); then
         step "Dry run finished, nothing was changed." "Пробный запуск завершён, ничего не изменено."
@@ -487,6 +526,7 @@ do_uninstall() {
     [[ -f "$niri_cfg" ]] || die "$niri_cfg not found" "$niri_cfg не найден"
     # The bar first: it adds its own include to config.kdl and a Noctalia override.
     uninstall_shell
+    uninstall_apps
     step "Removing Penrose" "Удаление Penrose"
     local last="$state/original"
     if [[ -d "$last" ]]; then

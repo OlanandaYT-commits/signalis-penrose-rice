@@ -16,7 +16,7 @@ import qs.services
 Scope {
     id: root
 
-    readonly property bool enabled: Quickshell.env("PENROSE_LOCK_ON_SLEEP") !== "off"
+    readonly property bool enabled: Settings.lockOnSleep
     property bool goingToSleep: false
     // Hold the inhibitor while awake; let go of it once locked for sleep.
     property bool holdInhibitor: enabled

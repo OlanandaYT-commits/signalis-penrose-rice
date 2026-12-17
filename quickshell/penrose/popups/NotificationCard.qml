@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import qs.config
 import qs.services
+import qs.ui
 
 // One notification. As a toast (`toast: true`) it is a framed card that
 // hides by itself after the app's timeout; in the list it is a flat row.
@@ -11,7 +12,9 @@ import qs.services
 //   Right click or ×: dismiss it for good.
 // Urgent ones get the stripe in the warning colour and never time out.
 // Nothing fades or slides: cards appear and go at once.
-Rectangle {
+// A toast is a raised Penrose panel with a shadow; a list row is flat with a
+// rounded hover face.
+Box {
     id: root
 
     required property var notification
@@ -29,7 +32,11 @@ Rectangle {
         const img = notification?.image ?? "";
         if (img === "")
             return "";
-        return img.startsWith("/") ? "file://" + img : img;
+        if (img.startsWith("/"))
+            return "file://" + img;
+        // Local sources only. A notification can name any URL, and loading a
+        // web address would tell its sender when and from where it was read.
+        return img.startsWith("file:") || img.startsWith("image://") ? img : "";
     }
     readonly property string appIconSource: {
         const icon = notification?.appIcon ?? "";
@@ -37,16 +44,20 @@ Rectangle {
             return "";
         if (icon.startsWith("/"))
             return "file://" + icon;
-        if (icon.startsWith("file:") || icon.startsWith("image:"))
+        if (icon.startsWith("file:") || icon.startsWith("image://"))
             return icon;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(icon))
+            return "";   // http:, ftp:, ...: never fetched
         return Quickshell.iconPath(icon, true);
     }
 
     signal timedOut()
 
-    color: toast ? Theme.surfaceContainer : (hovered ? Theme.hover : "transparent")
-    border.width: toast ? Theme.borderWidth : 0
-    border.color: Theme.outline
+    color: toast ? Theme.panel : (hovered ? Theme.hover : "transparent")
+    border: toast ? Theme.borderWidth : 0
+    radius: toast ? Theme.radius : Theme.radiusSmall
+    bevel: toast ? "raised" : "none"
+    shadow: toast
     implicitHeight: content.implicitHeight + (toast ? 24 : 16)
 
     HoverHandler {
@@ -79,18 +90,24 @@ Rectangle {
 
     // Thin rule between rows in the list.
     Rectangle {
-        visible: !root.toast
+        visible: !root.toast && !root.hovered
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.leftMargin: 8
+        anchors.rightMargin: 8
         height: Theme.borderWidth
         color: Theme.hover
     }
 
-    Rectangle {
+    Stepped {
         visible: root.urgent
-        width: Theme.selectedStripe
-        height: parent.height
+        x: Theme.pixel ? Theme.px * 2 : 5
+        y: 10
+        width: Theme.pixel ? Theme.px * 2 : 3
+        height: parent.height - 20
+        radius: 1.5
+        step: 0
         color: Theme.error
     }
 
@@ -153,6 +170,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: when
                     anchors.right: close.left
                     anchors.rightMargin: 10
@@ -165,6 +183,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     id: close
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter

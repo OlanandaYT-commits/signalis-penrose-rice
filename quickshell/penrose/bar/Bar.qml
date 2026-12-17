@@ -35,18 +35,31 @@ PanelWindow {
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: Theme.barPadding
+        anchors.leftMargin: Theme.barPadding - 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.spacing
 
-        // Penrose triangle mark.
-        Image {
+        // Penrose triangle mark: the system menu. Right click: window overview
+        // (the top-left hot corner is off, so this is where it lives now).
+        Module {
+            id: logo
             anchors.verticalCenter: parent.verticalCenter
-            source: Qt.resolvedUrl("../assets/penrose-logo.svg")
-            sourceSize.height: Theme.logoSize
-            height: Theme.logoSize
-            fillMode: Image.PreserveAspectFit
-            smooth: true
+            active: Popups.current === "system" && Popups.screenName === bar.modelData.name
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    Niri.action(["toggle-overview"]);
+                else
+                    Popups.toggle("system", logo, bar.modelData.name);
+            }
+
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                source: Qt.resolvedUrl("../assets/penrose-logo.svg")
+                sourceSize.height: Theme.logoSize
+                height: Theme.logoSize
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
         }
 
         Workspaces {
@@ -66,6 +79,7 @@ PanelWindow {
             screenName: bar.modelData.name
         }
         Tray {
+            visible: Settings.moduleOn("tray")
             anchors.verticalCenter: parent.verticalCenter
             barWindow: bar
             screenName: bar.modelData.name
@@ -82,6 +96,7 @@ PanelWindow {
         Stat {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
+            visible: Settings.moduleOn("cpu")
             leftPopup: "cpu"
             rightPopup: "cpuGraph"
             label: Strings.cpu
@@ -91,6 +106,7 @@ PanelWindow {
         Stat {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
+            visible: Settings.moduleOn("memory")
             leftPopup: "memory"
             rightPopup: "memoryGraph"
             label: Strings.memory
@@ -102,6 +118,7 @@ PanelWindow {
             screenName: bar.modelData.name
         }
         QuickButton {
+            visible: Settings.moduleOn("quick")
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
         }
@@ -109,6 +126,9 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name
         }
-        Clock { anchors.verticalCenter: parent.verticalCenter }
+        Clock {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
     }
 }

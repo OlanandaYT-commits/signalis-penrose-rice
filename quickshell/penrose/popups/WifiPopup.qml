@@ -1,6 +1,7 @@
 import QtQuick
 import qs.bar
 import qs.config
+import qs.ui
 import qs.services
 
 // Wi-Fi networks from NetworkManager. Click a network to connect; secured
@@ -51,22 +52,29 @@ Card {
                 readonly property bool asking: root.askFor === modelData.ssid
                 width: parent.width
 
-                Rectangle {
+                Box {
                     width: parent.width
                     height: 34
-                    color: rowMouse.containsMouse ? Theme.hover : (entry.modelData.active ? Theme.borderInactive : "transparent")
+                    radius: Theme.radiusSmall
+                    border: Theme.pixel && entry.modelData.active ? Theme.borderWidth : 0
+                    bevel: entry.modelData.active ? "raised" : "none"
+                    color: rowMouse.containsMouse ? Theme.hover : (entry.modelData.active ? Theme.faceSelected : "transparent")
 
-                    Rectangle {
+                    Stepped {
                         visible: entry.modelData.active
-                        width: Theme.selectedStripe
-                        height: parent.height
+                        x: Theme.pixel ? Theme.px * 2 : 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Theme.pixel ? Theme.px * 2 : 3
+                        height: 18
+                        radius: 1.5
+                        step: 0
                         color: Theme.primary
                     }
 
                     PixelIcon {
                         id: bars
                         anchors.verticalCenter: parent.verticalCenter
-                        x: 10
+                        x: 14
                         kind: "wifi"
                         pixel: 1.2
                         level: entry.modelData.signal / 100
@@ -116,13 +124,13 @@ Card {
                 }
 
                 // Password line under the chosen network.
-                Rectangle {
+                Box {
                     visible: entry.asking
                     width: parent.width
                     height: visible ? 40 : 0
-                    color: Theme.surface
-                    border.width: Theme.borderWidth
-                    border.color: Theme.outline
+                    radius: Theme.radiusSmall
+                    color: Theme.well
+                    bevel: "sunken"
 
                     TextInput {
                         id: password
@@ -136,17 +144,30 @@ Card {
                         font.family: Theme.fontSans
                         font.pixelSize: 13
                         clip: true
+                        // The default cursor blinks; a static one is drawn below.
+                        cursorDelegate: Item {}
                         focus: entry.asking
                         onVisibleChanged: if (visible) forceActiveFocus()
                         Keys.onReturnPressed: go.submit()
                         Keys.onEnterPressed: go.submit()
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: password.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: Strings.t("Пароль сети", "Network password")
                             color: Theme.textMuted
                             font: password.font
+                        }
+
+                        // Static cursor.
+                        Rectangle {
+                            x: Math.min(password.cursorRectangle.x, password.width - 2)
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 2
+                            height: 18
+                            color: Theme.primary
+                            visible: password.activeFocus
                         }
                     }
 
