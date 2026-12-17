@@ -195,7 +195,7 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.error
-                    radius: 2
+                    radius: Theme.radiusSmall ?? 2
 
                     Text {
                         textFormat: Text.PlainText
@@ -218,7 +218,7 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.outline
-                    radius: 2
+                    radius: Theme.radiusSmall ?? 2
 
                     Text {
                         textFormat: Text.PlainText
@@ -248,7 +248,7 @@ Item {
                     color: "transparent"
                     border.width: 1
                     border.color: Theme.outline
-                    radius: 2
+                    radius: Theme.radiusSmall ?? 2
 
                     Text {
                         textFormat: Text.PlainText
