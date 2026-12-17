@@ -1,3 +1,6 @@
+// Generated from niri/penrose.kdl.in and niri/lang/ru.txt by tools/build-niri.sh.
+// Edit those files, not this one.
+
 workspace "Код"
 workspace "Веб"
 workspace "Связь"
@@ -32,6 +35,22 @@ binds {
     Mod+V repeat=false hotkey-overlay-title="Буфер обмена" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
     Mod+Alt+L repeat=false allow-inhibiting=false hotkey-overlay-title="Блокировка" { spawn "noctalia" "msg" "session" "lock"; }
     Mod+Shift+Slash repeat=false hotkey-overlay-title="Горячие клавиши" { show-hotkey-overlay; }
+
+    XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Громкость выше" { spawn "noctalia" "msg" "volume-up"; }
+    XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Громкость ниже" { spawn "noctalia" "msg" "volume-down"; }
+    XF86AudioMute allow-when-locked=true hotkey-overlay-title="Выключить звук" { spawn "noctalia" "msg" "volume-mute"; }
+    XF86AudioMicMute allow-when-locked=true hotkey-overlay-title="Выключить микрофон" { spawn "noctalia" "msg" "mic-mute"; }
+    XF86AudioPlay allow-when-locked=true hotkey-overlay-title="Пуск / пауза" { spawn "noctalia" "msg" "media" "toggle"; }
+    XF86AudioNext allow-when-locked=true hotkey-overlay-title="Следующий трек" { spawn "noctalia" "msg" "media" "next"; }
+    XF86AudioPrev allow-when-locked=true hotkey-overlay-title="Предыдущий трек" { spawn "noctalia" "msg" "media" "previous"; }
+    XF86MonBrightnessUp allow-when-locked=true hotkey-overlay-title="Яркость выше" { spawn "noctalia" "msg" "brightness-up"; }
+    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Яркость ниже" { spawn "noctalia" "msg" "brightness-down"; }
+
+    Print repeat=false hotkey-overlay-title="Снимок области" { spawn "noctalia" "msg" "screenshot-region"; }
+    Ctrl+Print repeat=false hotkey-overlay-title="Снимок экрана" { spawn "noctalia" "msg" "screenshot-fullscreen"; }
+    Alt+Print repeat=false hotkey-overlay-title="Снимок окна" { spawn "noctalia" "msg" "screenshot-window"; }
+    Mod+Shift+S repeat=false hotkey-overlay-title="Снимок с пометками" { spawn "noctalia" "msg" "screenshot-annotate"; }
+
     Mod+1 { focus-workspace "Код"; }
     Mod+2 { focus-workspace "Веб"; }
     Mod+3 { focus-workspace "Связь"; }
@@ -50,6 +69,8 @@ binds {
     Mod+Down { focus-workspace-down; }
     Mod+Shift+H { move-column-left; }
     Mod+Shift+L { move-column-right; }
+    Mod+Shift+J hotkey-overlay-title="Окно вниз" { move-window-down; }
+    Mod+Shift+K hotkey-overlay-title="Окно вверх" { move-window-up; }
     Mod+R { switch-preset-column-width; }
     Mod+F { fullscreen-window; }
     Mod+T { toggle-window-floating; }
