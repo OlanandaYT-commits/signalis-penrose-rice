@@ -14,7 +14,7 @@ Singleton {
     property bool panelOpen: false
     property bool available: false
     property bool checked: false
-    readonly property bool collect: Quickshell.env("PENROSE_CLIPBOARD") !== "off"
+    readonly property bool collect: Settings.clipboardEnabled
     // [{ id, text, image }] newest first; image entries carry a short description.
     property var entries: []
 

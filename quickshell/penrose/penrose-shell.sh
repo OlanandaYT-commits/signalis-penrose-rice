@@ -33,8 +33,10 @@ bin="$HOME/.local/bin/penrose-shell"
 notifications="${PENROSE_NOTIFICATIONS:-on}"
 [[ "$notifications" == off ]] || notifications=on
 # The bar keeps a clipboard history (cliphist) unless PENROSE_CLIPBOARD=off.
-clipboard="${PENROSE_CLIPBOARD:-on}"
-[[ "$clipboard" == off ]] || clipboard=on
+# The variable is only passed on when it is "off": an "on" would lock the
+# switch in the settings window (~/.config/penrose/settings.json).
+clipboard_env=""
+[[ "${PENROSE_CLIPBOARD:-on}" != off ]] || clipboard_env="PENROSE_CLIPBOARD=off"
 
 say() { printf '▌ %s\n' "$*"; }
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
@@ -103,7 +105,7 @@ turn_on() {
 
     say "Starting the bar with Niri"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
-        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" \"PENROSE_CLIPBOARD=$clipboard\" \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
+        "spawn-at-startup \"env\" \"PENROSE_POLKIT=off\" \"PENROSE_NOTIFICATIONS=$notifications\" ${clipboard_env:+\"$clipboard_env\"} \"qs\" \"-n\" \"-c\" \"penrose\"" > "$niri_file"
     if ! grep -Fxq "$include_line" "$niri_cfg"; then
         cp -p "$niri_cfg" "$state/config.kdl.before-penrose-shell"
         printf '\n%s\n%s\n' "$include_marker" "$include_line" >> "$niri_cfg"
@@ -132,7 +134,7 @@ turn_on() {
 
     stop_bar
     # Noctalia keeps the password window; two polkit agents would fight.
-    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" PENROSE_CLIPBOARD="$clipboard" qs -n -c penrose >/dev/null
+    niri msg action spawn -- env PENROSE_POLKIT=off PENROSE_NOTIFICATIONS="$notifications" ${clipboard_env:+"$clipboard_env"} qs -n -c penrose >/dev/null
     say "Done. To go back to the Noctalia bar: penrose-shell off"
 }
 

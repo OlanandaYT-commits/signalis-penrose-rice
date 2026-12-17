@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 
 // Penrose design tokens.
 // Colours come from the same Penrose.json palette that Noctalia uses, so both
@@ -87,7 +88,7 @@ Singleton {
     // Motion. Nothing ever moves or blinks on its own (photosensitivity).
     // Animations only answer user actions and can be turned off with
     // PENROSE_REDUCE_MOTION=1.
-    readonly property bool motion: Quickshell.env("PENROSE_REDUCE_MOTION") !== "1"
+    readonly property bool motion: !Settings.reduceMotion
     readonly property int animFast: motion ? 120 : 0
     readonly property int animNormal: motion ? 200 : 0
 
