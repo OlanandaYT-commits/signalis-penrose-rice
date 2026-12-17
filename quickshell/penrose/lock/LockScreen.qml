@@ -73,5 +73,10 @@ Scope {
         function lock(): void {
             Lock.lock();
         }
+        // "true" while the screen is locked; penrose-shell asks before it
+        // restarts anything.
+        function locked(): bool {
+            return Lock.locked;
+        }
     }
 }

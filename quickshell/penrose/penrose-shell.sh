@@ -244,7 +244,16 @@ add_shot_binds() {
     (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
 }
 
+# True while the Penrose lock screen holds the session locked. Killing the
+# lock process then leaves niri locked with nothing to type a password into,
+# and niri starts no programs while locked: nothing may be restarted.
+screen_locked() {
+    lock_running || return 1
+    [[ "$(qs -p "$lock_qml" ipc call lock locked 2>/dev/null)" == true ]]
+}
+
 stop_lock() {
+    screen_locked && die "the screen is locked; run this again after unlocking"
     for _ in $(seq 1 10); do
         lock_running || return 0
         qs -p "$lock_qml" kill >/dev/null 2>&1 || true
@@ -348,6 +357,7 @@ turn_on() {
     command -v qs >/dev/null || die "Quickshell (qs) is not installed"
     noctalia_off || command -v noctalia >/dev/null || die "Noctalia is not installed"
     [[ -f "$niri_cfg" ]] || die "$niri_cfg not found"
+    screen_locked && die "the screen is locked; run this again after unlocking"
     mkdir -p "$state" "$(dirname "$wallpaper")" "$HOME/.local/bin"
 
     # Stop a running bar first: it watches its files and would reload half-copied ones.
