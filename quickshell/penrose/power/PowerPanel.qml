@@ -116,6 +116,7 @@ Panel {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
                         color: Theme.fg
@@ -158,6 +159,7 @@ Panel {
                 spacing: 10
 
                 Text {
+                    textFormat: Text.PlainText
                     text: (root.actions[root.confirming]?.label ?? "") + ". " + Strings.confirmQuestion
                     color: Theme.fg
                     font.family: Theme.displayFont(text)
@@ -166,6 +168,7 @@ Panel {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: Strings.confirmNote
@@ -182,6 +185,7 @@ Panel {
                         spacing: 8
                         Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Enter" }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: Strings.confirmYes
                             color: Theme.fgVariant
@@ -194,6 +198,7 @@ Panel {
                         spacing: 8
                         Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: Strings.cancel
                             color: Theme.fgVariant
@@ -227,6 +232,7 @@ Panel {
 
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "↑ ↓" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.hintLetter
                     rightPadding: 20
@@ -236,6 +242,7 @@ Panel {
                 }
                 Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.hintClose
                     color: Theme.fgVariant

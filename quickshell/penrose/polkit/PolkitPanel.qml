@@ -43,6 +43,7 @@ Panel {
             bottomPadding: 20
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: root.flow?.message ?? ""
@@ -52,6 +53,7 @@ Panel {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 elide: Text.ElideMiddle
                 text: root.flow?.actionId ?? ""
@@ -77,6 +79,7 @@ Panel {
                     spacing: 14
 
                     Text {
+                        textFormat: Text.PlainText
                         id: prompt
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
@@ -125,6 +128,7 @@ Panel {
             }
 
             Text {
+                textFormat: Text.PlainText
                 visible: text !== ""
                 width: parent.width
                 wrapMode: Text.WordWrap
@@ -142,6 +146,7 @@ Panel {
                     spacing: 8
                     Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Enter" }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: Strings.authConfirm
                         color: Theme.fgVariant
@@ -154,6 +159,7 @@ Panel {
                     spacing: 8
                     Keycap { anchors.verticalCenter: parent.verticalCenter; text: "Esc" }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: Strings.cancel
                         color: Theme.fgVariant
