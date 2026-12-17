@@ -19,6 +19,6 @@ and not a public issue, so a fix can come before the details.
 
 ## Known limits
 
-- The clipboard history (`cliphist`) keeps what was copied in `~/.cache/cliphist/` (mode 0600) until it is wiped. `cliphist` skips entries a password manager marks as sensitive, but a password copied from another place is kept. Use "Clear all" in the clipboard window, or turn the history off with `PENROSE_CLIPBOARD=off`.
+- The clipboard history (`cliphist`) keeps what was copied in `~/.cache/cliphist/` (mode 0600) until it is wiped. `cliphist` skips entries a password manager marks as sensitive, but a password copied from another place is kept. Run `cliphist wipe` to clear it, or turn the history off with `PENROSE_CLIPBOARD=off`.
 - Any program running as you can use the shell's IPC (`qs ipc`), for example to lock the screen or open a window. That is the same trust level as running as you.
 - Notification senders can name themselves anything, so a program can look like another one.
