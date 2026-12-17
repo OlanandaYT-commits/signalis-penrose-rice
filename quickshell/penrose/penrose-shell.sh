@@ -10,6 +10,9 @@
 #                                   before sleep and on lid close), launcher,
 #                                   password window, wallpaper; Noctalia stops
 #   penrose-shell.sh noctalia on    Noctalia comes back as before
+#   penrose-shell.sh polkit on      the Penrose administrator password window
+#                                   in place of another agent (hyprpolkitagent...)
+#   penrose-shell.sh polkit off     the other agent comes back
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
@@ -40,6 +43,9 @@ bin="$HOME/.local/bin/penrose-shell"
 noctalia_off_mark="$state/noctalia-off"
 noctalia_spawn_mark='// penrose-shell noctalia off: '
 lock_qml="$qs_dir/lock.qml"
+# Present while "polkit on" is in effect; holds the agent services it stopped.
+polkit_mark="$state/polkit-penrose"
+polkit_units=(hyprpolkitagent.service polkit-gnome-authentication-agent-1.service plasma-polkit-agent.service polkit-kde-authentication-agent-1.service lxpolkit.service mate-polkit.service)
 # Penrose shows notifications unless PENROSE_NOTIFICATIONS=off is set for "on".
 notifications="${PENROSE_NOTIFICATIONS:-on}"
 [[ "$notifications" == off ]] || notifications=on
@@ -262,10 +268,72 @@ bar_env() {
         polkit_env="PENROSE_POLKIT=on"; wall_env="PENROSE_WALLPAPER=$wallpaper"; notif=on
         # Another password agent already running (hyprpolkitagent, polkit-gnome,
         # KDE's...) keeps the job: only one can be registered.
-        if pgrep -f 'polkit-gnome-authentication-agent|polkit-kde-authentication-agent|polkit-mate-authentication-agent|hyprpolkitagent|lxpolkit|mate-polkit' >/dev/null 2>&1; then
+        if other_agent_running; then
             polkit_env="PENROSE_POLKIT=off"
         fi
     fi
+    [[ -f "$polkit_mark" ]] && polkit_env="PENROSE_POLKIT=on"
+    return 0
+}
+
+other_agent_running() {
+    pgrep -f 'polkit-gnome-authentication-agent|polkit-kde-authentication-agent|polkit-mate-authentication-agent|hyprpolkitagent|lxpolkit|mate-polkit' >/dev/null 2>&1
+}
+
+# True when the running bar logged that its password agent could not register.
+bar_polkit_failed() {
+    local id log
+    id="$(qs list --all 2>/dev/null | awk -v p="Config path: $qs_dir/shell.qml" '/^Instance/ {i=$2} index($0, p) {print i}' | tr -d ':' | tail -n1)"
+    [[ -n "$id" ]] || return 0
+    log="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell/by-id/$id/log.qslog"
+    qs log "$log" 2>/dev/null | grep -q 'polkit.*failed to register'
+}
+
+# The Penrose password window instead of another agent. The other agent's
+# user service is stopped first and only disabled once the Penrose one has
+# registered; if it does not, the old agent is started again.
+polkit_penrose() {
+    [[ -f "$polkit_mark" ]] && { say "The Penrose password window is already on"; return 0; }
+    [[ -f "$niri_file" ]] || die "Turn the Penrose bar on first: penrose-shell on"
+    local u stopped=()
+    for u in "${polkit_units[@]}"; do
+        systemctl --user is-active --quiet "$u" 2>/dev/null && stopped+=("$u")
+    done
+    mkdir -p "$state"
+    printf '%s\n' "${stopped[@]}" > "$polkit_mark"
+    (( ${#stopped[@]} )) && { say "Stopping ${stopped[*]}"; systemctl --user stop "${stopped[@]}"; }
+    if other_agent_running; then
+        rm -f "$polkit_mark"
+        (( ${#stopped[@]} )) && systemctl --user start "${stopped[@]}"
+        die "another password agent still runs (not as a user service); nothing changed"
+    fi
+    say "Restarting the bar with the password window"
+    if ! ( turn_on ) >/dev/null || { sleep 4; bar_polkit_failed; }; then
+        rm -f "$polkit_mark"
+        (( ${#stopped[@]} )) && systemctl --user start "${stopped[@]}"
+        ( turn_on ) >/dev/null || true
+        die "the Penrose password window could not register; the old one is back"
+    fi
+    (( ${#stopped[@]} )) && systemctl --user disable --quiet "${stopped[@]}"
+    say "Done. To bring the old window back: penrose-shell polkit off"
+}
+
+polkit_other() {
+    [[ -f "$polkit_mark" ]] || { say "The Penrose password window is not on"; return 0; }
+    local units=()
+    mapfile -t units < <(grep -v '^$' "$polkit_mark")
+    rm -f "$polkit_mark"
+    if (( ${#units[@]} )); then
+        say "Starting ${units[*]}"
+        systemctl --user enable --now --quiet "${units[@]}"
+    fi
+    # After the other agent runs, so the bar sees it and leaves the job to it.
+    if [[ "${1:-}" != keep-off && -f "$niri_file" ]]; then
+        say "Restarting the bar without the password window"
+        sleep 1
+        ( turn_on ) >/dev/null || true
+    fi
+    say "Done"
 }
 
 start_bar() {
@@ -351,6 +419,10 @@ turn_on() {
 }
 
 turn_off() {
+    # The other password agent comes back first: never leave none.
+    if [[ -f "$polkit_mark" ]]; then
+        polkit_other keep-off
+    fi
     if noctalia_off; then
         noctalia_back
     fi
@@ -430,6 +502,13 @@ case "${1:-}" in
             *) die "Usage: penrose-shell noctalia on|off" ;;
         esac
         ;;
+    polkit)
+        case "${2:-}" in
+            on) polkit_penrose ;;
+            off) polkit_other ;;
+            *) die "Usage: penrose-shell polkit on|off" ;;
+        esac
+        ;;
     off) turn_off ;;
     remove)
         turn_off removing
@@ -441,7 +520,8 @@ case "${1:-}" in
         ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi
-        if noctalia_off; then echo "Noctalia: off (Penrose lock, launcher, password window)"; fi ;;
+        if noctalia_off; then echo "Noctalia: off (Penrose lock, launcher, wallpaper)"; fi
+        if [[ -f "$polkit_mark" ]]; then echo "Password window: Penrose"; fi ;;
     pixel|pixel-font)
         case "${2:-}" in
             on) value=true ;;
@@ -465,5 +545,5 @@ case "${1:-}" in
         fi
         say "$1: $2"
         ;;
-    *) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
