@@ -134,6 +134,41 @@ Card {
         }
     }
 
+    // Night mode.
+    Column {
+        visible: NightMode.available
+        width: parent.width
+        spacing: 4
+
+        PopupText {
+            text: Strings.t("Ночной режим", "Night mode")
+            color: Theme.fgVariant
+            font.pixelSize: 12
+        }
+
+        Row {
+            id: night
+            width: parent.width
+            spacing: 6
+
+            Repeater {
+                model: [
+                    { kelvin: 0, label: Strings.t("Выкл", "Off") },
+                    { kelvin: 4500, label: Strings.t("Мягкий", "Soft") },
+                    { kelvin: 3500, label: Strings.t("Тёплый", "Warm") }
+                ]
+
+                FlatButton {
+                    required property var modelData
+                    width: (night.width - night.spacing * 2) / 3
+                    text: modelData.label
+                    selected: NightMode.temperature === modelData.kelvin
+                    onClicked: NightMode.set(modelData.kelvin)
+                }
+            }
+        }
+    }
+
     // Bluetooth devices.
     Column {
         visible: root.btDevices.length > 0

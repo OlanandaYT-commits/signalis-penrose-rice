@@ -17,6 +17,9 @@ Pieces so far:
 - **System menu** behind the logo, like the Start or Apple menu: pinned apps, all apps, recent folders, settings, colour theme, "About this computer" and the session. Right click on the logo opens the window overview.
 - **Caps Lock warning** on the lock screen.
 - **Screenshots**: area, window or whole screen, with a choice of selection look, a loupe, a delay timer, marks (arrow, box, pen, marker, text, numbers, pixelate, black out), copy and save, **text recognition** (Russian and English), **QR code reading** and pinning a picture on top of other windows. See below.
+- **Calendar** from the clock (left click; right click still toggles seconds), month by month.
+- **Low battery warning** at 20%, 10% and 5% as an urgent notification; no sound, nothing blinks.
+- **Night mode** in the quick panel (Off, Soft 4500 K, Warm 3500 K), by hand, no schedule. Needs `wlsunset` or `gammastep`.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
 - **Settings window**: switches and choices for the look, bar parts, clipboard, do not disturb, power and lock, saved live in `~/.config/penrose/settings.json`.
@@ -118,6 +121,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 | `polkit/` | Administrator password window |
 | `keys/` | Key cheatsheet |
 | `clipboard/` | Clipboard history window |
+| `alerts/` | Low battery warning |
 | `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
 | `assets/` | Logo, lock screen wallpaper, the Tiny5 pixel font (`fonts/`, OFL) |
 | `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
@@ -128,7 +132,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 - Music: left click opens the player card, middle click plays or pauses, the wheel switches tracks. The title is cut to fit; nothing scrolls.
 - Quick panel (sliders icon): click opens it.
 - Notifications bell: left click opens the list, right click switches "do not disturb".
-- Clock: click toggles seconds.
+- Clock: left click opens the calendar, right click toggles seconds.
 - Keyboard layout: click switches to the next layout.
 - Tray: left click activates, right click opens the menu, middle click is the secondary action.
 - Sound: wheel ±5 %, left click opens output and microphone sliders (and the output device), right click the per-app volume mixer, middle click mutes.

@@ -60,6 +60,7 @@ Scope {
                     case "media": return media;
                     case "quick": return quick;
                     case "system": return system;
+                    case "calendar": return calendar;
                     }
                     return null;
                 }
@@ -84,6 +85,7 @@ Scope {
             Component { id: media; MediaPopup {} }
             Component { id: quick; QuickPopup {} }
             Component { id: system; SystemPopup {} }
+            Component { id: calendar; CalendarPopup {} }
             Component { id: tray; TrayMenuPopup { item: Popups.trayItem } }
         }
     }
