@@ -88,6 +88,7 @@ Item {
         bevel: "raised"
 
         Text {
+            textFormat: Text.PlainText
             id: captionText
             anchors.centerIn: parent
             text: Math.floor(root.px * root.ratio) + ", " + Math.floor(root.py * root.ratio)

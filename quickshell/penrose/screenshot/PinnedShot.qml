@@ -102,6 +102,7 @@ PanelWindow {
             border.color: Theme.edge
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "×"
                 color: Theme.fg

@@ -395,6 +395,7 @@ FocusScope {
             shadow: true
 
             Text {
+                textFormat: Text.PlainText
                 id: titleText
                 x: 12
                 anchors.verticalCenter: parent.verticalCenter
@@ -488,6 +489,7 @@ FocusScope {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
                         switch (Screenshot.mode) {
@@ -522,6 +524,7 @@ FocusScope {
                             text: parent.modelData[0]
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.modelData[1]
                             color: Theme.textMuted

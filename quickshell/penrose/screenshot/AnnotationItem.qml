@@ -165,6 +165,7 @@ Item {
                 border.color: Theme.surface
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: String(root.spec.n)
                     // Text on red (and on any light colour) is always dark.

@@ -58,6 +58,7 @@ PanelWindow {
             border: 0
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: String(Screenshot.countdown)
                 color: Theme.fg
@@ -76,6 +77,7 @@ PanelWindow {
             spacing: 3
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: Strings.t("Снимок через…", "Screenshot in…")
                 elide: Text.ElideRight
@@ -85,6 +87,7 @@ PanelWindow {
                 font.weight: Font.DemiBold
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: Strings.t("Подготовьте экран. Esc или щелчок отменяют.", "Set the screen up. Esc or a click cancels.")
                 wrapMode: Text.Wrap

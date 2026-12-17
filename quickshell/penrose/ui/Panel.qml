@@ -66,6 +66,7 @@ Box {
             opacity: 0.9
         }
         Text {
+            textFormat: Text.PlainText
             id: heading
             anchors.left: logo.right
             anchors.leftMargin: 10
@@ -92,6 +93,7 @@ Box {
                 height: implicitHeight
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.note !== ""
                 text: root.note

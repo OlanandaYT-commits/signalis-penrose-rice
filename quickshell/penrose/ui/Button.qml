@@ -44,6 +44,7 @@ Box {
         spacing: 7
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, root.width - (keyText.visible ? keyText.width + 7 : 0) - 18)
             elide: Text.ElideRight
@@ -54,6 +55,7 @@ Box {
             font.weight: root.selected || root.accent ? Font.DemiBold : Font.Normal
         }
         Text {
+            textFormat: Text.PlainText
             id: keyText
             anchors.verticalCenter: parent.verticalCenter
             visible: root.key !== ""

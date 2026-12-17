@@ -115,6 +115,7 @@ PanelWindow {
                             color: card.isError ? Theme.alpha(Theme.error, 0.18) : Theme.face
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 visible: card.isError || card.modelData.kind === "text"
                                 text: card.isError ? "!" : "Aa"
@@ -139,6 +140,7 @@ PanelWindow {
                             spacing: 3
 
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
                                 text: card.modelData.title
                                 elide: Text.ElideRight
@@ -148,6 +150,7 @@ PanelWindow {
                                 font.weight: Font.DemiBold
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 visible: !card.hasText && card.modelData.text !== ""
                                 width: parent.width
                                 text: card.modelData.text
@@ -169,6 +172,7 @@ PanelWindow {
                                 color: closeMouse.containsMouse ? Theme.faceHover : "transparent"
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 anchors.verticalCenterOffset: -1
                                 text: "×"

@@ -147,6 +147,7 @@ Item {
         }
         // Position of the top left corner, like a drawing's reference.
         Text {
+            textFormat: Text.PlainText
             x: root.rx
             y: root.ry - height - 6
             visible: root.ry > height + 8
@@ -173,6 +174,7 @@ Item {
         bevel: "raised"
 
         Text {
+            textFormat: Text.PlainText
             id: sizeText
             anchors.centerIn: parent
             text: Math.round(root.rw * root.ratio) + " × " + Math.round(root.rh * root.ratio)

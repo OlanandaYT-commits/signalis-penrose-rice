@@ -123,6 +123,7 @@ PanelWindow {
                             active: tile.isSelected
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
                             y: 56
                             width: parent.width - 16
@@ -135,6 +136,7 @@ PanelWindow {
                             font.weight: tile.isSelected ? Font.DemiBold : Font.Normal
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
                             y: 78
                             text: tile.entry[2] !== "" ? tile.entry[2] : String(tile.index + 1)
@@ -204,6 +206,7 @@ PanelWindow {
                             active: row.isSelected
                         }
                         Text {
+                            textFormat: Text.PlainText
                             x: 64
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 64 - keyHint.width - 30
@@ -221,6 +224,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: row.entry[2]
                                 color: Theme.textMuted
@@ -258,6 +262,7 @@ PanelWindow {
                 verticalItemAlignment: Grid.AlignVCenter
 
                 Text {
+                    textFormat: Text.PlainText
                     width: 96
                     text: Strings.t("Задержка", "Delay")
                     color: Theme.textMuted
@@ -275,6 +280,7 @@ PanelWindow {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: 96
                     text: Strings.t("Вид выделения", "Selection look")
                     color: Theme.textMuted
@@ -293,6 +299,7 @@ PanelWindow {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     width: 96
                     text: Strings.t("Enter делает", "Enter does")
                     color: Theme.textMuted
@@ -330,6 +337,7 @@ PanelWindow {
                     spacing: 4
 
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.Wrap
                         text: Strings.t("Не хватает программ (без них часть функций не работает):", "Missing programs (some functions need them):")
@@ -340,6 +348,7 @@ PanelWindow {
                     Repeater {
                         model: missingBox.missing
                         Text {
+                            textFormat: Text.PlainText
                             required property string modelData
                             text: Screenshot.installHint(modelData)
                             color: Theme.textMuted
@@ -387,6 +396,7 @@ PanelWindow {
                             text: parent.modelData[0]
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.modelData[1]
                             color: Theme.textMuted

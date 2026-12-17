@@ -50,6 +50,7 @@ Item {
     }
     // last: a return arrow over the area
     Text {
+        textFormat: Text.PlainText
         visible: root.kind === "last"
         anchors.centerIn: screen
         text: "↺"
@@ -92,6 +93,7 @@ Item {
         visible: root.kind === "text"
         anchors.fill: parent
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: "Aa"
             color: root.mark
