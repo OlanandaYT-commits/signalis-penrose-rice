@@ -162,7 +162,7 @@ Rectangle {
                 Text {
                     text: (root.actions[root.confirming]?.label ?? "") + ". " + Strings.confirmQuestion
                     color: Theme.fg
-                    font.family: Theme.fontCondensed
+                    font.family: Theme.displayFont(text)
                     font.pixelSize: 24
                     font.weight: Font.DemiBold
                 }

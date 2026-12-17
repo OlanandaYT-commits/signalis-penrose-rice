@@ -77,7 +77,7 @@ Rectangle {
                     color: Theme.fg
                     selectionColor: Theme.borderInactive
                     selectedTextColor: Theme.fg
-                    font.family: Theme.fontCondensed
+                    font.family: Theme.displayFont(text)
                     font.pixelSize: 80
                     font.weight: Font.DemiBold
                     clip: true
@@ -118,7 +118,11 @@ Rectangle {
                     visible: input.text === ""
                     text: Strings.launcherPrompt
                     color: Theme.fgFaint
-                    font: input.font
+                    font.family: Theme.displayFont(text)
+                    font.pixelSize: input.font.pixelSize
+                    font.weight: input.font.weight
+                    width: input.width
+                    elide: Text.ElideRight
                 }
 
                 Rectangle {
@@ -211,7 +215,9 @@ Rectangle {
         // Recent folders.
         Item {
             id: aside
-            width: 380 + 33
+            // 380 px on wide screens, less on a 1080 px laptop so the query has room.
+            readonly property int listWidth: Math.round(Math.min(380, layout.width * 0.3))
+            width: listWidth + 33
             height: main.height
 
             Rectangle {
@@ -222,7 +228,7 @@ Rectangle {
 
             Column {
                 x: 33
-                width: 380
+                width: aside.listWidth
                 spacing: 0
 
                 Text {
@@ -240,7 +246,7 @@ Rectangle {
                     Rectangle {
                         id: folderRow
                         required property var modelData
-                        width: 380
+                        width: aside.listWidth
                         height: 42
                         color: folderMouse.containsMouse ? Theme.hover : "transparent"
 

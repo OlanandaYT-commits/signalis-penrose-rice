@@ -188,7 +188,7 @@ Item {
                             id: titleText
                             text: Profile.dossierTitle
                             color: Theme.surface
-                            font.family: Theme.fontCondensed
+                            font.family: Theme.displayFont(text)
                             font.pixelSize: 64
                             font.weight: Font.Bold
                         }
@@ -376,7 +376,7 @@ Item {
                 anchors.centerIn: parent
                 text: Strings.lockedStamp
                 color: Theme.primary
-                font.family: Theme.fontCondensed
+                font.family: Theme.displayFont(text)
                 font.pixelSize: 15
                 font.weight: Font.Bold
                 font.capitalization: Font.AllUppercase

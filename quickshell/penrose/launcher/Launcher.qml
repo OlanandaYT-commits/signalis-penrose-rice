@@ -19,7 +19,7 @@ Scope {
         function toggle(): void {
             root.open = !root.open;
         }
-        function show(): void {
+        function open(): void {
             root.open = true;
         }
         function hide(): void {

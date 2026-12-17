@@ -61,8 +61,41 @@ Singleton {
             "maximize-column": ["Развернуть колонку", "Maximize column"],
             "screenshot": ["Снимок экрана", "Screenshot"],
             "quit": ["Выйти из сеанса", "Log out"],
-            "power-off-monitors": ["Выключить экраны", "Screens off"]
+            "power-off-monitors": ["Выключить экраны", "Screens off"],
+            "focus-column-first": ["К первой колонке", "First column"],
+            "focus-column-last": ["К последней колонке", "Last column"],
+            "focus-column-or-monitor-left": ["Фокус влево", "Focus left"],
+            "focus-column-or-monitor-right": ["Фокус вправо", "Focus right"],
+            "focus-window-or-workspace-down": ["Фокус вниз", "Focus down"],
+            "focus-window-or-workspace-up": ["Фокус вверх", "Focus up"],
+            "focus-workspace-previous": ["Прошлый стол", "Previous workspace"],
+            "move-column-to-first": ["Колонку в начало", "Column to start"],
+            "move-column-to-last": ["Колонку в конец", "Column to end"],
+            "move-window-down": ["Окно вниз", "Move window down"],
+            "move-window-up": ["Окно вверх", "Move window up"],
+            "move-column-to-workspace-down": ["Колонку на стол ниже", "Column to workspace below"],
+            "move-column-to-workspace-up": ["Колонку на стол выше", "Column to workspace above"],
+            "consume-or-expel-window-left": ["Окно в колонку слева", "Window into left column"],
+            "consume-or-expel-window-right": ["Окно в колонку справа", "Window into right column"],
+            "consume-window-into-column": ["Забрать окно в колонку", "Consume window into column"],
+            "expel-window-from-column": ["Вынуть окно из колонки", "Expel window from column"],
+            "center-column": ["Колонку по центру", "Center column"],
+            "center-visible-columns": ["Колонки по центру", "Center visible columns"],
+            "maximize-window-to-edges": ["Развернуть до краёв", "Maximize to edges"],
+            "switch-preset-window-height": ["Высота окна", "Window height"],
+            "reset-window-height": ["Сбросить высоту", "Reset window height"],
+            "expand-column-to-available-width": ["Растянуть колонку", "Expand column"],
+            "toggle-column-tabbed-display": ["Вкладки в колонке", "Tabbed column"],
+            "switch-focus-between-floating-and-tiling": ["Плавающие и обычные окна", "Floating / tiling focus"],
+            "toggle-keyboard-shortcuts-inhibit": ["Отдать клавиши приложению", "Let app take shortcuts"],
+            "screenshot-screen": ["Снимок всего экрана", "Screenshot screen"],
+            "screenshot-window": ["Снимок окна", "Screenshot window"],
+            "switch-layout": ["Сменить раскладку", "Switch layout"]
         };
+        if (name === "set-column-width")
+            return (ru ? "Ширина колонки " : "Column width ") + arg;
+        if (name === "set-window-height")
+            return (ru ? "Высота окна " : "Window height ") + arg;
         if (name === "focus-workspace")
             return (ru ? "Стол " : "Workspace ") + arg;
         if (name === "move-column-to-workspace")

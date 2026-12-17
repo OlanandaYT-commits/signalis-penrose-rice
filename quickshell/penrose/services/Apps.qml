@@ -12,6 +12,10 @@ Singleton {
 
     // Pinned entries in Profile order; ids that do not resolve are skipped.
     readonly property var pinned: {
+        // DesktopEntries fills in after start-up and byId() does not notify,
+        // so read the list here to re-run this binding once it has loaded.
+        if (root.all.length === 0)
+            return [];
         const out = [];
         for (const ids of Profile.pinned) {
             for (const id of ids) {

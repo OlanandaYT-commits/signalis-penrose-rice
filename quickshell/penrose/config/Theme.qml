@@ -61,6 +61,13 @@ Singleton {
     readonly property string fontSans: "IBM Plex Sans"
     readonly property string fontCondensed: "IBM Plex Sans Condensed"
     readonly property string fontMono: "IBM Plex Mono"
+
+    // Plex Sans Condensed has Latin only. Cyrillic set in it falls back to
+    // whatever fontconfig picks (a pixel font on some systems), so text that
+    // may be Russian goes through this and gets regular Plex Sans instead.
+    function displayFont(text) {
+        return /[^\u0000-\u024F\u2000-\u206F]/.test(text ?? "") ? fontSans : fontCondensed;
+    }
     readonly property int fontSize: 13
     readonly property int fontSizeSmall: 11
     readonly property int clockSize: 18

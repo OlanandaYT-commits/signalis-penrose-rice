@@ -53,7 +53,7 @@ Rectangle {
             horizontalAlignment: Text.AlignRight
             text: root.muted ? Strings.muted : Math.round(root.value * 100) + "%"
             color: Theme.fg
-            font.family: Theme.fontCondensed
+            font.family: Theme.displayFont(text)
             font.pixelSize: 22
             font.weight: Font.DemiBold
             font.features: { "tnum": 1 }
