@@ -74,6 +74,10 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
+        PluginSlot {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
         ClaudeLimits {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name

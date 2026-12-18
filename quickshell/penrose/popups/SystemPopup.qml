@@ -148,6 +148,13 @@ Card {
             }
         }
         MenuRow {
+            text: Strings.t("Плагины", "Plugins")
+            onClicked: {
+                Popups.close();
+                Plugins.windowOpen = true;
+            }
+        }
+        MenuRow {
             text: Strings.t("Цветовая тема", "Colour theme")
             hint: Theme.paletteName + "  ›"
             onClicked: root.page = "theme"

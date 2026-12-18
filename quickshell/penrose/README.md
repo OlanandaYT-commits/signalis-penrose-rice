@@ -23,6 +23,7 @@ Pieces so far:
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
 - **Settings window**: switches and choices for the look, bar parts, clipboard, do not disturb, power and lock, saved live in `~/.config/penrose/settings.json`.
+- **Plugins and market**: widgets for the bar or the desktop written by anyone, installed with one click from the logo menu (Plugins). Every plugin shows its author, source and rights, and is pinned to a checked version. How to write one: [docs/plugins.md](../../docs/plugins.md).
 
 Nothing blinks or moves on its own. Animations only answer your actions; set `PENROSE_REDUCE_MOTION=1` to turn them off.
 

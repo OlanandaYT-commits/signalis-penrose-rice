@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "id": "desk-clock",
+  "name": { "ru": "Часы на рабочем столе", "en": "Desktop clock" },
+  "description": { "ru": "Большие часы и дата в углу рабочего стола. Ничего не читает и не запускает.", "en": "A large clock and the date in a corner of the desktop. Reads and runs nothing." },
+  "version": "1.0.0",
+  "author": "Penrose",
+  "homepage": "https://github.com/OlanandaYT-commits/signalis-penrose-rice",
+  "type": "desktop",
+  "anchor": "bottom-right",
+  "entry": "Main.qml",
+  "permissions": []
+}

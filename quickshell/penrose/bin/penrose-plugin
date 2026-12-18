@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Plugin manager for the Penrose shell: the market's engine.
+
+  penrose-plugin list                installed plugins as JSON
+  penrose-plugin catalog             the market list as JSON (marks what is installed)
+  penrose-plugin install ID          install a plugin from the market and turn it on
+  penrose-plugin install-local DIR   install a plugin from a folder (for writing your own)
+  penrose-plugin remove ID           remove a plugin
+  penrose-plugin enable ID | disable ID
+  penrose-plugin validate DIR        check a plugin folder, as the market would
+  penrose-plugin hash DIR            the content hash to put in the market list
+
+A plugin is a folder with plugin.json and a QML file. It is code: once it
+runs, it can do what your user can do. So nothing installs by itself, the
+market list pins every plugin to one exact version (a git commit) and a
+content hash, a plugin cannot use commands, network or files without
+declaring it, and the shell shows author, source and rights before the click.
+The check of declared rights is a safety net against mistakes, not a sandbox.
+See docs/plugins.md.
+"""
+import hashlib, io, json, os, re, shutil, sys, tarfile, tempfile, time
+import urllib.request, urllib.error, urllib.parse
+
+HOME = os.path.expanduser("~")
+DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local", "share"), "penrose", "plugins")
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "penrose", "plugins.json")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"), "penrose", "plugin-catalog.json")
+CATALOG_URL = os.environ.get("PENROSE_PLUGIN_CATALOG") or \
+    "https://raw.githubusercontent.com/OlanandaYT-commits/signalis-penrose-rice/main/plugins/catalog.json"
+# Test and mirror hook: where plugin tarballs come from. {repo} and {commit} are filled in.
+TARBALL = os.environ.get("PENROSE_PLUGIN_TARBALL") or "https://codeload.github.com/{repo}/tar.gz/{commit}"
+
+API = 1
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
+REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+TYPES = ("bar", "desktop")
+PERMS = ("run-commands", "network", "files")
+ANCHORS = ("top-left", "top-right", "bottom-left", "bottom-right")
+ALLOWED_EXT = {".qml", ".js", ".json", ".svg", ".png", ".jpg", ".md", ".txt", ".ttf", ".otf", ".woff2"}
+MAX_FILES, MAX_BYTES = 200, 8 * 1024 * 1024
+# What a source file uses -> the right it needs. Only a lint, easy to dodge on purpose.
+USES = [
+    (re.compile(r"\bProcess\s*\{|\bSplitParser|\bStdioCollector|\bexec\s*\("), "run-commands"),
+    (re.compile(r"XMLHttpRequest|\bfetch\s*\(|WebSocket|Qt\.openUrlExternally"), "network"),
+    (re.compile(r"\bFileView\b|\bFileSystemWatcher\b"), "files"),
+]
+
+
+class Fail(Exception):
+    pass
+
+
+def out(obj):
+    json.dump(obj, sys.stdout, ensure_ascii=False)
+    sys.stdout.write("\n")
+
+
+def read_json(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp%d" % os.getpid()
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=1, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def enabled_ids():
+    e = read_json(CONF, {}).get("enabled", [])
+    return [x for x in e if isinstance(x, str)] if isinstance(e, list) else []
+
+
+def set_enabled(pid, on):
+    ids = [x for x in enabled_ids() if x != pid]
+    if on:
+        ids.append(pid)
+    write_json(CONF, {"enabled": ids})
+
+
+# ---- manifest and folder checks -------------------------------------------
+
+def text_field(v, name):
+    """A string, or {"ru": ..., "en": ...}. Returns {"ru", "en"} of plain text."""
+    if isinstance(v, str) and v.strip():
+        return {"ru": v.strip(), "en": v.strip()}
+    if isinstance(v, dict) and all(isinstance(x, str) for x in v.values()) and (v.get("en") or v.get("ru")):
+        en = (v.get("en") or v.get("ru")).strip()
+        return {"ru": (v.get("ru") or en).strip(), "en": en}
+    raise Fail("plugin.json: '%s' must be text or {ru, en}" % name)
+
+
+def check_manifest(m):
+    if not isinstance(m, dict):
+        raise Fail("plugin.json is not an object")
+    if m.get("api") != API:
+        raise Fail("plugin.json: 'api' must be %d" % API)
+    pid = m.get("id")
+    if not isinstance(pid, str) or not ID_RE.match(pid):
+        raise Fail("plugin.json: 'id' must be 2-40 characters: a-z, 0-9, dash")
+    ver = m.get("version")
+    if not isinstance(ver, str) or not re.match(r"^\d+\.\d+\.\d+$", ver):
+        raise Fail("plugin.json: 'version' must look like 1.0.0")
+    if m.get("type") not in TYPES:
+        raise Fail("plugin.json: 'type' must be one of %s" % ", ".join(TYPES))
+    entry = m.get("entry", "Main.qml")
+    if not isinstance(entry, str) or "/" in entry or not entry.endswith(".qml"):
+        raise Fail("plugin.json: 'entry' must be a .qml file in the plugin's top folder")
+    author = m.get("author")
+    if not isinstance(author, str) or not author.strip():
+        raise Fail("plugin.json: 'author' is required")
+    perms = m.get("permissions", [])
+    if not isinstance(perms, list) or any(p not in PERMS for p in perms):
+        raise Fail("plugin.json: 'permissions' may hold only %s" % ", ".join(PERMS))
+    anchor = m.get("anchor", "top-right")
+    if m["type"] == "desktop" and anchor not in ANCHORS:
+        raise Fail("plugin.json: 'anchor' must be one of %s" % ", ".join(ANCHORS))
+    home = m.get("homepage", "")
+    if home and not (isinstance(home, str) and re.match(r"^https://[^\s]+$", home)):
+        raise Fail("plugin.json: 'homepage' must be an https link")
+    return {
+        "id": pid, "version": ver, "type": m["type"], "entry": entry,
+        "name": text_field(m.get("name"), "name"),
+        "description": text_field(m.get("description"), "description"),
+        "author": author.strip(), "homepage": home, "permissions": sorted(set(perms)),
+        "anchor": anchor,
+    }
+
+
+def plugin_files(root):
+    files = []
+    for base, dirs, names in os.walk(root):
+        dirs.sort()
+        for n in sorted(names):
+            p = os.path.join(base, n)
+            files.append((os.path.relpath(p, root).replace(os.sep, "/"), p))
+    return files
+
+
+def validate_dir(root):
+    """Checks a plugin folder; returns the cleaned manifest."""
+    mp = os.path.join(root, "plugin.json")
+    if not os.path.isfile(mp):
+        raise Fail("no plugin.json in the plugin folder")
+    with open(mp) as f:
+        try:
+            m = check_manifest(json.load(f))
+        except ValueError as e:
+            raise Fail("plugin.json is not valid JSON: %s" % e)
+    if not os.path.isfile(os.path.join(root, m["entry"])):
+        raise Fail("entry file %s is missing" % m["entry"])
+    files = plugin_files(root)
+    if len(files) > MAX_FILES:
+        raise Fail("too many files (%d, limit %d)" % (len(files), MAX_FILES))
+    total, used = 0, set()
+    for rel, p in files:
+        if os.path.islink(p):
+            raise Fail("%s is a link; links are not allowed" % rel)
+        ext = os.path.splitext(rel)[1].lower()
+        if ext not in ALLOWED_EXT:
+            raise Fail("%s: file type %s is not allowed" % (rel, ext or "(none)"))
+        total += os.path.getsize(p)
+        if ext in (".qml", ".js"):
+            with open(p, encoding="utf-8", errors="replace") as f:
+                src = f.read()
+            for rx, perm in USES:
+                if rx.search(src):
+                    used.add(perm)
+            if re.search(r"^\s*import\s+qs\.|import\s+Quickshell\.(Wayland|Services|Hyprland)", src, re.M):
+                raise Fail("%s: plugins get the shell's colours through `theme`; they do not import shell modules" % rel)
+    if total > MAX_BYTES:
+        raise Fail("plugin is too big (limit %d MB)" % (MAX_BYTES // 2**20))
+    missing = sorted(used - set(m["permissions"]))
+    if missing:
+        raise Fail("the code uses %s but plugin.json does not declare it in 'permissions'" % ", ".join(missing))
+    return m
+
+
+def tree_hash(root):
+    h = hashlib.sha256()
+    for rel, p in plugin_files(root):
+        with open(p, "rb") as f:
+            data = f.read()
+        h.update(rel.encode() + b"\0" + str(len(data)).encode() + b"\0" + data)
+    return h.hexdigest()
+
+
+# ---- catalog ----------------------------------------------------------------
+
+def fetch_bytes(url, limit=64 * 1024 * 1024):
+    if not url.startswith("https://"):
+        raise Fail("only https downloads are allowed: %s" % url)
+    req = urllib.request.Request(url, headers={"User-Agent": "penrose-plugin"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = r.read(limit + 1)
+    except (urllib.error.URLError, OSError) as e:
+        raise Fail("download failed: %s" % e)
+    if len(data) > limit:
+        raise Fail("download too big")
+    return data
+
+
+def load_catalog():
+    """Returns (entries, error). Falls back to the last good copy when offline."""
+    err = ""
+    try:
+        if CATALOG_URL.startswith("https://"):
+            raw = fetch_bytes(CATALOG_URL, 2 * 1024 * 1024)
+        else:
+            with open(CATALOG_URL, "rb") as f:     # a local file, for testing and your own market
+                raw = f.read()
+        data = json.loads(raw)
+        write_json(CACHE, data)
+    except (Fail, OSError, ValueError) as e:
+        err = str(e)
+        data = read_json(CACHE, {})
+    entries = []
+    for e in data.get("plugins", []) if isinstance(data, dict) else []:
+        try:
+            if not isinstance(e, dict) or not ID_RE.match(e.get("id", "")):
+                raise Fail("bad id")
+            if not REPO_RE.match(e.get("repo", "")) or not COMMIT_RE.match(e.get("commit", "")):
+                raise Fail("bad repo or commit")
+            if not re.match(r"^[0-9a-f]{64}$", e.get("sha256", "")):
+                raise Fail("bad sha256")
+            sub = e.get("path", "")
+            if sub and (sub.startswith("/") or ".." in sub.split("/")):
+                raise Fail("bad path")
+            m = check_manifest({"api": API, "author": e.get("author"), "id": e["id"], "version": e.get("version"),
+                                "type": e.get("type"), "name": e.get("name"), "description": e.get("description"),
+                                "permissions": e.get("permissions", []), "anchor": e.get("anchor", "top-right"),
+                                "homepage": e.get("homepage", "")})
+            m["repo"], m["commit"], m["sha256"], m["path"] = e["repo"], e["commit"], e["sha256"], sub
+            entries.append(m)
+        except Fail:
+            continue
+    return entries, err
+
+
+def installed_map():
+    res = {}
+    if not os.path.isdir(DATA):
+        return res
+    for name in sorted(os.listdir(DATA)):
+        d = os.path.join(DATA, name)
+        try:
+            m = check_manifest(read_json(os.path.join(d, "plugin.json"), None))
+        except Fail:
+            continue
+        if m["id"] != name:
+            continue
+        info = read_json(os.path.join(d, ".penrose-install.json"), {})
+        m["dir"] = d
+        m["source"] = info.get("source", "local")
+        m["repo"] = info.get("repo", "")
+        m["commit"] = info.get("commit", "")
+        res[name] = m
+    return res
+
+
+def cmd_list():
+    en = set(enabled_ids())
+    items = []
+    for m in installed_map().values():
+        m["enabled"] = m["id"] in en
+        items.append(m)
+    out({"plugins": items})
+
+
+def cmd_catalog():
+    entries, err = load_catalog()
+    inst = installed_map()
+    for e in entries:
+        have = inst.get(e["id"])
+        e["installed"] = have is not None
+        e["installedVersion"] = have["version"] if have else ""
+        e["update"] = bool(have and have["version"] != e["version"] and have["source"] == "market")
+    out({"plugins": entries, "error": err})
+
+
+# ---- install ------------------------------------------------------------------
+
+def safe_extract(raw, dest):
+    n, total = 0, 0
+    try:
+        tf = tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz")
+    except (tarfile.TarError, OSError) as e:
+        raise Fail("not a valid archive: %s" % e)
+    with tf:
+        for mem in tf:
+            if mem.isdir():
+                continue
+            if not mem.isreg():
+                if mem.name == "pax_global_header" or mem.type in (tarfile.XGLTYPE, tarfile.XHDTYPE):
+                    continue
+                raise Fail("archive holds a link or special file: %s" % mem.name)
+            parts = mem.name.split("/")
+            if mem.name.startswith("/") or ".." in parts:
+                raise Fail("unsafe path in archive: %s" % mem.name)
+            n += 1
+            total += mem.size
+            if n > 5000 or total > 64 * 1024 * 1024:
+                raise Fail("archive too big")
+            target = os.path.join(dest, *parts)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with tf.extractfile(mem) as src, open(target, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+
+
+def place(src, pid, info, enable):
+    os.makedirs(DATA, exist_ok=True)
+    final = os.path.join(DATA, pid)
+    stage = tempfile.mkdtemp(prefix=".new-", dir=DATA)
+    try:
+        shutil.copytree(src, os.path.join(stage, "p"), symlinks=False)
+        write_json(os.path.join(stage, "p", ".penrose-install.json"), dict(info, installed=int(time.time())))
+        old = None
+        if os.path.isdir(final):
+            old = os.path.join(stage, "old")
+            os.rename(final, old)
+        os.rename(os.path.join(stage, "p"), final)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+    if enable:
+        set_enabled(pid, True)
+
+
+def cmd_install(pid):
+    entries, err = load_catalog()
+    ent = next((e for e in entries if e["id"] == pid), None)
+    if not ent:
+        raise Fail("no plugin '%s' in the market%s" % (pid, " (%s)" % err if err else ""))
+    raw = fetch_bytes(TARBALL.format(repo=ent["repo"], commit=ent["commit"]))
+    with tempfile.TemporaryDirectory() as tmp:
+        safe_extract(raw, tmp)
+        tops = os.listdir(tmp)
+        root = os.path.join(tmp, tops[0]) if len(tops) == 1 and os.path.isdir(os.path.join(tmp, tops[0])) else tmp
+        if ent["path"]:
+            root = os.path.join(root, *ent["path"].split("/"))
+        if not os.path.isdir(root):
+            raise Fail("plugin folder '%s' not found in the download" % ent["path"])
+        if tree_hash(root) != ent["sha256"]:
+            raise Fail("content hash does not match the market list: the download was changed. Nothing installed.")
+        m = validate_dir(root)
+        if m["id"] != ent["id"] or m["version"] != ent["version"] or m["type"] != ent["type"] \
+                or m["permissions"] != ent["permissions"] or m["author"] != ent["author"]:
+            raise Fail("plugin.json does not match its market entry. Nothing installed.")
+        place(root, pid, {"source": "market", "repo": ent["repo"], "commit": ent["commit"]}, True)
+    out({"ok": True, "id": pid})
+
+
+def cmd_install_local(path):
+    root = os.path.abspath(path)
+    m = validate_dir(root)
+    place(root, m["id"], {"source": "local", "repo": "", "commit": ""}, True)
+    out({"ok": True, "id": m["id"]})
+
+
+def need_id(pid):
+    if not ID_RE.match(pid or ""):
+        raise Fail("bad plugin id")
+    return pid
+
+
+def cmd_remove(pid):
+    need_id(pid)
+    d = os.path.join(DATA, pid)
+    if os.path.isdir(d):
+        shutil.rmtree(d)
+    set_enabled(pid, False)
+    out({"ok": True})
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    c, a = argv[0], argv[1:]
+    if c == "list":
+        cmd_list()
+    elif c == "catalog":
+        cmd_catalog()
+    elif c == "install" and a:
+        cmd_install(need_id(a[0]))
+    elif c == "install-local" and a:
+        cmd_install_local(a[0])
+    elif c == "remove" and a:
+        cmd_remove(a[0])
+    elif c in ("enable", "disable") and a:
+        pid = need_id(a[0])
+        if pid not in installed_map():
+            raise Fail("plugin '%s' is not installed" % pid)
+        set_enabled(pid, c == "enable")
+        out({"ok": True})
+    elif c == "validate" and a:
+        out({"ok": True, "manifest": validate_dir(os.path.abspath(a[0]))})
+    elif c == "hash" and a:
+        print(tree_hash(os.path.abspath(a[0])))
+    else:
+        print(__doc__)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Fail as e:
+        out({"ok": False, "error": str(e)})
+        sys.exit(1)

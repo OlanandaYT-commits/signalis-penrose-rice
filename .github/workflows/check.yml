@@ -24,6 +24,8 @@ jobs:
         run: tools/build-niri.sh --check
       - name: helper scripts
         run: tests/test-scripts.sh
+      - name: plugin manager
+        run: tests/test-plugins.sh
       - name: install and uninstall in a scratch home
         run: tests/test-install.sh
 
