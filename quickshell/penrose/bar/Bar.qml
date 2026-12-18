@@ -12,6 +12,9 @@ PanelWindow {
 
     required property ShellScreen modelData
 
+    // A screen can vanish while its bar is still alive (unplugged cable).
+    readonly property string myScreen: modelData ? modelData.name : ""
+
     screen: modelData
     color: Theme.surface
     implicitHeight: Theme.barHeight
@@ -44,12 +47,12 @@ PanelWindow {
         Module {
             id: logo
             anchors.verticalCenter: parent.verticalCenter
-            active: Popups.current === "system" && Popups.screenName === bar.modelData.name
+            active: Popups.current === "system" && Popups.screenName === bar.myScreen
             onClicked: mouse => {
                 if (mouse.button === Qt.RightButton)
                     Niri.action(["toggle-overview"]);
                 else
-                    Popups.toggle("system", logo, bar.modelData.name);
+                    Popups.toggle("system", logo, bar.myScreen);
             }
 
             Image {
@@ -64,7 +67,7 @@ PanelWindow {
 
         Workspaces {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
     }
 
@@ -76,30 +79,30 @@ PanelWindow {
 
         ClaudeLimits {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         NowPlaying {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         Tray {
             visible: Settings.moduleOn("tray")
             anchors.verticalCenter: parent.verticalCenter
             barWindow: bar
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         KeyboardLayout { anchors.verticalCenter: parent.verticalCenter }
         Wifi {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         Volume {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         Stat {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
             visible: Settings.moduleOn("cpu")
             leftPopup: "cpu"
             rightPopup: "cpuGraph"
@@ -109,7 +112,7 @@ PanelWindow {
         }
         Stat {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
             visible: Settings.moduleOn("memory")
             leftPopup: "memory"
             rightPopup: "memoryGraph"
@@ -119,20 +122,20 @@ PanelWindow {
         }
         Battery {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         QuickButton {
             visible: Settings.moduleOn("quick")
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         NotificationBell {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         Clock {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
     }
 }
