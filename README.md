@@ -6,9 +6,9 @@ Looking for the orange-and-cyan setup? See the [SIGNALIS port for Hyprland](http
 
 An unofficial SIGNALIS-inspired desktop for [Niri](https://github.com/YaLTeR/niri). Penrose pairs a dark green palette with red focus accents, four named workspaces, and **its own shell written for [Quickshell](https://quickshell.org)**: bar, launcher, lock screen, notifications, clipboard history, screenshots and a settings window. The name comes from the Penrose-512, the small two-person scout ship of the game, and the shell plays its onboard terminal ([how the lore is used](docs/lore.md)).
 
-![A tour of Penrose: desktop, lock screen, launcher, key cheatsheet, screenshot menu](docs/penrose-tour.gif)
+![A tour of Penrose: desktop, lock screen, launcher, key cheatsheet, screenshot menu](docs/penrose-tour-en.gif)
 
-<sub>The tour fades slowly between pictures and never flashes. Only the first frame (the desktop) is a real capture from a laptop; the others are renders of the shell's own windows (see [Screenshots](#screenshots)).</sub>
+<sub>The tour fades slowly between real captures and never flashes.</sub>
 
 ## What you get
 
@@ -27,18 +27,15 @@ Your own Niri shortcuts always stay in charge: Penrose only adds keys that are f
 
 ## Screenshots
 
-Honest note: these are **renders of the shell's own windows** (the same QML, drawn off-screen with sample data), except the desktop picture, which is a real capture. Real captures from a running session will replace them as they are taken.
+Real captures from a nested Niri session (no flashing, animations off). The account name, Wi-Fi name and computer name are replaced with neutral ones; the clipboard and terminal text is made up.
 
 | | |
 | --- | --- |
-| ![Desktop with the Penrose bar](docs/screenshots/desktop.png)<br>Desktop and bar (real capture) | ![Lock screen](docs/screenshots/lock.png)<br>Lock screen: access card |
-| ![Launcher](docs/screenshots/launcher.png)<br>Launcher | ![Key cheatsheet](docs/screenshots/keys.png)<br>Key cheatsheet from your Niri binds |
-| ![Screenshot menu and result cards](docs/screenshots/screenshot.png)<br>Screenshots: menu, result cards, QR and text reading | ![Music, quick settings, clipboard history](docs/screenshots/panels.png)<br>Music, quick settings, clipboard |
-
-Colour profiles (Penrose, Medbay, Amber, Poster, Frost), switched in the settings or in the logo menu (a preview render, not a live capture):
-
-![Colour profiles](docs/screenshots/profiles.png)
-
+| ![Desktop and bar](docs/screenshots/real/en/desktop.png)<br>Desktop and bar | ![Lock screen: access card](docs/screenshots/real/en/lock.png)<br>Lock screen: access card |
+| ![Launcher](docs/screenshots/real/en/launcher.png)<br>Launcher | ![Key cheatsheet from your Niri binds](docs/screenshots/real/en/keys.png)<br>Key cheatsheet from your Niri binds |
+| ![Screenshot menu](docs/screenshots/real/en/shotmenu.png)<br>Screenshot menu | ![Quick settings and colour profiles](docs/screenshots/real/en/quick.png)<br>Quick settings and colour profiles |
+| ![Clipboard history](docs/screenshots/real/en/clipboard.png)<br>Clipboard history | ![Settings window](docs/screenshots/real/en/settings.png)<br>Settings window |
+| ![Notifications](docs/screenshots/real/en/notifications.png)<br>Notifications | ![System menu behind the logo](docs/screenshots/real/en/system.png)<br>System menu behind the logo |
 
 ## Requirements
 
