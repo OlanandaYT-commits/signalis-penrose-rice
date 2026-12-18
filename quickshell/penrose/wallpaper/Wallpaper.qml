@@ -9,6 +9,7 @@ import qs.config
 Variants {
     id: root
 
+    // PENROSE_WALLPAPER switches this layer on; the picture comes from the profile.
     required property string source
 
     model: Quickshell.screens
@@ -31,13 +32,14 @@ Variants {
 
         Image {
             anchors.fill: parent
-            source: "file://" + root.source
+            // Follows the colour profile; 3:2 screens get the 2160x1440 picture.
+            readonly property string suffix: parent.width * 10 < parent.height * 16 ? "-2160x1440" : ""
+            source: Theme.profile === "penrose" ? Qt.resolvedUrl("../assets/penrose-wallpaper" + suffix + ".png")
+                                                : Qt.resolvedUrl("../assets/wallpapers/" + Theme.profile + suffix + ".png")
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: false
             smooth: true
-            sourceSize.width: parent.width
-            sourceSize.height: parent.height
         }
     }
 }

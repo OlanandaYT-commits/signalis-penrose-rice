@@ -203,10 +203,14 @@ Every change is written at once to `~/.config/penrose/settings.json` and applied
 
 The old variables still work and win over the file: `PENROSE_CLIPBOARD=off`, `PENROSE_CLIPBOARD_LIMIT_GB`, `PENROSE_OSD=off`, `PENROSE_POLKIT=off`, `PENROSE_REDUCE_MOTION=1`, `PENROSE_LANG`, `PENROSE_LOCK_AFTER`, `PENROSE_SCREEN_OFF_AFTER` (seconds) and `PENROSE_LOCK_ON_SLEEP=off`. A setting held by one is shown locked in the window with the variable's name.
 
-Settings marked "soon" in the window are saved but nothing reads them yet. Until then: the pixel look and night mode are switched in the quick panel, the screenshot options in the screenshot menu, and the theme by the system menu's **Colour theme**. Code reads a setting with `Settings.value("section.name")`.
+Pixel look, night mode and the screenshot click action are shown in the window but stay owned by their own parts of the shell (`Theme`, `NightMode`, `Screenshot`); the window only calls them, so there is one source of truth for each. Code reads a setting with `Settings.value("section.name")`.
 
 ## Claude limits in the bar
 
 The "Claude 5ч 23% нед 41%" cell shows the 5-hour and 7-day usage of your Claude plan. The numbers come only from Claude Code itself: it passes `rate_limits` to its status line command, and `bin/penrose-claude-usage` saves them to `~/.cache/penrose/claude-usage.json`. Run `bin/penrose-claude-usage install` once (it backs up `~/.claude/settings.json` and keeps your old status line working); undo with `uninstall`. The numbers appear for claude.ai Pro/Max plans after the first answer in a session and refresh while Claude Code runs; a window whose reset time has passed is dropped. Turn the cell off in settings (`module.claude`).
 
 Without Claude Code running, the shell also asks Anthropic every 5 minutes (`penrose-claude-usage fetch`), using the sign-in Claude Code keeps in `~/.claude/.credentials.json`. The token goes only to api.anthropic.com and is never saved. This endpoint is not in Anthropic's public docs and may change; the status line route above stays as the documented fallback. Switch it off with `claude.fetch` in settings.
+
+## Colour profiles
+
+Five profiles: Penrose (default, unchanged), Medbay (cold teal), Amber (CRT terminal), Poster (light, cream and red) and Frost (light, cold grey-white). Red is the accent in all of them and still means only "current or selected". Switch in the quick panel, the logo menu («Цветовая тема») or the settings window; the bar, the lock screen and the wallpaper change at once, and kitty, btop, GTK and Qt programs follow if `themes/apply.sh install` was run. Colours live in `tools/profiles.py`; `tools/build-themes.py` checks contrast (text 4.5:1 or more, main text 7:1) and writes `config/Profiles.qml`, `themes/<profile>/` and `noctalia/palettes/`; `tools/build-wallpapers.py` recolours the wallpapers. Preview: `docs/profiles-preview.png`.

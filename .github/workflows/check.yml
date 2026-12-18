@@ -19,13 +19,18 @@ jobs:
         run: |
           shellcheck --version
           shellcheck install.sh tools/*.sh tests/*.sh \
-            quickshell/penrose/penrose-shell.sh quickshell/penrose/bin/*
+            quickshell/penrose/penrose-shell.sh \
+            $(grep -L 'env python' quickshell/penrose/bin/*)
       - name: niri profiles match their template
         run: tools/build-niri.sh --check
       - name: helper scripts
         run: tests/test-scripts.sh
       - name: install and uninstall in a scratch home
         run: tests/test-install.sh
+      - name: app colours match the palette
+        run: python3 tools/build-themes.py --check
+      - name: app colours install and roll back
+        run: tests/test-apps.sh
 
   qml:
     name: QML files

@@ -44,7 +44,8 @@ Item {
 
     Image {
         anchors.fill: parent
-        source: Qt.resolvedUrl("../assets/penrose-wallpaper.png")
+        source: Qt.resolvedUrl(Theme.profile === "penrose" ? "../assets/penrose-wallpaper.png"
+                                                           : "../assets/wallpapers/" + Theme.profile + ".png")
         fillMode: Image.PreserveAspectCrop
         smooth: false
     }
@@ -52,6 +53,7 @@ Item {
     // Darken the wallpaper to ~75% brightness.
     Rectangle {
         anchors.fill: parent
+        visible: !Theme.light
         color: Qt.rgba(0, 0, 0, 0.25)
     }
 
