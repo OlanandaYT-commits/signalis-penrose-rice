@@ -1,5 +1,9 @@
 # Пакет AUR: penrose-shell-git
 
+> **Важно: это не проверено на Arch.** `makepkg`, `namcap` и названия пакетов в зависимостях
+> (`quickshell`, `ttf-ibm-plex`, `noctalia-shell`) не проверялись, облако не Arch. Перед публикацией
+> обязательно выполните `makepkg -si` (шаг 5 ниже).
+
 Что это: рецепт, по которому Arch-системы ставят Penrose одной командой
 `paru -S penrose-shell-git` (или `yay -S penrose-shell-git`).
 
