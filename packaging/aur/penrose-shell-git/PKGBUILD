@@ -1,0 +1,50 @@
+# Maintainer: Olananda <olananda14 at gmail dot com>
+pkgname=penrose-shell-git
+pkgver=r109.80ad840
+pkgrel=1
+pkgdesc='SIGNALIS-style shell for Niri: Quickshell bar, launcher, lock screen, themes (Penrose)'
+arch=('any')
+url='https://github.com/OlanandaYT-commits/signalis-penrose-rice'
+license=('MIT')
+depends=('bash' 'niri' 'quickshell' 'ttf-ibm-plex' 'wireplumber' 'networkmanager')
+optdepends=('noctalia-shell: bar, lock screen and launcher until Penrose takes them over'
+            'cliphist: clipboard history'
+            'wl-clipboard: copy and paste for the clipboard and screenshots'
+            'grim: screenshots'
+            'slurp: pick a screen area'
+            'tesseract: read text from a screenshot'
+            'zbar: read QR codes from a screenshot'
+            'playerctl: media keys'
+            'brightnessctl: screen brightness keys'
+            'libnotify: notify-send messages'
+            'papirus-icon-theme: icons for the tray and apps')
+makedepends=('git')
+provides=('penrose-shell')
+conflicts=('penrose-shell')
+install=penrose-shell.install
+source=("$pkgname::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$srcdir/$pkgname"
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+package() {
+  cd "$srcdir/$pkgname"
+  local share="$pkgdir/usr/share/penrose-shell"
+
+  # Everything the installer and the shell read, in one folder.
+  install -d "$share"
+  cp -a install.sh niri noctalia themes tools vscodium quickshell "$share/"
+
+  # Commands. penrose-shell.sh finds its files through the link, so no path is baked in.
+  install -d "$pkgdir/usr/bin"
+  ln -s /usr/share/penrose-shell/quickshell/penrose/penrose-shell.sh "$pkgdir/usr/bin/penrose-shell"
+  ln -s /usr/share/penrose-shell/install.sh "$pkgdir/usr/bin/penrose-install"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 CREDITS.md "$pkgdir/usr/share/doc/$pkgname/CREDITS.md"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 README.ru.md "$pkgdir/usr/share/doc/$pkgname/README.ru.md"
+}
