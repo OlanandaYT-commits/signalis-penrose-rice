@@ -1,0 +1,91 @@
+# Penrose boot splash (Plymouth "script" module).
+# The picture is still: the progress bar only grows, the password boxes only
+# fill. No pulsing, no fades, no blinking (photosensitive safety).
+
+Window.SetBackgroundTopColor(0.0627, 0.0784, 0.0745);
+Window.SetBackgroundBottomColor(0.0627, 0.0784, 0.0745);
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+cx = W / 2;
+cy = H / 2;
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(cx - logo.image.GetWidth() / 2);
+logo.sprite.SetY(cy - logo.image.GetHeight() / 2 - 60);
+
+name.image = Image("name.png");
+name.sprite = Sprite(name.image);
+name.sprite.SetX(cx - name.image.GetWidth() / 2);
+name.sprite.SetY(cy + logo.image.GetHeight() / 2 - 40);
+
+frame.image = Image("bar-frame.png");
+frame.sprite = Sprite(frame.image);
+frame.x = cx - frame.image.GetWidth() / 2;
+frame.y = name.sprite.GetY() + name.image.GetHeight() + 28;
+frame.sprite.SetPosition(frame.x, frame.y);
+
+fill.image = Image("bar-fill.png");
+fill.sprite = Sprite();
+fill.sprite.SetPosition(frame.x + 1, frame.y + 1);
+fill.shown = 0;
+
+fun boot_progress(time, progress) {
+    width = Math.Int(fill.image.GetWidth() * progress);
+    # Only forward: a still bar never jumps back.
+    if (width > fill.shown) {
+        fill.shown = width;
+        fill.sprite.SetImage(fill.image.Scale(width, fill.image.GetHeight()));
+    }
+}
+Plymouth.SetBootProgressFunction(boot_progress);
+
+# Disk password (LUKS)
+prompt_ru.image = Image("prompt-ru.png");
+prompt_en.image = Image("prompt-en.png");
+field.image = Image("field.png");
+bullet.image = Image("bullet.png");
+prompt_ru.sprite = Sprite(prompt_ru.image);
+prompt_en.sprite = Sprite(prompt_en.image);
+field.sprite = Sprite(field.image);
+prompt_ru.sprite.SetOpacity(0);
+prompt_en.sprite.SetOpacity(0);
+field.sprite.SetOpacity(0);
+field.x = cx - field.image.GetWidth() / 2;
+field.y = frame.y + 70;
+prompt_ru.sprite.SetPosition(field.x, field.y - 52);
+prompt_en.sprite.SetPosition(field.x, field.y - 28);
+field.sprite.SetPosition(field.x, field.y);
+bullets = [];
+bullets_count = 0;
+
+fun dialog_show(show) {
+    opacity = 0;
+    if (show) opacity = 1;
+    prompt_ru.sprite.SetOpacity(opacity);
+    prompt_en.sprite.SetOpacity(opacity);
+    field.sprite.SetOpacity(opacity);
+}
+
+fun display_password(prompt, count) {
+    dialog_show(1);
+    for (i = 0; i < count; i++) {
+        if (!bullets[i]) {
+            bullets[i] = Sprite(bullet.image);
+            bullets[i].SetPosition(field.x + 14 + i * 18, field.y + 14);
+        }
+        bullets[i].SetOpacity(1);
+    }
+    for (i = count; i < bullets_count; i++)
+        bullets[i].SetOpacity(0);
+    bullets_count = count;
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+
+fun display_normal() {
+    dialog_show(0);
+    for (i = 0; i < bullets_count; i++)
+        bullets[i].SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal);

@@ -37,6 +37,9 @@ Real captures from a nested Niri session (no flashing, animations off). The acco
 | ![Clipboard history](docs/screenshots/real/en/clipboard.png)<br>Clipboard history | ![Settings window](docs/screenshots/real/en/settings.png)<br>Settings window |
 | ![Notifications](docs/screenshots/real/en/notifications.png)<br>Notifications | ![System menu behind the logo](docs/screenshots/real/en/system.png)<br>System menu behind the logo |
 
+Optional, switched on by you with one command: a login screen (greetd) and a boot splash (Plymouth) in the same look, with rollback. See [docs/login.md](docs/login.md).
+
+
 ## Requirements
 
 The original setup ran on CachyOS with Niri 26.04 and Noctalia 5.5. The public profiles were checked with Niri 26.04 and Noctalia 5.6.0. Install IBM Plex Sans and IBM Plex Mono for the preview typography. Kitty, Brave, Dolphin, and VSCodium are optional. Edit the associated shortcuts and launcher pins if you use other applications.

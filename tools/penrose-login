@@ -1,0 +1,308 @@
+#!/usr/bin/env bash
+# Penrose login screen (greetd + Quickshell) and boot splash (Plymouth).
+#
+# NOTHING here is switched on by the main installer. You run it on purpose:
+#
+#   penrose-login status                  what is installed and what is missing
+#   penrose-login try                     see the login screen in a window (nested niri,
+#                                         password "penrose", nothing is really logged in)
+#   sudo penrose-login greeter install    login screen instead of the current one (next boot)
+#   sudo penrose-login boot install       boot splash
+#   sudo penrose-login uninstall          put everything back (login screen and boot splash)
+#
+# Safety, because a mistake here can leave you without a login screen:
+#  * greeter install takes effect on the NEXT BOOT; it does not stop your session.
+#  * the previous login manager and greetd config are saved first.
+#  * if the Penrose greeter cannot start, the same login falls back to greetd's
+#    plain text greeter (agreety), so you can still sign in.
+#  * the rollback is installed as /usr/local/sbin/penrose-login, so from a text
+#    console (Ctrl+Alt+F3) `sudo penrose-login uninstall` works without this repo.
+#  * `--dry-run` prints what would happen and changes nothing.
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+STATE=/var/lib/penrose-login
+SHARE=/usr/local/share/penrose-greeter
+ETC=/etc/penrose-greeter
+SESSION_BIN=/usr/local/bin/penrose-greeter-session
+SELF_BIN=/usr/local/sbin/penrose-login
+THEME_DIR=/usr/share/plymouth/themes/penrose
+dry=0; yes=0
+
+case "${LC_ALL:-${LANG:-}}" in ru*) lang=ru ;; *) lang=en ;; esac
+m() { [[ $lang == ru ]] && printf '%s' "$2" || printf '%s' "$1"; }
+say() { printf '%s\n' "$(m "$1" "$2")"; }
+die() { printf '✗ %s\n' "$(m "$1" "$2")" >&2; exit 1; }
+run() { if ((dry)); then printf '  [dry-run] %s\n' "$*"; else "$@"; fi; }
+need_root() { ((dry)) || [[ $EUID -eq 0 ]] || die "Run with sudo." "Запусти через sudo."; }
+real_user() { printf '%s' "${SUDO_USER:-${USER:-}}"; }
+real_home() { getent passwd "$(real_user)" | cut -d: -f6; }
+
+# ---- file helpers -------------------------------------------------------------
+backup_file() { # backup_file path -> saved once under $STATE/backup (or marked absent)
+    local f=$1 b="$STATE/backup$1"
+    ((dry)) && { printf '  [dry-run] backup %s\n' "$f"; return; }
+    mkdir -p "$(dirname "$b")"
+    [[ -e "$b" || -e "$b.absent" ]] && return
+    if [[ -e $f ]]; then cp -a "$f" "$b"; else : > "$b.absent"; fi
+}
+restore_file() {
+    local f=$1 b="$STATE/backup$1"
+    if [[ -e "$b" ]]; then run cp -a "$b" "$f"
+    elif [[ -e "$b.absent" ]]; then run rm -f "$f"; fi
+}
+
+# ---- checks -------------------------------------------------------------------
+quickshell_has_greetd() {
+    local t; t=$(mktemp -d)
+    printf 'import Quickshell\nimport Quickshell.Services.Greetd\nShellRoot { Component.onCompleted: Qt.quit() }\n' > "$t/c.qml"
+    local out; out=$(QT_QPA_PLATFORM=offscreen timeout 15 qs -p "$t/c.qml" 2>&1 || true)
+    rm -rf "$t"
+    ! grep -qiE 'not installed|no such module|is not installed|Greetd.*unavailable' <<<"$out"
+}
+
+check_greeter_deps() {
+    local bad=0
+    for c in greetd niri qs agreety python3; do
+        command -v "$c" >/dev/null || { printf '  ✗ %s: %s\n' "$c" "$(m "not found" "не найдено")"; bad=1; }
+    done
+    id greeter >/dev/null 2>&1 || { printf '  ✗ %s\n' "$(m "user 'greeter' missing (the greetd package creates it)" "нет пользователя greeter (его создаёт пакет greetd)")"; bad=1; }
+    if command -v qs >/dev/null && ! quickshell_has_greetd; then
+        printf '  ✗ %s\n' "$(m "this Quickshell has no greetd module (build with -DSERVICE_GREETD=ON)" "в этом Quickshell нет модуля greetd (нужна сборка с -DSERVICE_GREETD=ON)")"; bad=1
+    fi
+    grep -qi "IBM Plex Sans Condensed" <(fc-list 2>/dev/null) \
+        || printf '  ! %s\n' "$(m "IBM Plex Sans Condensed is not installed system-wide: the login screen will use another font" "IBM Plex Sans Condensed не установлен для всей системы: экран входа возьмёт другой шрифт")"
+    return $bad
+}
+
+# ---- greeter ------------------------------------------------------------------
+greeter_files() {
+    run mkdir -p "$SHARE" "$ETC/xdg/penrose" /var/cache/penrose-greeter
+    run rm -rf "$SHARE/penrose"
+    run cp -R "$SRC/quickshell/penrose" "$SHARE/penrose"
+    run chown -R root:root "$SHARE"
+    run chown greeter:greeter /var/cache/penrose-greeter
+
+    # Language, colour profile and card come from your own settings; your
+    # picture and anything private stay in your home.
+    local home settings=""; home=$(real_home)
+    [[ -f "$home/.config/penrose/settings.json" ]] && settings="$home/.config/penrose/settings.json"
+    if ((dry)); then
+        printf '  [dry-run] write %s/xdg/penrose/settings.json from %s\n' "$ETC" "${settings:-defaults}"
+    else
+        python3 - "$settings" "$ETC/xdg/penrose/settings.json" <<'PY'
+import json, sys
+src, dst = sys.argv[1:3]
+keep = ("appearance.theme", "appearance.language", "lock.card", "appearance.look")
+data = {}
+if src:
+    try:
+        data = json.load(open(src))
+    except Exception:
+        pass
+json.dump({k: v for k, v in data.items() if k in keep}, open(dst, "w"), indent=2)
+PY
+    fi
+
+    # Keyboard layouts from your niri config, so you can type the password in the same alphabets.
+    local layout="us,ru" options="grp:alt_shift_toggle" f
+    if [[ -d "$home/.config/niri" ]]; then
+        f=$(cat "$home"/.config/niri/*.kdl 2>/dev/null | sed -n 's/^[[:space:]]*layout "\([^"]*\)".*/\1/p' | head -1 || true)
+        [[ -n $f ]] && layout=$f
+        f=$(cat "$home"/.config/niri/*.kdl 2>/dev/null | sed -n 's/^[[:space:]]*options "\([^"]*\)".*/\1/p' | head -1 || true)
+        [[ -n $f ]] && options=$f
+    fi
+    if ((dry)); then printf '  [dry-run] write %s/niri.kdl (layout %s)\n' "$ETC" "$layout"; else
+        cat > "$ETC/niri.kdl" <<KDL
+// Penrose login screen: a bare niri with no shortcuts that starts the greeter.
+// Written by penrose-login. Change the keyboard layouts here if you like.
+input {
+    keyboard {
+        xkb {
+            layout "$layout"
+            options "$options"
+        }
+    }
+}
+hotkey-overlay { skip-at-startup; }
+animations { off; }
+cursor { hide-after-inactive-ms 4000; }
+spawn-at-startup "$SESSION_BIN" "--inner"
+binds {
+}
+KDL
+    fi
+}
+
+write_wrapper() {
+    ((dry)) && { printf '  [dry-run] write %s\n' "$SESSION_BIN"; return; }
+    cat > "$SESSION_BIN" <<'SH'
+#!/bin/sh
+# Started by greetd. Runs the Penrose greeter in a bare niri; if anything in
+# that fails, falls back to greetd's text greeter so you can still sign in.
+if [ "$1" = "--inner" ]; then
+    export XDG_CONFIG_HOME=/etc/penrose-greeter/xdg
+    export PENROSE_GREETER_SESSION="${PENROSE_GREETER_SESSION:-niri-session}"
+    qs -p /usr/local/share/penrose-greeter/penrose/greeter.qml
+    echo $? > "$PENROSE_GREETER_RC"
+    niri msg action quit --skip-confirmation
+    exit 0
+fi
+export PENROSE_GREETER_RC="$(mktemp)"
+echo 99 > "$PENROSE_GREETER_RC"
+export XDG_SESSION_TYPE=wayland
+niri -c /etc/penrose-greeter/niri.kdl >/dev/null 2>&1
+rc=$(cat "$PENROSE_GREETER_RC" 2>/dev/null); rm -f "$PENROSE_GREETER_RC"
+# 0 = the greeter finished and handed the login to greetd.
+[ "$rc" = "0" ] && exit 0
+exec agreety --cmd niri-session
+SH
+    chmod 755 "$SESSION_BIN"
+}
+
+greeter_install() {
+    need_root
+    say "Checking what the login screen needs…" "Проверяю, что нужно экрану входа…"
+    check_greeter_deps || die "Fix the ✗ items above, then run this again. Nothing was changed." "Исправь пункты ✗ выше и запусти снова. Ничего не изменено."
+    if ((!yes && !dry)); then
+        say "This replaces the current login screen with the Penrose one from the next boot." \
+            "Это заменит нынешний экран входа на экран Penrose со следующей загрузки."
+        say "If it fails to start you still get a plain text login. Rollback from a text console (Ctrl+Alt+F3): sudo penrose-login uninstall" \
+            "Если он не запустится, останется простой текстовый вход. Откат из текстовой консоли (Ctrl+Alt+F3): sudo penrose-login uninstall"
+        read -r -p "$(m "Type yes to continue: " "Напиши yes, чтобы продолжить: ")" a
+        [[ $a == yes ]] || die "Cancelled, nothing changed." "Отменено, ничего не изменено."
+    fi
+    run mkdir -p "$STATE"
+    backup_file /etc/greetd/config.toml
+    if ! ((dry)) && [[ ! -e $STATE/display-manager ]]; then
+        readlink -f /etc/systemd/system/display-manager.service > "$STATE/display-manager" 2>/dev/null || : > "$STATE/display-manager"
+    fi
+    greeter_files
+    write_wrapper
+    run mkdir -p /etc/greetd
+    if ((dry)); then printf '  [dry-run] write /etc/greetd/config.toml\n'; else
+        cat > /etc/greetd/config.toml <<TOML
+# Written by penrose-login. The previous file is in $STATE/backup.
+[terminal]
+vt = 1
+
+[default_session]
+command = "$SESSION_BIN"
+user = "greeter"
+TOML
+    fi
+    # Install this script as the rollback that does not need the repo.
+    run install -Dm755 "${BASH_SOURCE[0]}" "$SELF_BIN"
+    run install -d "$STATE/src"
+    run systemctl enable --force greetd.service
+    say "Done. The Penrose login screen starts on the next boot. Your current session was not touched." \
+        "Готово. Экран входа Penrose появится со следующей загрузки. Текущий сеанс не тронут."
+    say "Roll back: sudo penrose-login uninstall" "Откат: sudo penrose-login uninstall"
+}
+
+greeter_uninstall() {
+    need_root
+    local prev=""; [[ -s $STATE/display-manager ]] && prev=$(cat "$STATE/display-manager")
+    restore_file /etc/greetd/config.toml
+    if [[ -n $prev && -e $prev ]]; then
+        run systemctl enable --force "$(basename "$prev")"
+    elif [[ -e $STATE/display-manager ]]; then
+        run systemctl disable greetd.service
+        say "No earlier login manager was recorded; greetd is switched off. Enable yours (for example: systemctl enable sddm)." \
+            "Прежний менеджер входа не был записан; greetd выключен. Включи свой (например: systemctl enable sddm)."
+    fi
+    run rm -rf "$SHARE" "$ETC" "$SESSION_BIN" /var/cache/penrose-greeter
+    run rm -f "$STATE/display-manager"
+    say "Login screen rolled back (applies from the next boot)." "Экран входа откачен (сработает со следующей загрузки)."
+}
+
+# ---- boot splash ----------------------------------------------------------------
+boot_ready() { # prints what is missing for the splash to be in the initramfs
+    local miss=0
+    command -v plymouth-set-default-theme >/dev/null || { say "  ✗ plymouth is not installed" "  ✗ plymouth не установлен"; return 1; }
+    grep -qE '\bsplash\b' /proc/cmdline || { say "  ! kernel option 'splash' is missing (add it to your boot loader)" "  ! в параметрах ядра нет 'splash' (добавь в загрузчик)"; miss=1; }
+    if [[ -f /etc/mkinitcpio.conf ]]; then
+        grep -q plymouth <(grep -E "^HOOKS" /etc/mkinitcpio.conf) || { say "  ! the 'plymouth' hook is missing in /etc/mkinitcpio.conf HOOKS (after base udev, before encrypt)" "  ! в HOOKS файла /etc/mkinitcpio.conf нет plymouth (после base udev, до encrypt)"; miss=1; }
+    fi
+    return $miss
+}
+
+boot_install() {
+    need_root
+    command -v plymouth-set-default-theme >/dev/null || die "Plymouth is not installed (pacman -S plymouth). Nothing changed." "Plymouth не установлен (pacman -S plymouth). Ничего не изменено."
+    run mkdir -p "$STATE"
+    if ! ((dry)) && [[ ! -e $STATE/plymouth-theme ]]; then
+        plymouth-set-default-theme 2>/dev/null > "$STATE/plymouth-theme" || : > "$STATE/plymouth-theme"
+    fi
+    backup_file /etc/plymouth/plymouthd.conf
+    run rm -rf "$THEME_DIR"
+    run cp -R "$SRC/plymouth/penrose" "$THEME_DIR"
+    run install -Dm755 "${BASH_SOURCE[0]}" "$SELF_BIN"
+    if boot_ready; then
+        run plymouth-set-default-theme -R penrose
+        : > "$STATE/initramfs-rebuilt" 2>/dev/null || true
+        say "Boot splash installed and the boot image rebuilt." "Загрузочный экран установлен, образ загрузки пересобран."
+    else
+        run plymouth-set-default-theme penrose
+        say "Theme installed, but the boot image was NOT rebuilt: finish the ! items above, then run: sudo plymouth-set-default-theme -R penrose" \
+            "Тема установлена, но образ загрузки НЕ пересобран: сделай пункты ! выше, потом выполни: sudo plymouth-set-default-theme -R penrose"
+    fi
+    say "Roll back: sudo penrose-login uninstall" "Откат: sudo penrose-login uninstall"
+}
+
+boot_uninstall() {
+    need_root
+    [[ -d $THEME_DIR ]] || { say "Boot splash is not installed." "Загрузочный экран не установлен."; return 0; }
+    local prev=""; [[ -s $STATE/plymouth-theme ]] && prev=$(cat "$STATE/plymouth-theme")
+    local flag=""; [[ -e $STATE/initramfs-rebuilt ]] && flag="-R"
+    if command -v plymouth-set-default-theme >/dev/null && [[ -n $prev && -d /usr/share/plymouth/themes/$prev ]]; then
+        run plymouth-set-default-theme $flag "$prev"
+    fi
+    restore_file /etc/plymouth/plymouthd.conf
+    run rm -rf "$THEME_DIR"
+    run rm -f "$STATE/initramfs-rebuilt" "$STATE/plymouth-theme"
+    say "Boot splash rolled back." "Загрузочный экран откачен."
+}
+
+# ---- try (nested, safe) ---------------------------------------------------------
+try_greeter() {
+    command -v niri >/dev/null && command -v qs >/dev/null || die "Needs niri and quickshell." "Нужны niri и quickshell."
+    [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-} ]] || die "Run this inside your desktop: it opens a window, never your real session." "Запусти это внутри рабочего стола: откроется окно, а не твой настоящий сеанс."
+    local t; t=$(mktemp -d)
+    cat > "$t/niri.kdl" <<KDL
+hotkey-overlay { skip-at-startup; }
+animations { off; }
+spawn-at-startup "sh" "-c" "PENROSE_GREETER_MOCK=1 qs -p $SRC/quickshell/penrose/greeter.qml; niri msg action quit --skip-confirmation"
+binds {
+}
+KDL
+    say "Opening the login screen in a window. Password: penrose. Close the window to stop." \
+        "Открываю экран входа в окне. Пароль: penrose. Закрой окно, чтобы остановить."
+    niri -c "$t/niri.kdl" || true
+    rm -rf "$t"
+}
+
+status() {
+    say "Penrose login" "Вход Penrose"
+    [[ -d $SHARE ]] && say "  login screen files: installed" "  файлы экрана входа: установлены" || say "  login screen files: not installed" "  файлы экрана входа: не установлены"
+    local dm; dm=$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null || echo "-")
+    printf '  display-manager: %s\n' "$dm"
+    [[ -d $THEME_DIR ]] && say "  boot splash theme: installed" "  тема загрузки: установлена" || say "  boot splash theme: not installed" "  тема загрузки: не установлена"
+    say "Login screen needs:" "Для экрана входа нужно:"; check_greeter_deps && say "  all good" "  всё есть" || true
+    say "Boot splash needs:" "Для загрузочного экрана нужно:"; boot_ready && say "  all good" "  всё есть" || true
+}
+
+# ---- main -----------------------------------------------------------------------
+args=()
+for a in "$@"; do case $a in --dry-run) dry=1 ;; --yes) yes=1 ;; *) args+=("$a") ;; esac; done
+set -- "${args[@]:-}"
+case "${1:-status}:${2:-}" in
+    status:*) status ;;
+    try:*) try_greeter ;;
+    greeter:install) greeter_install ;;
+    greeter:uninstall) greeter_uninstall ;;
+    boot:install) boot_install ;;
+    boot:uninstall) boot_uninstall ;;
+    uninstall:*) greeter_uninstall; boot_uninstall ;;
+    *) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
