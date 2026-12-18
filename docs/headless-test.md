@@ -9,6 +9,7 @@ Yes, the real shell runs without a monitor, GPU or niri. `tools/headless-test.sh
 ```bash
 sudo tools/headless-test.sh setup   # once
 tools/headless-test.sh run          # bar, launcher, power menu, cheatsheet, settings -> headless-shots/
+tools/headless-test.sh multi        # 3 screens of different size/scale, hot-plug, lock on all -> headless-shots/multi/
 ```
 
 The run fails if the log has QML errors (bad types, missing modules).

@@ -61,4 +61,54 @@ run() {
   echo "OK: shots in $OUT"
 }
 
-case ${1:-run} in setup) setup;; run) run;; *) echo "usage: $0 setup|run"; exit 2;; esac
+# Several screens: 3 outputs of different size and scale, plugged in and out
+# while the shell runs. Checks bar and wallpaper on every screen, popups on
+# the focused one, the lock on all, and that nothing crashes on hot-unplug.
+multi() {
+  XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
+  export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+  export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8
+  export LD_LIBRARY_PATH=$QT/lib QT_PLUGIN_PATH=$QT/lib/qt6/plugins QML_IMPORT_PATH=$QT/lib/qt6/qml
+  export PATH=$OPT/qs/bin:$PATH
+  export PENROSE_WALLPAPER=$HERE/quickshell/penrose/assets/penrose-wallpaper.png
+  OUT=$OUT/multi; mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
+  cat > "$XDG_RUNTIME_DIR/sway.conf" <<CONF
+output HEADLESS-1 resolution 1920x1080 position 0 0
+CONF
+  sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$OUT/sway.log" 2>&1 & SWAY=$!
+  trap 'kill ${QS:-} ${LK:-} $SWAY 2>/dev/null || true' EXIT
+  for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
+  export WAYLAND_DISPLAY=wayland-1
+  sleep 1; export SWAYSOCK=$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock | head -1)
+  swaymsg create_output >/dev/null; swaymsg create_output >/dev/null
+  swaymsg output HEADLESS-2 mode 1280x720 scale 1.5 position 1920 0 >/dev/null
+  swaymsg output HEADLESS-3 mode 2160x1440 scale 2 position 0 1080 >/dev/null
+  swaymsg -t get_outputs | python3 -c 'import json,sys;[print(o["name"],o["rect"]) for o in json.load(sys.stdin)]'
+  local S=$HERE/quickshell/penrose/shell.qml
+  quickshell -p "$S" >"$OUT/qs.log" 2>&1 & QS=$!
+  sleep 12
+  shoot() { for o in HEADLESS-1 HEADLESS-2 HEADLESS-3; do grim -o $o "$OUT/$1-$o.png" 2>/dev/null || true; done; }
+  ipc() { quickshell -p "$S" ipc call "$@" >/dev/null 2>&1 || echo "ipc failed: $*"; }
+  shoot 1-start
+  # popups/launcher follow the focused output (no niri here, so screens[0])
+  ipc launcher toggle; sleep 3; shoot 2-launcher; ipc launcher toggle; sleep 1
+  # hot-unplug the middle screen, then plug a new one
+  swaymsg output HEADLESS-2 unplug >/dev/null 2>&1 || swaymsg output HEADLESS-2 disable >/dev/null; sleep 3; shoot 3-unplugged
+  ipc power toggle; sleep 3; shoot 4-power-after-unplug; ipc power toggle; sleep 1
+  swaymsg create_output >/dev/null; swaymsg output HEADLESS-4 mode 1600x900 position 1920 0 >/dev/null; sleep 4; shoot 5-replugged
+  kill -0 $QS 2>/dev/null || { echo "FAIL: shell crashed on hot-plug"; exit 1; }
+  # lock on every screen
+  quickshell -p "$HERE/quickshell/penrose/lock.qml" >"$OUT/lock.log" 2>&1 & LK=$!
+  sleep 6
+  quickshell -p "$HERE/quickshell/penrose/lock.qml" ipc call lock lock >/dev/null 2>&1 || echo "ipc failed: lock"
+  sleep 4; shoot 6-locked
+  swaymsg create_output >/dev/null; swaymsg output HEADLESS-5 mode 1024x768 position 3520 0 >/dev/null; sleep 4
+  for o in HEADLESS-1 HEADLESS-3 HEADLESS-4 HEADLESS-5; do grim -o $o "$OUT/7-lock-hotplug-$o.png" 2>/dev/null || true; done
+  if sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" "$OUT/lock.log" | grep -E "ERROR|TypeError|ReferenceError|is not installed" \
+      | grep -vE "pipewire.loop|Failed to create pipewire context"; then
+    echo "FAIL: QML errors above"; exit 1
+  fi
+  echo "OK: shots in $OUT"
+}
+
+case ${1:-run} in setup) setup;; run) run;; multi) multi;; *) echo "usage: $0 setup|run|multi"; exit 2;; esac

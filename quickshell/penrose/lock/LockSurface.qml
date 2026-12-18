@@ -32,6 +32,11 @@ Item {
         }
     }
 
+    // Small or scaled screens (1366x768, a 4K panel at 200%): the layout is
+    // drawn for about 1000x900 and shrinks to fit, so the password field is
+    // never pushed off the bottom edge.
+    readonly property real fit: Math.max(0.4, Math.min(1, height / (360 + card.height + 90), width / (120 + 760 + 60)))
+
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
@@ -60,8 +65,10 @@ Item {
     // Clock and date. The date hangs off the clock's baseline so the font's
     // internal leading does not open a big gap (board: 16 px).
     Item {
-        x: 120
-        y: 112
+        x: 120 * root.fit
+        y: 112 * root.fit
+        scale: root.fit
+        transformOrigin: Item.TopLeft
         width: Math.max(clockText.width, dateText.width)
         height: dateText.y + dateText.height
 
@@ -93,8 +100,10 @@ Item {
     // The card: an access pass with the password field under it.
     Item {
         id: card
-        x: 120
-        y: 360
+        x: 120 * root.fit
+        y: 360 * root.fit
+        scale: root.fit
+        transformOrigin: Item.TopLeft
         width: 760
         height: pass.height + 12 + passwordField.height
 
