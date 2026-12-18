@@ -58,6 +58,13 @@ Singleton {
         "power.screenOffAfterMin": 10,        // 0 = never
         "power.lockOnSleep": true,
 
+        "desktop.clock": true,                // widgets on the desktop
+        "desktop.system": true,
+        "desktop.notes": false,
+        "desktop.media": false,
+        "desktop.claude": false,
+        "desktop.locked": false,              // true = widgets cannot be dragged
+
         "system.osd": true,
         "system.polkit": true
     })

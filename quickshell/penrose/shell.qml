@@ -9,6 +9,7 @@ import Quickshell
 import qs.alerts
 import qs.bar
 import qs.clipboard
+import qs.desktop
 import qs.keys
 import qs.launcher
 import qs.notifications
@@ -63,7 +64,8 @@ ShellRoot {
     ScreenshotTool {}
     // Settings window: logo menu, IPC `settings toggle`, file ~/.config/penrose/settings.json.
     SettingsWindow {}
-    // Plugins: market window (IPC `plugins toggle`) and desktop widgets.
+    // Plugins: market window (IPC `plugins toggle`).
     MarketWindow {}
-    DesktopWidgets {}
+    // Desktop widgets (built-in and plugins); move them by the title strip.
+    DesktopLayer {}
 }

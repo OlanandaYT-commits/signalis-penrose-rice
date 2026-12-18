@@ -3,6 +3,7 @@ import Quickshell
 import qs.config
 import qs.services
 import qs.popups
+import qs.desktop
 
 // The content of the settings window: a list of sections on the left and
 // the settings of the chosen section on the right. Every change is saved at
@@ -12,7 +13,8 @@ Rectangle {
 
     signal closeRequested()
 
-    property int section: 0
+    // PENROSE_SETTINGS_SECTION opens a given page (used by the headless test).
+    property int section: Math.max(0, Math.min(9, Number(Quickshell.env("PENROSE_SETTINGS_SECTION") || 0)))
     readonly property var sections: [
         { title: Strings.t("Вид", "Appearance"), mark: "01" },
         { title: Strings.t("Панель", "Bar"), mark: "02" },
@@ -21,8 +23,9 @@ Rectangle {
         { title: Strings.t("Снимки экрана", "Screenshots"), mark: "05" },
         { title: Strings.t("Питание и блокировка", "Power and lock"), mark: "06" },
         { title: Strings.t("Окна системы", "System windows"), mark: "07" },
-        { title: Strings.t("Клавиши", "Keys"), mark: "08" },
-        { title: Strings.t("О программе", "About"), mark: "09" }
+        { title: Strings.t("Виджеты", "Widgets"), mark: "08" },
+        { title: Strings.t("Клавиши", "Keys"), mark: "09" },
+        { title: Strings.t("О программе", "About"), mark: "10" }
     ]
 
     color: Theme.surface
@@ -412,9 +415,52 @@ Rectangle {
                 }
             }
 
-            // 08 Keys
+            // 08 Widgets
             Column {
                 visible: root.section === 7
+                width: parent.width
+                SettingRow {
+                    title: Strings.t("Виджеты на рабочем столе", "Desktop widgets")
+                    description: Strings.t("Лежат под окнами и ничего не закрывают. Перетащи за верхнюю полоску, место запоминается. Новые виджеты можно ставить из маркета плагинов.", "They sit under the windows and cover nothing. Drag by the top strip; the place is remembered. More widgets come from the plugin market.")
+                }
+                SwitchRow { key: "desktop.clock"; title: Strings.t("Часы и дата", "Clock and date") }
+                SwitchRow { key: "desktop.system"; title: Strings.t("Нагрузка: процессор и память", "System load: processor and memory") }
+                SwitchRow {
+                    key: "desktop.notes"
+                    title: Strings.t("Заметка", "Note")
+                    description: Strings.t("Нажми внутрь и пиши, Esc выходит из поля. Хранится в ~/.local/share/penrose/notes.txt.", "Click inside and type; Esc leaves the field. Kept in ~/.local/share/penrose/notes.txt.")
+                }
+                SwitchRow { key: "desktop.media"; title: Strings.t("Плеер", "Player") }
+                SwitchRow { key: "desktop.claude"; title: Strings.t("Лимиты Claude", "Claude limits") }
+                Repeater {
+                    model: Plugins.installed.filter(p => p.type === "desktop")
+                    SwitchRow {
+                        required property var modelData
+                        custom: true
+                        current: modelData.enabled
+                        onFlipped: value => Plugins.setEnabled(modelData.id, value)
+                        title: Plugins.tr(modelData.name)
+                        description: Strings.t("Плагин", "Plugin") + " · " + modelData.author
+                    }
+                }
+                SwitchRow {
+                    key: "desktop.locked"
+                    title: Strings.t("Закрепить виджеты", "Lock the widgets in place")
+                    description: Strings.t("Тогда их нельзя случайно сдвинуть.", "So they cannot be dragged by accident.")
+                }
+                SettingRow {
+                    title: Strings.t("Расставить заново", "Arrange again")
+                    description: Strings.t("Забыть места: виджеты выстроятся у правого края.", "Forget the places: widgets line up along the right edge.")
+                    FlatButton {
+                        text: Strings.t("Сбросить места", "Reset places")
+                        onClicked: DesktopState.resetAll()
+                    }
+                }
+            }
+
+            // 09 Keys
+            Column {
+                visible: root.section === 8
                 width: parent.width
                 SettingRow {
                     title: Strings.t("Шпаргалка по клавишам", "Key cheat sheet")
@@ -440,9 +486,9 @@ Rectangle {
                 }
             }
 
-            // 09 About
+            // 10 About
             Column {
-                visible: root.section === 8
+                visible: root.section === 9
                 width: parent.width
                 SettingRow {
                     title: "Penrose"

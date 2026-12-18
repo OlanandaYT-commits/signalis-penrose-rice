@@ -1,6 +1,6 @@
 # Плагины Penrose / Penrose plugins
 
-Plugins add things to the shell: a widget in the bar or on the desktop. Anyone can write one, publish it in their own GitHub repository and ask for it to be listed in the market. The user sees the list under **logo menu → Плагины / Plugins** (or `qs -c penrose ipc call plugins toggle`) and installs with one click.
+Plugins add things to the shell: a widget in the bar or on the desktop (desktop widgets: see [widgets.md](widgets.md)). Anyone can write one, publish it in their own GitHub repository and ask for it to be listed in the market. The user sees the list under **logo menu → Плагины / Plugins** (or `qs -c penrose ipc call plugins toggle`) and installs with one click.
 
 ![market](plugins-market.png)
 
