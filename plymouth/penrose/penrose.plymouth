@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Penrose
+Description=Penrose boot screen: the tribar, a still progress bar. Nothing flashes or pulses.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/penrose
+ScriptFile=/usr/share/plymouth/themes/penrose/penrose.script

@@ -95,6 +95,13 @@ Singleton {
     readonly property string authFailed: ru ? "Не подошло, попробуй ещё раз" : "That did not work, try again"
     readonly property string authAs: ru ? "Пользователь" : "User"
 
+    // Login screen (greeter)
+    readonly property string signIn: ru ? "Вход" : "Sign in"
+    readonly property string signingIn: ru ? "Запуск сеанса…" : "Starting your session…"
+    readonly property string switchAccount: ru ? "Сменить учётную запись" : "Switch account"
+    readonly property string accountHint: ru ? "Стрелки: другая учётная запись" : "Arrow keys: another account"
+    readonly property string noAccounts: ru ? "Нет учётных записей для входа" : "No accounts to sign in"
+
     // Bar popups
     function t(ruText, enText) { return ru ? ruText : enText; }
     readonly property string powerMode: ru ? "Режим питания" : "Power mode"

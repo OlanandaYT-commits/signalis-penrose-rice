@@ -3,7 +3,7 @@
 Yes, the real shell runs without a monitor, GPU or niri. `tools/headless-test.sh` does it:
 
 - **Compositor:** sway 1.9 with the headless backend and pixman renderer (it speaks `wlr-layer-shell`, which Quickshell needs). niri itself is not used.
-- **Quickshell 0.3** built from source against **Qt 6.9** from conda-forge (Ubuntu 24.04 only ships Qt 6.4, too old). Build takes about 3 minutes on 4 cores.
+- **Quickshell 0.3** (with the greetd module for the login screen) built from source against **Qt 6.9** from conda-forge (Ubuntu 24.04 only ships Qt 6.4, too old). Build takes about 3 minutes on 4 cores.
 - **Desktop widgets:** the run enables all of them (temporary config/data dir) and `bar.png` shows them; see `docs/widgets.md`.
 - **Rendering:** `QT_QUICK_BACKEND=software`, screenshots with `grim`.
 
