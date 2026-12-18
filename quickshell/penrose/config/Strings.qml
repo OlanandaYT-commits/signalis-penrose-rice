@@ -123,4 +123,21 @@ Singleton {
     readonly property string keysFor: ru ? "Mod + клавиша" : "Mod + key"
     readonly property string keysNone: ru ? "На этой клавише ничего нет" : "Nothing on this key"
     readonly property string keysSource: ru ? "Собрано из настроек niri" : "Read from the niri config"
+
+    // Claude limits
+    readonly property string claudeLabel: "Claude"
+    readonly property string claudeTitle: ru ? "Лимиты Claude" : "Claude limits"
+    readonly property string claudeSession: ru ? "Сессия (5 часов)" : "Session (5 hours)"
+    readonly property string claudeWeek: ru ? "Неделя" : "Week"
+    readonly property string claudeShortSession: ru ? "5ч" : "5h"
+    readonly property string claudeShortWeek: ru ? "нед" : "wk"
+    readonly property string claudeResetsIn: ru ? "Сброс через" : "Resets in"
+    readonly property string claudeUsed: ru ? "использовано" : "used"
+    readonly property string claudeNoData: ru ? "Нет данных" : "No data"
+    readonly property string claudeNoDataNote: ru ? "Claude Code сообщает лимиты только подписчикам Pro и Max и только после первого ответа в сессии. Подключить: penrose-claude-usage install" : "Claude Code reports limits only to Pro and Max subscribers, after the first answer in a session. Set up: penrose-claude-usage install"
+    readonly property string claudeStale: ru ? "обновлено %1 мин назад" : "updated %1 min ago"
+    readonly property string claudeFresh: ru ? "Данные от Claude Code, обновляются во время работы" : "From Claude Code, updated while it runs"
+    readonly property string unitDay: ru ? " д " : " d "
+    readonly property string unitHour: ru ? " ч " : " h "
+    readonly property string unitMin: ru ? " мин" : " min"
 }

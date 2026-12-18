@@ -138,7 +138,7 @@ The session menu's **Sleep** locks first with whichever lock screen runs (Penros
 | `alerts/` | Low battery warning |
 | `notifications/` | Notification cards (the list lives in `popups/`, the daemon in `services/Notifications.qml`) |
 | `assets/` | Logo, lock screen wallpaper, the Tiny5 pixel font (`fonts/`, OFL) |
-| `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect` |
+| `bin/` | Helper scripts: `penrose-session` (lock, sleep), `penrose-logind-watch` (sleep events for the lock), `penrose-wifi-connect`, `penrose-claude-usage` (Claude limits for the bar widget) |
 
 ## Controls
 
@@ -204,3 +204,7 @@ Every change is written at once to `~/.config/penrose/settings.json` and applied
 The old variables still work and win over the file: `PENROSE_CLIPBOARD=off`, `PENROSE_CLIPBOARD_LIMIT_GB`, `PENROSE_OSD=off`, `PENROSE_POLKIT=off`, `PENROSE_REDUCE_MOTION=1`, `PENROSE_LANG`, `PENROSE_LOCK_AFTER`, `PENROSE_SCREEN_OFF_AFTER` (seconds) and `PENROSE_LOCK_ON_SLEEP=off`. A setting held by one is shown locked in the window with the variable's name.
 
 Settings marked "soon" in the window are saved but nothing reads them yet. Until then: the pixel look and night mode are switched in the quick panel, the screenshot options in the screenshot menu, and the theme by the system menu's **Colour theme**. Code reads a setting with `Settings.value("section.name")`.
+
+## Claude limits in the bar
+
+The "Claude 5ч 23% нед 41%" cell shows the 5-hour and 7-day usage of your Claude plan. The numbers come only from Claude Code itself: it passes `rate_limits` to its status line command, and `bin/penrose-claude-usage` saves them to `~/.cache/penrose/claude-usage.json`. Run `bin/penrose-claude-usage install` once (it backs up `~/.claude/settings.json` and keeps your old status line working); undo with `uninstall`. The numbers appear for claude.ai Pro/Max plans after the first answer in a session and refresh while Claude Code runs; a window whose reset time has passed is dropped. Turn the cell off in settings (`module.claude`).

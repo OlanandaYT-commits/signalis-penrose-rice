@@ -43,6 +43,7 @@ Singleton {
         "module.battery": true,
         "module.quick": true,
         "module.bell": true,
+        "module.claude": true,
 
         "clipboard.enabled": true,
         "clipboard.limitGb": 2,
