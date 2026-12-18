@@ -13,6 +13,7 @@ import qs.keys
 import qs.launcher
 import qs.notifications
 import qs.osd
+import qs.plugins
 import qs.polkit
 import qs.popups
 import qs.power
@@ -62,4 +63,7 @@ ShellRoot {
     ScreenshotTool {}
     // Settings window: logo menu, IPC `settings toggle`, file ~/.config/penrose/settings.json.
     SettingsWindow {}
+    // Plugins: market window (IPC `plugins toggle`) and desktop widgets.
+    MarketWindow {}
+    DesktopWidgets {}
 }
