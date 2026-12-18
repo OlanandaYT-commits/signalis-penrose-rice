@@ -36,6 +36,7 @@ Rectangle {
         spacing: 2
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             elide: Text.ElideRight
             text: Theme.profileName(root.profileId)
@@ -45,6 +46,7 @@ Rectangle {
             font.weight: root.current ? Font.DemiBold : Font.Normal
         }
         Text {
+            textFormat: Text.PlainText
             visible: root.showMood
             width: parent.width
             elide: Text.ElideRight

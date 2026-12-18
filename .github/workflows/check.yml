@@ -19,7 +19,8 @@ jobs:
         run: |
           shellcheck --version
           shellcheck install.sh tools/*.sh tests/*.sh \
-            quickshell/penrose/penrose-shell.sh quickshell/penrose/bin/*
+            quickshell/penrose/penrose-shell.sh \
+            $(grep -L 'env python' quickshell/penrose/bin/*)
       - name: niri profiles match their template
         run: tools/build-niri.sh --check
       - name: helper scripts

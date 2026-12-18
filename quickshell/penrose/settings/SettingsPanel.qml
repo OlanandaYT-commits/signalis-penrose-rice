@@ -192,6 +192,7 @@ Rectangle {
                     bottomPadding: 12
 
                     Text {
+                        textFormat: Text.PlainText
                         text: Strings.t("Цветовой профиль", "Colour profile")
                         color: Theme.fg
                         font.family: Theme.fontSans
@@ -199,6 +200,7 @@ Rectangle {
                         font.weight: Font.DemiBold
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.Wrap
                         text: Strings.t("Меняется сразу у панели, блокировки и программ (kitty, btop, GTK, Qt).", "Changes the bar, lock screen and programs (kitty, btop, GTK, Qt) at once.")
