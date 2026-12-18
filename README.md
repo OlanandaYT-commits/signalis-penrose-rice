@@ -35,7 +35,7 @@ Honest note: these are **renders of the shell's own windows** (the same QML, dra
 | ![Launcher](docs/screenshots/launcher.png)<br>Launcher | ![Key cheatsheet](docs/screenshots/keys.png)<br>Key cheatsheet from your Niri binds |
 | ![Screenshot menu and result cards](docs/screenshots/screenshot.png)<br>Screenshots: menu, result cards, QR and text reading | ![Music, quick settings, clipboard history](docs/screenshots/panels.png)<br>Music, quick settings, clipboard |
 
-Colour profiles (Penrose, Medbay, Amber, Poster, Frost), part of the settings and in review at the time of writing:
+Colour profiles (Penrose, Medbay, Amber, Poster, Frost), switched in the settings or in the logo menu (a preview render, not a live capture):
 
 ![Colour profiles](docs/screenshots/profiles.png)
 
