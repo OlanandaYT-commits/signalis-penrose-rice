@@ -79,7 +79,8 @@ CONF
   trap 'kill ${QS:-} ${LK:-} $SWAY 2>/dev/null || true' EXIT
   for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
   export WAYLAND_DISPLAY=wayland-1
-  sleep 1; export SWAYSOCK=$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock | head -1)
+  sleep 1
+  SWAYSOCK=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name "sway-ipc.*.sock" | head -1); export SWAYSOCK
   swaymsg create_output >/dev/null; swaymsg create_output >/dev/null
   swaymsg output HEADLESS-2 mode 1280x720 scale 1.5 position 1920 0 >/dev/null
   swaymsg output HEADLESS-3 mode 2160x1440 scale 2 position 0 1080 >/dev/null
