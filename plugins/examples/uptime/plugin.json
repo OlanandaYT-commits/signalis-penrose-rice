@@ -1,0 +1,12 @@
+{
+  "api": 1,
+  "id": "uptime",
+  "name": { "ru": "Время работы", "en": "Uptime" },
+  "description": { "ru": "Сколько компьютер включён: часы и минуты в панели. Читает /proc/uptime раз в минуту.", "en": "How long the computer has been on: hours and minutes in the bar. Reads /proc/uptime once a minute." },
+  "version": "1.0.0",
+  "author": "Penrose",
+  "homepage": "https://github.com/OlanandaYT-commits/signalis-penrose-rice",
+  "type": "bar",
+  "entry": "Main.qml",
+  "permissions": ["files"]
+}

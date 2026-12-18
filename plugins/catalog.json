@@ -1,0 +1,47 @@
+{
+  "plugins": [
+    {
+      "id": "uptime",
+      "name": {
+        "ru": "Время работы",
+        "en": "Uptime"
+      },
+      "description": {
+        "ru": "Сколько компьютер включён: часы и минуты в панели. Читает /proc/uptime раз в минуту.",
+        "en": "How long the computer has been on: hours and minutes in the bar. Reads /proc/uptime once a minute."
+      },
+      "version": "1.0.0",
+      "author": "Penrose",
+      "homepage": "https://github.com/OlanandaYT-commits/signalis-penrose-rice",
+      "type": "bar",
+      "permissions": [
+        "files"
+      ],
+      "repo": "OlanandaYT-commits/signalis-penrose-rice",
+      "commit": "b3e64d40d3fa63a069202737f8084045e9353cd7",
+      "path": "plugins/examples/uptime",
+      "sha256": "94da9b8d27eecb5977da6f15a5a0d52d6bcb0c1c40bb2aa6e8f3a341188c52cc"
+    },
+    {
+      "id": "desk-clock",
+      "name": {
+        "ru": "Часы на рабочем столе",
+        "en": "Desktop clock"
+      },
+      "description": {
+        "ru": "Большие часы и дата в углу рабочего стола. Ничего не читает и не запускает.",
+        "en": "A large clock and the date in a corner of the desktop. Reads and runs nothing."
+      },
+      "version": "1.0.0",
+      "author": "Penrose",
+      "homepage": "https://github.com/OlanandaYT-commits/signalis-penrose-rice",
+      "type": "desktop",
+      "anchor": "bottom-right",
+      "permissions": [],
+      "repo": "OlanandaYT-commits/signalis-penrose-rice",
+      "commit": "b3e64d40d3fa63a069202737f8084045e9353cd7",
+      "path": "plugins/examples/desk-clock",
+      "sha256": "b8c55a3fe84cd0cbb24813cdc7319a964b8d2128ac75e3bf8ff250e92e57c776"
+    }
+  ]
+}

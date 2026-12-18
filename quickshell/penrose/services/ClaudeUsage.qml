@@ -47,7 +47,7 @@ Singleton {
         const left = Math.max(0, w.resets_at - root.now);
         const d = Math.floor(left / 86400);
         const h = Math.floor((left % 86400) / 3600);
-        const m = Math.round((left % 3600) / 60);
+        const m = Math.floor((left % 3600) / 60);
         return d > 0 ? d + Strings.unitDay + h + Strings.unitHour
                      : (h > 0 ? h + Strings.unitHour + m + Strings.unitMin : m + Strings.unitMin);
     }

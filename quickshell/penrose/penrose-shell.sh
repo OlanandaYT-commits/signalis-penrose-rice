@@ -375,6 +375,7 @@ turn_on() {
     fi
     touch "$qs_dir/.penrose-shell"
     install -m755 "$qs_dir/penrose-shell.sh" "$bin"
+    ln -sf "$qs_dir/bin/penrose-plugin" "$(dirname "$bin")/penrose-plugin"
 
     say "Starting the bar with Niri"
     bar_env
@@ -537,7 +538,7 @@ case "${1:-}" in
             say "Removing $qs_dir and $bin"
             rm -rf "$qs_dir"
         fi
-        rm -f "$bin"
+        rm -f "$bin" "$(dirname "$bin")/penrose-plugin"
         ;;
     wallpaper)
         # Follow the colour profile (the shell calls this when it changes).
