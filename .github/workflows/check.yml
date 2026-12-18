@@ -26,6 +26,10 @@ jobs:
         run: tests/test-scripts.sh
       - name: install and uninstall in a scratch home
         run: tests/test-install.sh
+      - name: app colours match the palette
+        run: python3 tools/build-themes.py --check
+      - name: app colours install and roll back
+        run: tests/test-apps.sh
 
   qml:
     name: QML files
