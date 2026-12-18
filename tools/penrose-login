@@ -27,7 +27,7 @@ ETC=/etc/penrose-greeter
 SESSION_BIN=/usr/local/bin/penrose-greeter-session
 SELF_BIN=/usr/local/sbin/penrose-login
 THEME_DIR=/usr/share/plymouth/themes/penrose
-dry=0; yes=0; rebuild=0
+dry=0; yes=0
 
 case "${LC_ALL:-${LANG:-}}" in ru*) lang=ru ;; *) lang=en ;; esac
 m() { [[ $lang == ru ]] && printf '%s' "$2" || printf '%s' "$1"; }
@@ -70,7 +70,7 @@ check_greeter_deps() {
     if command -v qs >/dev/null && ! quickshell_has_greetd; then
         printf '  ✗ %s\n' "$(m "this Quickshell has no greetd module (build with -DSERVICE_GREETD=ON)" "в этом Quickshell нет модуля greetd (нужна сборка с -DSERVICE_GREETD=ON)")"; bad=1
     fi
-    fc-list 2>/dev/null | grep -qi 'IBM Plex Sans Condensed' \
+    grep -qi "IBM Plex Sans Condensed" <(fc-list 2>/dev/null) \
         || printf '  ! %s\n' "$(m "IBM Plex Sans Condensed is not installed system-wide: the login screen will use another font" "IBM Plex Sans Condensed не установлен для всей системы: экран входа возьмёт другой шрифт")"
     return $bad
 }
@@ -79,7 +79,7 @@ check_greeter_deps() {
 greeter_files() {
     run mkdir -p "$SHARE" "$ETC/xdg/penrose" /var/cache/penrose-greeter
     run rm -rf "$SHARE/penrose"
-    run cp -r "$SRC/quickshell/penrose" "$SHARE/penrose"
+    run cp -R "$SRC/quickshell/penrose" "$SHARE/penrose"
     run chown -R root:root "$SHARE"
     run chown greeter:greeter /var/cache/penrose-greeter
 
@@ -222,7 +222,7 @@ boot_ready() { # prints what is missing for the splash to be in the initramfs
     command -v plymouth-set-default-theme >/dev/null || { say "  ✗ plymouth is not installed" "  ✗ plymouth не установлен"; return 1; }
     grep -qE '\bsplash\b' /proc/cmdline || { say "  ! kernel option 'splash' is missing (add it to your boot loader)" "  ! в параметрах ядра нет 'splash' (добавь в загрузчик)"; miss=1; }
     if [[ -f /etc/mkinitcpio.conf ]]; then
-        grep -E '^HOOKS' /etc/mkinitcpio.conf | grep -q plymouth || { say "  ! the 'plymouth' hook is missing in /etc/mkinitcpio.conf HOOKS (after base udev, before encrypt)" "  ! в HOOKS файла /etc/mkinitcpio.conf нет plymouth (после base udev, до encrypt)"; miss=1; }
+        grep -q plymouth <(grep -E "^HOOKS" /etc/mkinitcpio.conf) || { say "  ! the 'plymouth' hook is missing in /etc/mkinitcpio.conf HOOKS (after base udev, before encrypt)" "  ! в HOOKS файла /etc/mkinitcpio.conf нет plymouth (после base udev, до encrypt)"; miss=1; }
     fi
     return $miss
 }
@@ -236,7 +236,7 @@ boot_install() {
     fi
     backup_file /etc/plymouth/plymouthd.conf
     run rm -rf "$THEME_DIR"
-    run cp -r "$SRC/plymouth/penrose" "$THEME_DIR"
+    run cp -R "$SRC/plymouth/penrose" "$THEME_DIR"
     run install -Dm755 "${BASH_SOURCE[0]}" "$SELF_BIN"
     if boot_ready; then
         run plymouth-set-default-theme -R penrose

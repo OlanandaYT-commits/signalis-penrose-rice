@@ -14,6 +14,15 @@ sudo tools/penrose-login boot install       # boot splash
 sudo penrose-login uninstall                # roll everything back
 ```
 
+## Step by step for a first try
+
+1. Look first, change nothing: `tools/penrose-login try` opens the login screen in a window (password `penrose`). Close the window to stop.
+2. Open a text console you can fall back to: press Ctrl+Alt+F3 once to check you can log in there, then Ctrl+Alt+F2 or F1 to come back to the desktop.
+3. Install the login screen: `sudo tools/penrose-login greeter install`. Nothing changes until you reboot.
+4. Reboot and log in. If the Penrose screen does not appear, you get a plain text login; sign in there.
+5. Want the old one back? `sudo penrose-login uninstall`, then reboot.
+6. The boot splash is separate: `sudo tools/penrose-login boot install`, and the same `uninstall` removes it.
+
 ## Login screen (greetd + Quickshell)
 
 - Needs `greetd`, `niri`, a Quickshell built with the greetd module (`-DSERVICE_GREETD=ON`), IBM Plex fonts installed system-wide.
