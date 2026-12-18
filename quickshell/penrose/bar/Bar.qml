@@ -6,7 +6,7 @@ import qs.services
 
 // Top bar for one screen, design "Протокол": 40 px on the surface colour.
 //   left:  logo, workspaces
-//   right: music, tray, keyboard layout, Wi-Fi, sound, CPU, memory, battery, quick panel, notifications, clock
+//   right: Claude limits, music, tray, keyboard layout, Wi-Fi, sound, CPU, memory, battery, quick panel, notifications, clock
 PanelWindow {
     id: bar
 
@@ -74,6 +74,10 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
+        ClaudeLimits {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.modelData.name
+        }
         NowPlaying {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.modelData.name

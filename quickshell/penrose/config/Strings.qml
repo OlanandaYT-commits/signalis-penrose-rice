@@ -123,4 +123,21 @@ Singleton {
     readonly property string keysFor: ru ? "Mod + клавиша" : "Mod + key"
     readonly property string keysNone: ru ? "На этой клавише ничего нет" : "Nothing on this key"
     readonly property string keysSource: ru ? "Собрано из настроек niri" : "Read from the niri config"
+
+    // Claude limits
+    readonly property string claudeLabel: "Claude"
+    readonly property string claudeTitle: ru ? "Лимиты Claude" : "Claude limits"
+    readonly property string claudeSession: ru ? "Сессия (5 часов)" : "Session (5 hours)"
+    readonly property string claudeWeek: ru ? "Неделя" : "Week"
+    readonly property string claudeShortSession: ru ? "5ч" : "5h"
+    readonly property string claudeShortWeek: ru ? "нед" : "wk"
+    readonly property string claudeResetsIn: ru ? "Сброс через" : "Resets in"
+    readonly property string claudeUsed: ru ? "использовано" : "used"
+    readonly property string claudeNoData: ru ? "Нет данных" : "No data"
+    readonly property string claudeNoDataNote: ru ? "Лимиты есть только у подписчиков Pro и Max. Нужен вход в Claude Code (файл ~/.claude/.credentials.json). Обновляются раз в 5 минут." : "Limits exist only for Pro and Max subscribers. Needs a Claude Code sign-in (~/.claude/.credentials.json). Refreshed every 5 minutes."
+    readonly property string claudeStale: ru ? "обновлено %1 мин назад" : "updated %1 min ago"
+    readonly property string claudeFresh: ru ? "Обновляется раз в 5 минут" : "Refreshed every 5 minutes"
+    readonly property string unitDay: ru ? " д " : " d "
+    readonly property string unitHour: ru ? " ч " : " h "
+    readonly property string unitMin: ru ? " мин" : " min"
 }

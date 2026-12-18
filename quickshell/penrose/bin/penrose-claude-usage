@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Claude usage limits for the Penrose bar.
+
+Claude Code hands the 5-hour and 7-day limit usage (rate_limits) to its
+status line command on standard input. This tool is that command: it saves
+the numbers to ~/.cache/penrose/claude-usage.json, which the bar widget reads,
+and passes the input on to the status line you had before, if any.
+
+  penrose-claude-usage hook        read Claude Code JSON on stdin, save it
+  penrose-claude-usage install     set it as the Claude Code status line (backs up settings)
+  penrose-claude-usage uninstall   restore the previous status line
+  penrose-claude-usage fetch       ask Anthropic for the limits now (needs a signed-in Claude Code)
+  penrose-claude-usage show        print what is saved
+
+Nothing is guessed: only numbers Claude Code itself reports are saved. They are
+reported for claude.ai Pro/Max subscribers, after the first answer of a session.
+"""
+import json, os, subprocess, sys, time, shutil
+import urllib.request, urllib.error
+from datetime import datetime, timezone
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"), "penrose", "claude-usage.json")
+CFG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "penrose", "claude-usage.json")
+SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
+ME = os.path.abspath(__file__)
+
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp%d" % os.getpid()
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=1)
+    os.replace(tmp, path)
+
+
+def window(rl, name):
+    w = rl.get(name)
+    if not isinstance(w, dict):
+        return None
+    p, r = w.get("used_percentage"), w.get("resets_at")
+    if not isinstance(p, (int, float)) or isinstance(p, bool):
+        return None
+    return {"used": max(0.0, float(p)), "resets_at": r if isinstance(r, (int, float)) else None}
+
+
+def hook():
+    raw = sys.stdin.read()
+    try:
+        data = json.loads(raw)
+        rl = data.get("rate_limits") or {}
+        out = {"updated": int(time.time()), "five_hour": window(rl, "five_hour"), "seven_day": window(rl, "seven_day")}
+        # Without rate_limits (API key, no answer yet) keep the last good numbers.
+        if out["five_hour"] or out["seven_day"]:
+            save(CACHE, out)
+    except Exception:
+        pass
+    chain = load(CFG).get("chain")
+    if chain:
+        try:
+            r = subprocess.run(chain, shell=True, input=raw, capture_output=True, text=True, timeout=5)
+            sys.stdout.write(r.stdout)
+            return
+        except Exception:
+            pass
+    print("")
+
+
+def fetch():
+    """Read the limits from Anthropic's usage endpoint, with the token Claude Code
+    keeps in ~/.claude/.credentials.json. The token goes only to api.anthropic.com
+    and is never saved or printed. This endpoint is not in Anthropic's public docs
+    (the status line input is), so it may change; the widget then just keeps
+    the last numbers from the status line."""
+    cred = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), ".credentials.json")
+    token = (load(cred).get("claudeAiOauth") or {}).get("accessToken")
+    if not token:
+        sys.exit("no Claude Code sign-in found")
+    req = urllib.request.Request("https://api.anthropic.com/api/oauth/usage", headers={
+        "Authorization": "Bearer " + token, "anthropic-beta": "oauth-2025-04-20",
+        "User-Agent": "penrose-claude-usage"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit("usage request failed: HTTP %d" % e.code)
+    except Exception as e:
+        sys.exit("usage request failed: %s" % type(e).__name__)
+
+    def conv(w):
+        if not isinstance(w, dict) or not isinstance(w.get("utilization"), (int, float)):
+            return None
+        r = w.get("resets_at")
+        try:
+            r = datetime.fromisoformat(r).astimezone(timezone.utc).timestamp() if r else None
+        except ValueError:
+            r = None
+        return {"used": max(0.0, float(w["utilization"])), "resets_at": r}
+
+    out = {"updated": int(time.time()), "five_hour": conv(data.get("five_hour")), "seven_day": conv(data.get("seven_day"))}
+    if out["five_hour"] or out["seven_day"]:
+        save(CACHE, out)
+
+
+def install():
+    s = load(SETTINGS)
+    old = s.get("statusLine")
+    cmd = "%s hook" % ME
+    if isinstance(old, dict) and old.get("command") == cmd:
+        print("already installed")
+        return
+    if os.path.exists(SETTINGS):
+        shutil.copy2(SETTINGS, SETTINGS + ".before-penrose-" + time.strftime("%Y%m%d%H%M%S"))
+    cfg = load(CFG)
+    prev = old.get("command") if isinstance(old, dict) else None
+    # A copy of this tool from another folder is not "the old status line":
+    # chaining to it would loop. Keep the chain that is already saved then.
+    if prev and prev.endswith("penrose-claude-usage hook"):
+        prev = cfg.get("chain")
+    cfg["chain"] = prev
+    save(CFG, cfg)
+    s["statusLine"] = {"type": "command", "command": cmd}
+    save(SETTINGS, s)
+    print("installed. Restart Claude Code. Undo: %s uninstall" % ME)
+
+
+def uninstall():
+    s = load(SETTINGS)
+    chain = load(CFG).get("chain")
+    if chain:
+        s["statusLine"] = {"type": "command", "command": chain}
+    else:
+        s.pop("statusLine", None)
+    save(SETTINGS, s)
+    print("restored")
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "show"
+    if cmd == "hook":
+        hook()
+    elif cmd == "fetch":
+        fetch()
+    elif cmd == "install":
+        install()
+    elif cmd == "uninstall":
+        uninstall()
+    else:
+        print(json.dumps(load(CACHE), indent=1))
+
+
+main()
