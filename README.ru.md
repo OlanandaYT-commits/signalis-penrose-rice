@@ -37,6 +37,9 @@
 | ![История буфера обмена](docs/screenshots/real/ru/clipboard.png)<br>История буфера обмена | ![Окно настроек](docs/screenshots/real/ru/settings.png)<br>Окно настроек |
 | ![Уведомления](docs/screenshots/real/ru/notifications.png)<br>Уведомления | ![Системное меню за логотипом](docs/screenshots/real/ru/system.png)<br>Системное меню за логотипом |
 
+По желанию, включается одной командой: экран входа (greetd) и экран загрузки (Plymouth) в том же стиле, с откатом. См. [docs/login.md](docs/login.md).
+
+
 ## Требования
 
 Исходный профиль создавался на CachyOS с Niri 26.04 и Noctalia 5.5. Публичные профили проверены с Niri 26.04 и Noctalia 5.6.0. Для шрифтов как на скриншоте установите IBM Plex Sans и IBM Plex Mono. Kitty, Brave, Dolphin и VSCodium необязательны. Если используете другие приложения, измените соответствующие сочетания клавиш и закреплённые приложения в лаунчере.

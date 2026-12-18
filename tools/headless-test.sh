@@ -26,7 +26,7 @@ setup() {
   cd qs-src
   cmake -GNinja -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT" \
     -DCMAKE_INSTALL_PREFIX="$OPT/qs" -DCRASH_HANDLER=OFF -DUSE_JEMALLOC=OFF -DNO_PCH=ON \
-    -DHYPRLAND=OFF -DX11=OFF -DSERVICE_GREETD=OFF -DNETWORK=OFF
+    -DHYPRLAND=OFF -DX11=OFF -DSERVICE_GREETD=ON -DNETWORK=OFF
   ninja -C build && ninja -C build install
   echo "setup done"
 }
@@ -52,6 +52,12 @@ run() {
     sleep 3; grim "$OUT/$n.png"
     quickshell -p "$S" ipc call "$n" toggle >/dev/null 2>&1 || true; sleep 1
   done
+  # Login screen (greeter) in mock mode: its own process, full-screen overlay.
+  kill $QS 2>/dev/null || true; wait $QS 2>/dev/null || true
+  PENROSE_GREETER_MOCK=1 quickshell -p "$HERE/quickshell/penrose/greeter.qml" >"$OUT/greeter.log" 2>&1 & QS=$!
+  sleep 8; grim "$OUT/greeter.png"
+  kill $QS 2>/dev/null || true; wait $QS 2>/dev/null || true
+  cat "$OUT/greeter.log" >> "$OUT/qs.log"
   # Lock screen is its own process; start it, shoot, unlock is not tested here.
   # QML errors fail the run. Missing D-Bus/niri/pipewire/brightnessctl are expected here.
   if sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" | grep -E "ERROR|TypeError|ReferenceError|is not installed|unavailable" \
