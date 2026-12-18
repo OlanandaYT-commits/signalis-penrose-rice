@@ -227,6 +227,7 @@ Rectangle {
                     description: Strings.t("Часы, рабочие столы и логотип остаются всегда. Некоторые части сами прячутся, когда не нужны (батарея на ПК, Wi-Fi без адаптера).", "Clock, workspaces and logo always stay. Some parts hide themselves when not needed (battery on a desktop PC, Wi-Fi without an adapter).")
                 }
                 SwitchRow { key: "module.claude"; title: Strings.t("Лимиты Claude", "Claude limits") }
+                SwitchRow { key: "claude.fetch"; title: Strings.t("Лимиты Claude: спрашивать у Anthropic (токен Claude Code)", "Claude limits: ask Anthropic (Claude Code token)") }
                 SwitchRow { key: "module.music"; title: Strings.t("Музыка", "Music") }
                 SwitchRow { key: "module.tray"; title: Strings.t("Значки программ (трей)", "App icons (tray)") }
                 SwitchRow {

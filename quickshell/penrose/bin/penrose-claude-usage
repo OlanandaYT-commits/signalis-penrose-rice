@@ -9,12 +9,15 @@ and passes the input on to the status line you had before, if any.
   penrose-claude-usage hook        read Claude Code JSON on stdin, save it
   penrose-claude-usage install     set it as the Claude Code status line (backs up settings)
   penrose-claude-usage uninstall   restore the previous status line
+  penrose-claude-usage fetch       ask Anthropic for the limits now (needs a signed-in Claude Code)
   penrose-claude-usage show        print what is saved
 
 Nothing is guessed: only numbers Claude Code itself reports are saved. They are
 reported for claude.ai Pro/Max subscribers, after the first answer of a session.
 """
 import json, os, subprocess, sys, time, shutil
+import urllib.request, urllib.error
+from datetime import datetime, timezone
 
 HOME = os.path.expanduser("~")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"), "penrose", "claude-usage.json")
@@ -71,6 +74,42 @@ def hook():
     print("")
 
 
+def fetch():
+    """Read the limits from Anthropic's usage endpoint, with the token Claude Code
+    keeps in ~/.claude/.credentials.json. The token goes only to api.anthropic.com
+    and is never saved or printed. This endpoint is not in Anthropic's public docs
+    (the status line input is), so it may change; the widget then just keeps
+    the last numbers from the status line."""
+    cred = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), ".credentials.json")
+    token = (load(cred).get("claudeAiOauth") or {}).get("accessToken")
+    if not token:
+        sys.exit("no Claude Code sign-in found")
+    req = urllib.request.Request("https://api.anthropic.com/api/oauth/usage", headers={
+        "Authorization": "Bearer " + token, "anthropic-beta": "oauth-2025-04-20",
+        "User-Agent": "penrose-claude-usage"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            data = json.load(r)
+    except urllib.error.HTTPError as e:
+        sys.exit("usage request failed: HTTP %d" % e.code)
+    except Exception as e:
+        sys.exit("usage request failed: %s" % type(e).__name__)
+
+    def conv(w):
+        if not isinstance(w, dict) or not isinstance(w.get("utilization"), (int, float)):
+            return None
+        r = w.get("resets_at")
+        try:
+            r = datetime.fromisoformat(r).astimezone(timezone.utc).timestamp() if r else None
+        except ValueError:
+            r = None
+        return {"used": max(0.0, float(w["utilization"])), "resets_at": r}
+
+    out = {"updated": int(time.time()), "five_hour": conv(data.get("five_hour")), "seven_day": conv(data.get("seven_day"))}
+    if out["five_hour"] or out["seven_day"]:
+        save(CACHE, out)
+
+
 def install():
     s = load(SETTINGS)
     old = s.get("statusLine")
@@ -108,6 +147,8 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "show"
     if cmd == "hook":
         hook()
+    elif cmd == "fetch":
+        fetch()
     elif cmd == "install":
         install()
     elif cmd == "uninstall":

@@ -68,6 +68,20 @@ Singleton {
         }
     }
 
+    // Without Claude Code running: ask Anthropic every 5 minutes with the
+    // sign-in Claude Code keeps (switch: settings "claude.fetch").
+    Process {
+        id: fetcher
+        command: [Quickshell.shellPath("bin/penrose-claude-usage"), "fetch"]
+    }
+    Timer {
+        interval: 300000
+        running: Settings.value("claude.fetch")
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: fetcher.running = true
+    }
+
     Timer {
         interval: 60000
         running: true
