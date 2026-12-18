@@ -32,7 +32,7 @@ setup() {
 }
 
 run() {
-  export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
+  XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
   export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
   export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8
   export LD_LIBRARY_PATH=$QT/lib QT_PLUGIN_PATH=$QT/lib/qt6/plugins QML_IMPORT_PATH=$QT/lib/qt6/qml
@@ -47,10 +47,10 @@ run() {
   quickshell -p "$S" >"$OUT/qs.log" 2>&1 & QS=$!
   sleep 12
   grim "$OUT/bar.png"
-  for w in "launcher toggle" "power toggle" "keys toggle" "settings toggle"; do
-    quickshell -p "$S" ipc call $w >/dev/null 2>&1 || echo "ipc failed: $w"
-    sleep 3; grim "$OUT/${w%% *}.png"
-    quickshell -p "$S" ipc call $w >/dev/null 2>&1 || true; sleep 1
+  for n in launcher power keys settings; do
+    quickshell -p "$S" ipc call "$n" toggle >/dev/null 2>&1 || echo "ipc failed: $n"
+    sleep 3; grim "$OUT/$n.png"
+    quickshell -p "$S" ipc call "$n" toggle >/dev/null 2>&1 || true; sleep 1
   done
   # Lock screen is its own process; start it, shoot, unlock is not tested here.
   # QML errors fail the run. Missing D-Bus/niri/pipewire/brightnessctl are expected here.
