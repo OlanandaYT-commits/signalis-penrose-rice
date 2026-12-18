@@ -81,7 +81,12 @@ def install():
     if os.path.exists(SETTINGS):
         shutil.copy2(SETTINGS, SETTINGS + ".before-penrose-" + time.strftime("%Y%m%d%H%M%S"))
     cfg = load(CFG)
-    cfg["chain"] = old.get("command") if isinstance(old, dict) else None
+    prev = old.get("command") if isinstance(old, dict) else None
+    # A copy of this tool from another folder is not "the old status line":
+    # chaining to it would loop. Keep the chain that is already saved then.
+    if prev and prev.endswith("penrose-claude-usage hook"):
+        prev = cfg.get("chain")
+    cfg["chain"] = prev
     save(CFG, cfg)
     s["statusLine"] = {"type": "command", "command": cmd}
     save(SETTINGS, s)
