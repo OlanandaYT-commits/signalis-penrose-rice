@@ -78,7 +78,6 @@ Canvas {
             }
             return rows.map(r => r.join(""));
         }
-            ".....#....."];
         case "note": return [
             "....#######",
             "....#######",
