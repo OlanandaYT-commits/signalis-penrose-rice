@@ -134,7 +134,7 @@ Singleton {
     readonly property string claudeResetsIn: ru ? "Сброс через" : "Resets in"
     readonly property string claudeUsed: ru ? "использовано" : "used"
     readonly property string claudeNoData: ru ? "Нет данных" : "No data"
-    readonly property string claudeNoDataNote: ru ? "Claude Code сообщает лимиты только подписчикам Pro и Max и только после первого ответа в сессии. Подключить: penrose-claude-usage install" : "Claude Code reports limits only to Pro and Max subscribers, after the first answer in a session. Set up: penrose-claude-usage install"
+    readonly property string claudeNoDataNote: ru ? "Claude Code сообщает лимиты только подписчикам Pro и Max и только после первого ответа в сессии. Если подключение уже сделано, перезапусти Claude Code и задай ему вопрос. Иначе: bin/penrose-claude-usage install" : "Claude Code reports limits only to Pro and Max subscribers, after the first answer in a session. If already set up, restart Claude Code and ask it something. Otherwise run bin/penrose-claude-usage install"
     readonly property string claudeStale: ru ? "обновлено %1 мин назад" : "updated %1 min ago"
     readonly property string claudeFresh: ru ? "Данные от Claude Code, обновляются во время работы" : "From Claude Code, updated while it runs"
     readonly property string unitDay: ru ? " д " : " d "
