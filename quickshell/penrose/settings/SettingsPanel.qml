@@ -423,6 +423,11 @@ Rectangle {
                     title: Strings.t("Виджеты на рабочем столе", "Desktop widgets")
                     description: Strings.t("Лежат под окнами и ничего не закрывают. Перетащи за верхнюю полоску, место запоминается. Новые виджеты можно ставить из маркета плагинов.", "They sit under the windows and cover nothing. Drag by the top strip; the place is remembered. More widgets come from the plugin market.")
                 }
+                SwitchRow {
+                    key: "desktop.enabled"
+                    title: Strings.t("Показывать виджеты", "Show widgets")
+                    description: Strings.t("Главный выключатель: выкл убирает весь слой виджетов. Или переменная PENROSE_WIDGETS=off.", "Master switch: off removes the whole widget layer. Or set PENROSE_WIDGETS=off.")
+                }
                 SwitchRow { key: "desktop.clock"; title: Strings.t("Часы и дата", "Clock and date") }
                 SwitchRow { key: "desktop.system"; title: Strings.t("Нагрузка: процессор и память", "System load: processor and memory") }
                 SwitchRow {

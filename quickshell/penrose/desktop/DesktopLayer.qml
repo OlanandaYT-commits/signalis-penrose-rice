@@ -38,7 +38,7 @@ Scope {
         id: win
 
         screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
-        visible: root.shown.length > 0
+        visible: Settings.value("desktop.enabled") && root.shown.length > 0
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "penrose-desktop"

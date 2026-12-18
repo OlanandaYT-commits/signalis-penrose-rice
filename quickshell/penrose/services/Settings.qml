@@ -58,6 +58,7 @@ Singleton {
         "power.screenOffAfterMin": 10,        // 0 = never
         "power.lockOnSleep": true,
 
+        "desktop.enabled": true,              // false = no desktop layer at all
         "desktop.clock": true,                // widgets on the desktop
         "desktop.system": true,
         "desktop.notes": false,
@@ -79,6 +80,7 @@ Singleton {
         "power.lockAfterMin": ["PENROSE_LOCK_AFTER", v => root._seconds(v)],
         "power.screenOffAfterMin": ["PENROSE_SCREEN_OFF_AFTER", v => root._seconds(v)],
         "power.lockOnSleep": ["PENROSE_LOCK_ON_SLEEP", v => v !== "off"],
+        "desktop.enabled": ["PENROSE_WIDGETS", v => v !== "off"],
         "system.osd": ["PENROSE_OSD", v => v !== "off"],
         "system.polkit": ["PENROSE_POLKIT", v => v !== "off"]
     })
