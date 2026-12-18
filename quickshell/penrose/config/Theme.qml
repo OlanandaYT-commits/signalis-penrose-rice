@@ -6,65 +6,48 @@ import Quickshell.Io
 import qs.services
 
 // Penrose design tokens.
-// Colours come from the same Penrose.json palette that Noctalia uses, so both
-// shells stay in sync while Noctalia is being replaced piece by piece.
-// The defaults below mirror noctalia/palettes/Penrose.json and are used until
-// the file loads, or when it is missing.
+// Colours come from the colour profile (config/Profiles.qml, generated from
+// tools/profiles.py by tools/build-themes.py).
 Singleton {
     id: root
 
-    // Palette lookup order:
-    //   1. $PENROSE_PALETTE (explicit override)
-    //   2. $XDG_CONFIG_HOME/noctalia/palettes/<paletteName>.json, where
-    //      paletteName follows Noctalia's custom colour scheme (Penrose by
-    //      default; the system menu can switch it)
-    readonly property string paletteDir: {
-        const xdg = Quickshell.env("XDG_CONFIG_HOME");
-        const base = xdg ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/noctalia/palettes";
+    // Colour profile: one of Profiles.order (penrose, medbay, amber, poster,
+    // frost). Chosen in the quick menu or the settings window, stored in
+    // settings.json as "appearance.theme", and followed live by every part of
+    // the shell, including the lock screen process.
+    readonly property string profile: {
+        const id = Settings.value("appearance.theme");
+        return Profiles.table[id] ? id : "penrose";
     }
-    property string paletteName: "Penrose"
-    readonly property string paletteStateFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/signalis-penrose/palette"
-    readonly property string palettePath: {
-        const override = Quickshell.env("PENROSE_PALETTE");
-        if (override)
-            return override;
-        return root.paletteDir + "/" + root.paletteName + ".json";
-    }
-    // Names of the palettes in paletteDir, for the theme switcher.
-    property var paletteNames: []
+    readonly property var profileColors: Profiles.table[profile]
+    readonly property bool light: profileColors.mode === "light"
+    readonly property var profileIds: Profiles.order
 
-    // Switch the colours of the bar and Noctalia together. Instant, no fade.
-    function setPalette(name) {
-        if (!name || name === root.paletteName)
+    // Display name and one-line mood of a profile, in the interface language.
+    function profileName(id) {
+        return Strings.t(Profiles.table[id].name[0], Profiles.table[id].name[1]);
+    }
+    function profileMood(id) {
+        return Strings.t(Profiles.table[id].mood[0], Profiles.table[id].mood[1]);
+    }
+
+    // Switch profile. Instant, no fade (nothing may flash). Programs that
+    // follow the profile (kitty, btop, GTK, Qt) are told after the shell.
+    function setProfile(id) {
+        if (!Profiles.table[id] || id === root.profile)
             return;
-        root.paletteName = name;
-        // Remembered here too, for when Noctalia does not run.
-        Quickshell.execDetached(["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf 'custom %s\\n' \"$2\" > \"$1\"; command -v noctalia >/dev/null && noctalia msg color-scheme-set custom \"$2\"", "sh", root.paletteStateFile, name]);
+        Settings.set("appearance.theme", id);
+        Quickshell.execDetached(["sh", "-c",
+            "tool=$(cat \"${XDG_STATE_HOME:-$HOME/.local/state}/signalis-penrose/apps/apply-path\" 2>/dev/null); " +
+            "[ -n \"$tool\" ] && [ -x \"$tool\" ] && \"$tool\" profile \"$1\"; " +
+            "command -v noctalia >/dev/null 2>&1 && noctalia msg color-scheme-set custom \"$2\"; " +
+            "command -v penrose-shell >/dev/null 2>&1 && penrose-shell wallpaper \"$1\"; true",
+            "sh", id, Profiles.table[id].name[1]]);
     }
 
-    // Follow the scheme Noctalia uses ("custom <name>") at start-up.
-    Process {
-        running: !Quickshell.env("PENROSE_PALETTE")
-        command: ["sh", "-c", "noctalia msg color-scheme-get 2>/dev/null || cat \"$2\" 2>/dev/null; echo; ls -1 \"$1\" 2>/dev/null | sed -n 's/\\.json$//p' | sed 's/^/palette /'", "sh", root.paletteDir, root.paletteStateFile]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const names = [];
-                let current = "";
-                for (const line of text.split("\n")) {
-                    const parts = line.trim().split(" ");
-                    if (parts[0] === "palette" && parts[1])
-                        names.push(line.trim().slice(8));
-                    else if (parts[0] === "custom" && parts[1])
-                        current = line.trim().slice(7);
-                }
-                root.paletteNames = names;
-                if (current !== "" && names.indexOf(current) >= 0)
-                    root.paletteName = current;
-            }
-        }
-    }
-
+    // PENROSE_PALETTE=file.json still loads a Noctalia-style palette over the
+    // profile (for trying colours by hand).
+    readonly property string palettePath: Quickshell.env("PENROSE_PALETTE")
     property var _palette: ({})
 
     function _pick(key, fallback) {
@@ -72,28 +55,26 @@ Singleton {
         return value ? value : fallback;
     }
 
-    // Material-style roles from Penrose.json ("dark" section).
-    // Note: QML forbids property names like "onSurface" (they parse as signal
-    // handlers), so on_* roles are exposed as fg*.
-    readonly property color primary: _pick("primary", "#DF6056")
-    readonly property color fgOnPrimary: _pick("on_primary", "#101413")
-    readonly property color secondary: _pick("secondary", "#ABBBB4")
-    readonly property color tertiary: _pick("tertiary", "#B8B786")
-    readonly property color error: _pick("error", "#F4977C")
-    readonly property color surface: _pick("surface", "#101413")
-    readonly property color fg: _pick("on_surface", "#E4DFD3")
-    readonly property color surfaceContainer: _pick("surface_container", "#19201E")
-    readonly property color fgVariant: _pick("on_surface_variant", "#ADB9B1")
-    readonly property color outline: _pick("outline_variant", "#45534C")
-    readonly property color hover: _pick("hover", "#303B35")
-    readonly property color shadow: _pick("shadow", "#000000")
-    // Not in Penrose.json roles; taken from its terminal section.
-    readonly property color fgFaint: "#788780"          // terminal bright black
-    readonly property color borderInactive: "#3B4741"   // terminal selection_bg
+    // Roles. Note: QML forbids property names like "onSurface" (they parse as
+    // signal handlers), so on_* roles are exposed as fg*.
+    readonly property color primary: _pick("primary", profileColors.accent)
+    readonly property color fgOnPrimary: _pick("on_primary", profileColors.on_accent)
+    readonly property color secondary: _pick("secondary", profileColors.secondary)
+    readonly property color tertiary: _pick("tertiary", profileColors.tertiary)
+    readonly property color error: _pick("error", profileColors.warn)
+    readonly property color surface: _pick("surface", profileColors.bg)
+    readonly property color fg: _pick("on_surface", profileColors.fg)
+    readonly property color surfaceContainer: _pick("surface_container", profileColors.panel)
+    readonly property color fgVariant: _pick("on_surface_variant", profileColors.fg2)
+    readonly property color outline: _pick("outline_variant", profileColors.line)
+    readonly property color hover: _pick("hover", profileColors.hover)
+    readonly property color shadow: "#000000"
+    readonly property color fgFaint: profileColors.faint
+    readonly property color borderInactive: profileColors.sel
 
-    // Dimmed text that is still readable on the surface: terminal bright
-    // black, 4.9:1 on #101413 (the palette's outline is only ~2.3:1).
-    readonly property color textMuted: fgFaint
+    // Dimmed text that is still readable on the surface (4.5:1 or more in
+    // every profile, checked by tools/profiles.py).
+    readonly property color textMuted: profileColors.muted
 
     // Typography (design "Протокол"):
     //   Plex Sans for text, Plex Sans Condensed for large figures (clock),
@@ -261,6 +242,9 @@ Singleton {
                 console.warn("Penrose: cannot parse palette", root.palettePath, e);
             }
         }
-        onLoadFailed: error => console.warn("Penrose: palette not found, using built-in colours:", root.palettePath)
+        onLoadFailed: error => {
+            if (root.palettePath)
+                console.warn("Penrose: palette not found:", root.palettePath);
+        }
     }
 }

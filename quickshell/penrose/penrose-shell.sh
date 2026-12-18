@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Turns the Penrose bar on in place of the Noctalia bar, and back.
 #
+#   penrose-shell.sh wallpaper  wallpaper of the current colour profile
 #   penrose-shell.sh on       Penrose bar, notifications and wallpaper, Noctalia keeps the rest
 #   penrose-shell.sh off      everything back as it was
 #   penrose-shell.sh status
@@ -83,15 +84,26 @@ msg() {
 }
 die() { printf '✗ %s\n' "$*" >&2; exit 1; }
 
+# Name of the colour profile in settings.json ("penrose" when unset).
+current_profile() {
+    local p
+    p="$(grep -o '"appearance.theme" *: *"[a-z]*"' "${XDG_CONFIG_HOME:-$HOME/.config}/penrose/settings.json" 2>/dev/null | sed 's/.*: *"\(.*\)"/\1/')"
+    case "$p" in medbay|amber|poster|frost) echo "$p" ;; *) echo penrose ;; esac
+}
+
 pick_wallpaper() {
+    local prof="${1:-penrose}" suffix=""
     # Pick the asset closest to the screen's aspect ratio.
     local size w h
     size="$(niri msg --json outputs 2>/dev/null | grep -o '"width":[0-9]*,"height":[0-9]*' | head -n1 || true)"
     w="${size#*\"width\":}"; w="${w%%,*}"; h="${size##*:}"
     if [[ -n "$w" && -n "$h" && "$h" -gt 0 ]] && (( w * 10 / h < 16 )); then
-        echo "$src/assets/penrose-wallpaper-2160x1440.png"   # 3:2
+        suffix="-2160x1440"   # 3:2
+    fi
+    if [[ "$prof" == penrose ]]; then
+        echo "$src/assets/penrose-wallpaper$suffix.png"
     else
-        echo "$src/assets/penrose-wallpaper.png"             # 16:10 and wider
+        echo "$src/assets/wallpapers/$prof$suffix.png"
     fi
 }
 
@@ -414,7 +426,7 @@ turn_on() {
     if [[ ! -f "$saved_wallpaper" ]] && ! noctalia_off; then
         noctalia msg wallpaper-get 2>/dev/null > "$saved_wallpaper" || true
     fi
-    cp "$(pick_wallpaper)" "$wallpaper"
+    cp "$(pick_wallpaper "$(current_profile)")" "$wallpaper"
     noctalia_off || noctalia msg wallpaper-set "$wallpaper" >/dev/null 2>&1 || true
 
     stop_bar
@@ -527,6 +539,17 @@ case "${1:-}" in
             rm -rf "$qs_dir"
         fi
         rm -f "$bin" "$(dirname "$bin")/penrose-plugin"
+        ;;
+    wallpaper)
+        # Follow the colour profile (the shell calls this when it changes).
+        # Without Noctalia the shell draws the wallpaper itself and follows the profile.
+        noctalia_off && exit 0
+        [[ -f "$saved_wallpaper" ]] || exit 0
+        prof="${2:-$(current_profile)}"
+        case "$prof" in penrose|medbay|amber|poster|frost) ;; *) exit 2 ;; esac
+        target="${wallpaper%.png}-$prof.png"
+        cp "$(pick_wallpaper "$prof")" "$target"
+        noctalia_off || noctalia msg wallpaper-set "$target" >/dev/null 2>&1 || true
         ;;
     status)
         if [[ -f "$noctalia_file" ]]; then echo "Penrose bar: on"; else echo "Penrose bar: off"; fi

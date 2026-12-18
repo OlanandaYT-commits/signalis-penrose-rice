@@ -27,9 +27,7 @@ Singleton {
 
     // Defaults for every key. The type of the default is the type of the key.
     readonly property var defaults: ({
-        "appearance.theme": "penrose",        // "penrose" | "replika"
-        "appearance.pixelMode": false,
-        "appearance.nightMode": "off",        // "off" | "soft" | "warm"
+        "appearance.theme": "penrose",        // colour profile: penrose | medbay | amber | poster | frost
         "appearance.reduceMotion": false,
         "appearance.language": "auto",        // "auto" | "ru" | "en"
 
@@ -55,8 +53,6 @@ Singleton {
 
         "notifications.dnd": false,
 
-        "screenshot.clickAction": "screen",   // "screen" | "window"
-        "screenshot.folder": "",              // empty = Pictures/Screenshots
 
         "power.lockAfterMin": 5,              // 0 = never
         "power.screenOffAfterMin": 10,        // 0 = never
