@@ -231,6 +231,21 @@ Card {
         }
     }
 
+    // Colour profile.
+    Column {
+        width: parent.width
+        spacing: 4
+
+        PopupText {
+            text: Strings.t("Цветовой профиль", "Colour profile")
+            color: Theme.fgVariant
+            font.pixelSize: 12
+        }
+        ProfilePicker {
+            width: parent.width
+        }
+    }
+
     Row {
         id: links
         width: parent.width

@@ -25,14 +25,24 @@
       "selection_bg": "#3B4741",
       "selection_fg": "#E4DFD3",
       "normal": {
-        "black": "#19201E", "red": "#DF6056", "green": "#A6BFAB",
-        "yellow": "#CFBC8C", "blue": "#9BACBD", "magenta": "#BDA1B1",
-        "cyan": "#94B9B6", "white": "#E4DFD3"
+        "black": "#19201E",
+        "red": "#DF6056",
+        "green": "#A6BFAB",
+        "yellow": "#CFBC8C",
+        "blue": "#9BACBD",
+        "magenta": "#BDA1B1",
+        "cyan": "#94B9B6",
+        "white": "#E4DFD3"
       },
       "bright": {
-        "black": "#788780", "red": "#F48A7F", "green": "#C6DCC7",
-        "yellow": "#E0D2AC", "blue": "#B8CADC", "magenta": "#D9BAC9",
-        "cyan": "#B4D2CF", "white": "#F3EEE5"
+        "black": "#788780",
+        "red": "#F48A7F",
+        "green": "#C6DCC7",
+        "yellow": "#E0D2AC",
+        "blue": "#B8CADC",
+        "magenta": "#D9BAC9",
+        "cyan": "#B4D2CF",
+        "white": "#F3EEE5"
       }
     }
   }
