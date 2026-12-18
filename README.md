@@ -4,9 +4,38 @@
 
 Looking for the orange-and-cyan setup? See the [SIGNALIS port for Hyprland](https://github.com/OlanandaYT-commits/i3-signalis/tree/hyprland/port).
 
-An unofficial SIGNALIS-inspired desktop theme for Niri and Noctalia. Penrose pairs a dark green palette with red focus accents, a compact top bar, and four named workspaces. The name comes from the Penrose-512, the small two-person scout ship of the game, and the shell plays its onboard terminal ([how the lore is used](docs/lore.md)).
+An unofficial SIGNALIS-inspired desktop for [Niri](https://github.com/YaLTeR/niri). Penrose pairs a dark green palette with red focus accents, four named workspaces, and **its own shell written for [Quickshell](https://quickshell.org)**: bar, launcher, lock screen, notifications, clipboard history, screenshots and a settings window. The name comes from the Penrose-512, the small two-person scout ship of the game, and the shell plays its onboard terminal ([how the lore is used](docs/lore.md)).
 
-![English profile with the Penrose launcher](docs/desktop-en.png)
+![A tour of Penrose: desktop, lock screen, launcher, key cheatsheet, screenshot menu](docs/penrose-tour-en.gif)
+
+<sub>The tour fades slowly between real captures and never flashes.</sub>
+
+## What you get
+
+- **Bar** on every screen: system menu behind the logo, workspaces, tray, music, keyboard layout, sound, Wi-Fi, CPU, memory, battery, a calendar behind the clock, and a Claude usage-limits cell.
+- **Launcher** with search, pinned apps (Alt+1…6) and recent folders.
+- **Lock screen** drawn as an access card, with PAM password check, Caps Lock warning, auto-lock and lock before sleep. It runs as its own process, so a bar crash cannot unlock anything.
+- **Screenshots** like ShareX: area, window or screen, a loupe, a timer, marks (arrow, box, pen, marker, text, numbers, pixelate), pin on screen, plus text recognition (Russian and English) and QR reading.
+- **Clipboard history** (cliphist) with search, filters, pinned texts and pictures.
+- **Notifications**, sound and brightness level, low-battery warning, administrator password window.
+- **Key cheatsheet** (`Mod+F1`): a drawn keyboard filled from your own Niri binds.
+- **Settings window**: look, bar parts, clipboard, power and lock, saved live.
+- **Colour profiles** and an optional pixel look; a smooth look is the default. Nothing blinks or flashes, and `PENROSE_REDUCE_MOTION=1` turns animations off.
+- **Colours for other programs**: kitty, btop, GTK, Qt and KDE apps, VSCodium.
+
+Your own Niri shortcuts always stay in charge: Penrose only adds keys that are free, and every file the installer touches is backed up first.
+
+## Screenshots
+
+Real captures from a nested Niri session (no flashing, animations off). The account name, Wi-Fi name and computer name are replaced with neutral ones; the clipboard and terminal text is made up.
+
+| | |
+| --- | --- |
+| ![Desktop and bar](docs/screenshots/real/en/desktop.png)<br>Desktop and bar | ![Lock screen: access card](docs/screenshots/real/en/lock.png)<br>Lock screen: access card |
+| ![Launcher](docs/screenshots/real/en/launcher.png)<br>Launcher | ![Key cheatsheet from your Niri binds](docs/screenshots/real/en/keys.png)<br>Key cheatsheet from your Niri binds |
+| ![Screenshot menu](docs/screenshots/real/en/shotmenu.png)<br>Screenshot menu | ![Quick settings and colour profiles](docs/screenshots/real/en/quick.png)<br>Quick settings and colour profiles |
+| ![Clipboard history](docs/screenshots/real/en/clipboard.png)<br>Clipboard history | ![Settings window](docs/screenshots/real/en/settings.png)<br>Settings window |
+| ![Notifications](docs/screenshots/real/en/notifications.png)<br>Notifications | ![System menu behind the logo](docs/screenshots/real/en/system.png)<br>System menu behind the logo |
 
 ## Requirements
 
