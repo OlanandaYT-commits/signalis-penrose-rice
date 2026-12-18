@@ -266,6 +266,10 @@ def installed_map():
 
 
 def cmd_list():
+    # The shell watches this file for changes made from a terminal, and a file
+    # that does not exist yet cannot be watched: make sure it is there.
+    if not os.path.exists(CONF):
+        write_json(CONF, {"enabled": []})
     en = set(enabled_ids())
     items = []
     for m in installed_map().values():

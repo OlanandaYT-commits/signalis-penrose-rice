@@ -103,6 +103,7 @@ Singleton {
             onStreamFinished: {
                 const v = root._parse(text);
                 root.installed = v && Array.isArray(v.plugins) ? v.plugins : [];
+                root._listedOnce = true;
             }
         }
     }
@@ -140,8 +141,11 @@ Singleton {
     }
 
     // Changes made from a terminal (penrose-plugin enable ...) show up too.
+    // Watched only after the first `list` has created the file: a file that
+    // does not exist yet cannot be watched.
+    property bool _listedOnce: false
     FileView {
-        path: root.configDir + "/plugins.json"
+        path: root._listedOnce ? root.configDir + "/plugins.json" : ""
         watchChanges: true
         printErrors: false
         onFileChanged: root.reload()
