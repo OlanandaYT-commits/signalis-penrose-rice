@@ -2,7 +2,7 @@ import QtQuick
 import qs.config
 import qs.services
 
-// Claude limits in the bar: "Claude 5ч 23% нед 41%". Static text, no motion.
+// Claude limits in the bar: [icon] 5ч 23% нед 41%. Static text, no motion.
 // Turns to the error colour from 90%. Shows a dash when there are no numbers.
 Module {
     id: root
@@ -16,9 +16,10 @@ Module {
     active: Popups.current === "claude" && Popups.screenName === screenName
     onClicked: Popups.toggle("claude", root, root.screenName)
 
-    BarText {
-        text: Strings.claudeLabel
-        color: Theme.fgVariant
+    PixelIcon {
+        anchors.verticalCenter: parent.verticalCenter
+        kind: "claude"
+        ink: root.warn ? Theme.error : (root.hovered || root.active ? Theme.fg : Theme.fgVariant)
     }
     BarText {
         visible: !ClaudeUsage.hasData

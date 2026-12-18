@@ -3,7 +3,7 @@ import qs.config
 
 // Small pixel-grid icons in the SIGNALIS terminal style, drawn from text
 // maps ('#' = lit pixel, '+' = dim pixel). Crisp at any scale, one colour.
-//   kind: "cpu", "memory", "speaker", "wifi", "bell", "note", "sliders"
+//   kind: "cpu", "memory", "speaker", "wifi", "bell", "note", "sliders", "claude"
 //   level: 0..1 for "speaker" (waves) and "wifi" (bars); off crosses them out
 Canvas {
     id: root
@@ -29,6 +29,18 @@ Canvas {
             ".#########.",
             "...#.#.#...",
             "...#.#.#..."];
+        case "claude": return [
+            ".....#.....",
+            ".#...#...#.",
+            "..#..#..#..",
+            "...#.#.#...",
+            "....###....",
+            "###########",
+            "....###....",
+            "...#.#.#...",
+            "..#..#..#..",
+            ".#...#...#.",
+            ".....#....."];
         case "memory": return [
             ".............",
             "#############",
