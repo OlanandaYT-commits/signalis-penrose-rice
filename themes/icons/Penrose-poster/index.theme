@@ -1,0 +1,20 @@
+[Icon Theme]
+Name=Penrose Poster
+Name[ru]=Penrose Плакат
+Comment=Folders and files in the colours of the Penrose profile "Poster"
+Inherits=Papirus-Dark,Papirus,Adwaita,breeze-dark,hicolor
+Directories=scalable/places,scalable/mimetypes
+
+[scalable/places]
+Context=Places
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+
+[scalable/mimetypes]
+Context=MimeTypes
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
