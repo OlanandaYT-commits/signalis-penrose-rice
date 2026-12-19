@@ -85,6 +85,53 @@ Singleton {
         toggler.running = true;
     }
 
+    // ---- Settings the plugins offer (plugin.json "settings") ----
+    // Kept in ~/.config/penrose/plugin-settings.json as {id: {key: value}}.
+    property var _stored: ({})
+
+    // Resolved values of one plugin: stored value, else the default.
+    // A stored value of the wrong type falls back to the default.
+    function settingsOf(id) {
+        const p = root.installed.find(x => x.id === id);
+        const res = {};
+        if (!p || !p.settings)
+            return res;
+        const mine = root._stored[id] || {};
+        for (const s of p.settings) {
+            const v = mine[s.key];
+            res[s.key] = (v !== undefined && typeof v === typeof s.default) ? v : s.default;
+        }
+        return res;
+    }
+
+    function setSetting(id, key, value) {
+        const p = root.installed.find(x => x.id === id);
+        const def = p && p.settings ? p.settings.find(s => s.key === key) : null;
+        if (!def || typeof value !== typeof def.default)
+            return;
+        if (typeof value === "string")
+            value = value.trim().substring(0, 200);
+        if (def.type === "number")
+            value = Math.max(def.min, Math.min(def.max, value));
+        const next = Object.assign({}, root._stored);
+        next[id] = Object.assign({}, next[id] || {});
+        next[id][key] = value;
+        root._stored = next;
+        settingsFile.setText(JSON.stringify(next, null, 2) + "\n");
+    }
+
+    FileView {
+        id: settingsFile
+        path: root.configDir + "/plugin-settings.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            const v = root._parse(text());
+            root._stored = v && !Array.isArray(v) ? v : ({});
+        }
+    }
+
     function _parse(text) {
         try {
             const v = JSON.parse(text);

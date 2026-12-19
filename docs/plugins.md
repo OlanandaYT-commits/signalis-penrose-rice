@@ -58,6 +58,22 @@ my-plugin/
 
 Размер задаёт `implicitWidth` (и `implicitHeight` для рабочего стола); высоту виджета панели ставит панель. **Модули оболочки не импортируются** (`import qs.…` запрещён), цвета берите из `theme`. Правила проекта: ничего не мигает и не вспыхивает, текст — `textFormat: Text.PlainText`, интерфейс на русском и английском. Примеры: [`plugins/examples/weather`](../plugins/examples/weather) (погода из Open-Meteo без ключей, права network/files/run-commands; город — клик по виджету), [`plugins/examples/uptime`](../plugins/examples/uptime) (панель, читает файл) и [`plugins/examples/desk-clock`](../plugins/examples/desk-clock) (рабочий стол, без прав).
 
+### Настройки плагина / Plugin settings
+
+Плагин может объявить свои настройки в `plugin.json`; они появятся в окне настроек Penrose, раздел **Плагины / Plugins**, а плагин получит значения в свойстве `settings` (`{ключ: значение}`), живьём. Значения хранятся в `~/.config/penrose/plugin-settings.json`. Типы: `text` (Enter сохраняет), `switch`, `choice` (`options: [{value, label}]`), `number` (`min`, `max`, `step`).
+
+A plugin can declare settings in `plugin.json`. They appear in the Penrose settings window, section **Plugins**, and the plugin gets the values live in a `settings` property. Types: `text`, `switch`, `choice`, `number`.
+
+```json
+"settings": [
+  { "key": "city", "type": "text", "default": "", "label": { "ru": "Город", "en": "City" }, "placeholder": "Moscow" },
+  { "key": "units", "type": "choice", "default": "c", "label": { "ru": "Градусы", "en": "Units" },
+    "options": [ { "value": "c", "label": "°C" }, { "value": "f", "label": "°F" } ] }
+]
+```
+
+Поле для ввода внутри виджета панели работать не будет: у панели нет фокуса клавиатуры. Всё, что вводят, делайте через `settings`. / A text field inside a bar widget cannot work: the bar never takes keyboard focus. Use `settings` for anything typed.
+
 4. Проверка и установка у себя:
 
 ```bash

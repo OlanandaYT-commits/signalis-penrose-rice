@@ -2,11 +2,20 @@
   "api": 1,
   "id": "weather",
   "name": { "ru": "Погода", "en": "Weather" },
-  "description": { "ru": "Температура и погода в панели. Без ключей: данные Open-Meteo. Нажми на виджет и впиши свой город. Город уходит на open-meteo.com, больше ничего.", "en": "Temperature and conditions in the bar. No keys: data from Open-Meteo. Click the widget and type your city. The city name is sent to open-meteo.com, nothing else." },
+  "description": { "ru": "Температура и погода в панели. Без ключей: данные Open-Meteo. Город пишется в настройках Penrose (раздел «Плагины»); клик по виджету открывает их. Город уходит на open-meteo.com, больше ничего.", "en": "Temperature and conditions in the bar. No keys: data from Open-Meteo. The city is set in Penrose settings (section Plugins); click the widget to open them. The city name is sent to open-meteo.com, nothing else." },
   "version": "1.0.0",
   "author": "Penrose",
   "homepage": "https://github.com/OlanandaYT-commits/signalis-penrose-rice",
   "type": "bar",
   "entry": "Main.qml",
-  "permissions": ["network", "files", "run-commands"]
+  "permissions": ["network", "files", "run-commands"],
+  "settings": [
+    { "key": "city", "type": "text", "default": "",
+      "label": { "ru": "Город", "en": "City" },
+      "description": { "ru": "Название города, как в обычном поиске. Нажми Enter.", "en": "City name, as in a normal search. Press Enter." },
+      "placeholder": "Moscow, Berlin…" },
+    { "key": "units", "type": "choice", "default": "c",
+      "label": { "ru": "Градусы", "en": "Units" },
+      "options": [ { "value": "c", "label": "°C" }, { "value": "f", "label": "°F" } ] }
+  ]
 }

@@ -14,7 +14,7 @@ Rectangle {
     signal closeRequested()
 
     // PENROSE_SETTINGS_SECTION opens a given page (used by the headless test).
-    property int section: Math.max(0, Math.min(9, Number(Quickshell.env("PENROSE_SETTINGS_SECTION") || 0)))
+    property int section: Math.max(0, Math.min(10, Number(Quickshell.env("PENROSE_SETTINGS_SECTION") || 0)))
     readonly property var sections: [
         { title: Strings.t("Вид", "Appearance"), mark: "01" },
         { title: Strings.t("Панель", "Bar"), mark: "02" },
@@ -24,13 +24,29 @@ Rectangle {
         { title: Strings.t("Питание и блокировка", "Power and lock"), mark: "06" },
         { title: Strings.t("Окна системы", "System windows"), mark: "07" },
         { title: Strings.t("Виджеты", "Widgets"), mark: "08" },
-        { title: Strings.t("Клавиши", "Keys"), mark: "09" },
-        { title: Strings.t("О программе", "About"), mark: "10" }
+        { title: Strings.t("Плагины", "Plugins"), mark: "09" },
+        { title: Strings.t("Клавиши", "Keys"), mark: "10" },
+        { title: Strings.t("О программе", "About"), mark: "11" }
     ]
 
     color: Theme.surface
     focus: true
-    Component.onCompleted: forceActiveFocus()
+    Component.onCompleted: {
+        forceActiveFocus();
+        root._takeRequest();
+    }
+
+    // Another part of the shell can ask for a page (IPC `settings plugins`).
+    function _takeRequest() {
+        if (Settings.requestedSection >= 0 && Settings.requestedSection < root.sections.length) {
+            root.section = Settings.requestedSection;
+            Settings.requestedSection = -1;
+        }
+    }
+    Connections {
+        target: Settings
+        function onRequestedSectionChanged() { root._takeRequest(); }
+    }
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
@@ -463,9 +479,58 @@ Rectangle {
                 }
             }
 
-            // 09 Keys
+            // 09 Plugins
             Column {
                 visible: root.section === 8
+                width: parent.width
+                SettingRow {
+                    title: Strings.t("Плагины", "Plugins")
+                    description: Strings.t("Установленные плагины, их выключатели и свои настройки (например город для погоды). Новые ставятся из маркета.", "Installed plugins, their switches and their own settings (for example the city for weather). Get more from the market.")
+                    FlatButton {
+                        text: Strings.t("Маркет", "Market")
+                        onClicked: {
+                            root.closeRequested();
+                            Plugins.windowOpen = true;
+                        }
+                    }
+                }
+                SettingRow {
+                    visible: Plugins.installed.length === 0
+                    title: Strings.t("Пока ничего не установлено", "Nothing installed yet")
+                    description: Strings.t("Открой маркет, чтобы поставить первый плагин.", "Open the market to install your first plugin.")
+                }
+                Repeater {
+                    model: Plugins.installed
+
+                    Column {
+                        id: pcard
+                        required property var modelData
+                        width: page.width
+
+                        SwitchRow {
+                            custom: true
+                            current: pcard.modelData.enabled
+                            onFlipped: value => Plugins.setEnabled(pcard.modelData.id, value)
+                            title: Plugins.tr(pcard.modelData.name) + "  ·  " + (pcard.modelData.type === "bar" ? Strings.t("панель", "bar") : Strings.t("рабочий стол", "desktop"))
+                            description: Plugins.tr(pcard.modelData.description)
+                        }
+                        Repeater {
+                            model: pcard.modelData.enabled ? pcard.modelData.settings : []
+                            PluginSettingRow {
+                                required property var modelData
+                                pluginId: pcard.modelData.id
+                                def: modelData
+                                width: pcard.width - 24
+                                x: 24
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 10 Keys
+            Column {
+                visible: root.section === 9
                 width: parent.width
                 SettingRow {
                     title: Strings.t("Шпаргалка по клавишам", "Key cheat sheet")
@@ -491,9 +556,9 @@ Rectangle {
                 }
             }
 
-            // 10 About
+            // 11 About
             Column {
-                visible: root.section === 9
+                visible: root.section === 10
                 width: parent.width
                 SettingRow {
                     title: "Penrose"

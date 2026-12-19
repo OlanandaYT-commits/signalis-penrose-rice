@@ -2,9 +2,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Bar widget "Weather". Data: Open-Meteo (free, no key). The city is kept in
-// $XDG_CONFIG_HOME/penrose/weather-city (usually ~/.config); click the widget to change it. Only the city
-// name is sent out, to geocoding-api.open-meteo.com; the coordinates it returns
+// Bar widget "Weather". Data: Open-Meteo (free, no key). The city is set in the
+// Penrose settings window (section "Plugins"; it arrives here as settings.city).
+// Older installs kept it in $XDG_CONFIG_HOME/penrose/weather-city; that file is
+// still read when no city is set. Only the city name is sent out, to geocoding-api.open-meteo.com; the coordinates it returns
 // go to api.open-meteo.com. Nothing blinks: text just changes every 30 minutes.
 Item {
     id: root
@@ -13,13 +14,15 @@ Item {
     property string lang: "en"
     property string screenName: ""
     property string pluginDir: ""
+    property var settings: ({})
 
-    property string city: ""
+    property string legacyCity: ""
+    readonly property string city: ((settings && settings.city) ? String(settings.city) : legacyCity).trim()
+    readonly property bool fahrenheit: !!settings && settings.units === "f"
     property string place: ""
     property real temp: NaN
     property int code: -1
     property string state: "nocity" // nocity | loading | ok | error
-    property bool editing: false
 
     readonly property string cityFile: (Quickshell.env("XDG_CONFIG_HOME") || ((Quickshell.env("HOME") ?? "") + "/.config")) + "/penrose/weather-city"
 
@@ -41,11 +44,13 @@ Item {
         if (state === "nocity") return ru("ГОРОД?", "CITY?");
         if (state === "loading") return "…";
         if (state === "error") return ru("нет данных", "no data");
-        const t = Math.round(temp);
+        const t = Math.round(fahrenheit ? temp * 9 / 5 + 32 : temp);
         return (t > 0 ? "+" : "") + t + "°  " + describe(code);
     }
 
-    implicitWidth: (editing ? field.width : row.implicitWidth) + 16
+    implicitWidth: row.implicitWidth + 16
+
+    onCityChanged: refresh()
 
     function get(url, done) {
         const x = new XMLHttpRequest();
@@ -83,13 +88,13 @@ Item {
         id: file
         path: root.cityFile
         printErrors: false
-        onLoaded: { root.city = text().split("\n")[0].trim().substring(0, 80); root.refresh(); }
-        onLoadFailed: { root.city = ""; root.state = "nocity"; }
+        onLoaded: root.legacyCity = text().split("\n")[0].trim().substring(0, 80)
+        onLoadFailed: root.legacyCity = ""
     }
 
     Process {
-        id: save
-        onExited: file.reload()
+        id: openSettings
+        command: ["qs", "-c", "penrose", "ipc", "call", "settings", "plugins"]
     }
 
     Timer {
@@ -101,7 +106,6 @@ Item {
 
     Row {
         id: row
-        visible: !root.editing
         anchors.centerIn: parent
         spacing: 6
         Text {
@@ -123,43 +127,9 @@ Item {
         }
     }
 
-    TextInput {
-        id: field
-        visible: root.editing
-        anchors.centerIn: parent
-        width: 140
-        color: root.theme.fg
-        font.family: root.theme.fontMono
-        font.pixelSize: 13
-        maximumLength: 80
-        selectByMouse: true
-        onAccepted: {
-            const c = text.trim();
-            root.editing = false;
-            if (c !== "") {
-                save.command = ["sh", "-c", "d=\"${XDG_CONFIG_HOME:-$HOME/.config}/penrose\"; mkdir -p \"$d\" && printf '%s\\n' \"$1\" > \"$d/weather-city\"", "sh", c];
-                save.running = true;
-            }
-        }
-        Keys.onEscapePressed: root.editing = false
-        onActiveFocusChanged: if (!activeFocus) root.editing = false
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.bottom
-            height: 1
-            color: root.theme.primary
-        }
-    }
-
     MouseArea {
         anchors.fill: parent
-        visible: !root.editing
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            field.text = root.city;
-            root.editing = true;
-            field.forceActiveFocus();
-        }
+        onClicked: openSettings.running = true
     }
 }

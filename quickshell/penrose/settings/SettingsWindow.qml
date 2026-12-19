@@ -20,6 +20,11 @@ Scope {
         function open(): void {
             Settings.windowOpen = true;
         }
+        // Opens the window on the "Plugins" page (the weather widget uses it).
+        function plugins(): void {
+            Settings.requestedSection = 8;
+            Settings.windowOpen = true;
+        }
         function hide(): void {
             Settings.windowOpen = false;
         }
