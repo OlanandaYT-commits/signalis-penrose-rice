@@ -1,0 +1,12 @@
+{
+  "api": 1,
+  "id": "weather",
+  "name": { "ru": "Погода", "en": "Weather" },
+  "description": { "ru": "Температура и погода в панели. Без ключей: данные Open-Meteo. Нажми на виджет и впиши свой город. Город уходит на open-meteo.com, больше ничего.", "en": "Temperature and conditions in the bar. No keys: data from Open-Meteo. Click the widget and type your city. The city name is sent to open-meteo.com, nothing else." },
+  "version": "1.0.0",
+  "author": "Penrose",
+  "homepage": "https://github.com/OlanandaYT-commits/signalis-penrose-rice",
+  "type": "bar",
+  "entry": "Main.qml",
+  "permissions": ["network", "files", "run-commands"]
+}

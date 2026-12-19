@@ -56,7 +56,7 @@ my-plugin/
 | `screenName` | имя экрана |
 | `pluginDir` | папка плагина |
 
-Размер задаёт `implicitWidth` (и `implicitHeight` для рабочего стола); высоту виджета панели ставит панель. **Модули оболочки не импортируются** (`import qs.…` запрещён), цвета берите из `theme`. Правила проекта: ничего не мигает и не вспыхивает, текст — `textFormat: Text.PlainText`, интерфейс на русском и английском. Примеры: [`plugins/examples/uptime`](../plugins/examples/uptime) (панель, читает файл) и [`plugins/examples/desk-clock`](../plugins/examples/desk-clock) (рабочий стол, без прав).
+Размер задаёт `implicitWidth` (и `implicitHeight` для рабочего стола); высоту виджета панели ставит панель. **Модули оболочки не импортируются** (`import qs.…` запрещён), цвета берите из `theme`. Правила проекта: ничего не мигает и не вспыхивает, текст — `textFormat: Text.PlainText`, интерфейс на русском и английском. Примеры: [`plugins/examples/weather`](../plugins/examples/weather) (погода из Open-Meteo без ключей, права network/files/run-commands; город — клик по виджету), [`plugins/examples/uptime`](../plugins/examples/uptime) (панель, читает файл) и [`plugins/examples/desk-clock`](../plugins/examples/desk-clock) (рабочий стол, без прав).
 
 4. Проверка и установка у себя:
 
