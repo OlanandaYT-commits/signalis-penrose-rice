@@ -20,6 +20,6 @@ Settings → **Виджеты / Widgets** turns each one on or off.
 **Make your own:** a desktop plugin ([plugins.md](plugins.md)) gets the same card, strip and dragging for free; it only supplies the content and its size (`implicitWidth` / `implicitHeight`). The `anchor` field of `plugin.json` is no longer used for placing (kept for old plugins).
 
 Test without a screen: `tools/headless-test.sh run` turns every widget on (own temporary config) and takes `bar.png`.
-Not checked in the cloud (needs niri on a real screen): that clicks fall through the empty desktop, that the note takes keyboard focus, dragging with a real mouse.
+`tools/headless-test.sh widgets` drags a card with a virtual mouse and checks that a press on the empty desktop does nothing. Not checked in the cloud (needs niri on a real screen): that clicks really fall through to windows behind, and that the note takes keyboard focus.
 
 **Turn it all off:** Settings → Widgets → "Show widgets", or `PENROSE_WIDGETS=off` in the environment of `qs -c penrose`, or `"desktop.enabled": false` in `~/.config/penrose/settings.json`. The layer window is then not created at all (use this if clicks on the empty desktop misbehave on your compositor).

@@ -100,6 +100,10 @@ Scope {
                 property real dragY: 0
                 property real grabX: 0
                 property real grabY: 0
+                // This card's part of the window that takes the mouse.
+                readonly property Region region: Region {
+                    item: card
+                }
 
                 title: modelData.title
                 movable: !Settings.value("desktop.locked")
@@ -175,30 +179,27 @@ Scope {
             }
         }
 
-        // One input region per card.
-        Instantiator {
-            id: maskMaker
-            model: root.shown
-            delegate: Region {
-                required property int index
-                item: rep.itemAt(index)
-            }
-            onObjectAdded: masks.refresh()
-            onObjectRemoved: masks.refresh()
-        }
+        // The input regions are the cards' own (card.region), collected
+        // whenever a card appears or goes. (They used to be made by an
+        // Instantiator that looked a card up once, before it existed, so
+        // every region stayed empty and no click ever reached a widget.)
         QtObject {
             id: masks
             property var list: []
             function refresh() {
                 const l = [];
-                for (let i = 0; i < maskMaker.count; i++)
-                    l.push(maskMaker.objectAt(i));
+                for (let i = 0; i < rep.count; i++) {
+                    const it = rep.itemAt(i);
+                    if (it)
+                        l.push(it.region);
+                }
                 masks.list = l;
             }
         }
         Connections {
             target: rep
             function onItemAdded() { Qt.callLater(masks.refresh); }
+            function onCountChanged() { Qt.callLater(masks.refresh); }
             function onItemRemoved() { Qt.callLater(masks.refresh); }
         }
     }

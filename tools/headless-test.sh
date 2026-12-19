@@ -127,4 +127,37 @@ CONF
   echo "OK: shots in $OUT"
 }
 
-case ${1:-run} in setup) setup;; run) run;; multi) multi;; *) echo "usage: $0 setup|run|multi"; exit 2;; esac
+# Mouse on the desktop widgets: a virtual pointer drags the clock card and
+# presses outside any card (must do nothing). Guards the input mask.
+widgets() {
+  XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
+  export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+  export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8
+  export LD_LIBRARY_PATH=$QT/lib QT_PLUGIN_PATH=$QT/lib/qt6/plugins QML_IMPORT_PATH=$QT/lib/qt6/qml
+  export PATH=$OPT/qs/bin:$PATH
+  mkdir -p "$OUT"
+  local B=$OPT/vptr
+  if [ ! -x "$B/vptr" ]; then
+    mkdir -p "$B"
+    curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
+    wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
+  fi
+  T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
+  mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose"
+  echo 'output HEADLESS-1 resolution 1920x1080' > "$XDG_RUNTIME_DIR/sway.conf"
+  sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$OUT/sway.log" 2>&1 & SWAY=$!
+  trap 'kill ${QS:-} $SWAY 2>/dev/null || true' EXIT
+  for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
+  export WAYLAND_DISPLAY=wayland-1
+  quickshell -p "$HERE/quickshell/penrose/shell.qml" >"$OUT/qs.log" 2>&1 & QS=$!
+  sleep 12
+  "$B/vptr" abs 500 500 sleep 300 down sleep 200 abs 800 600 sleep 200 up sleep 300
+  [ ! -f "$XDG_CONFIG_HOME/penrose/widgets.json" ] || { echo "FAIL: click on empty desktop moved a widget"; exit 1; }
+  "$B/vptr" abs 1780 70 sleep 300 down sleep 200 abs 1500 200 sleep 100 abs 1000 400 sleep 200 up sleep 300
+  sleep 1; grim "$OUT/widgets-dragged.png"
+  grep -q '"clock"' "$XDG_CONFIG_HOME/penrose/widgets.json" 2>/dev/null || { echo "FAIL: widgets do not take the mouse (drag did nothing)"; exit 1; }
+  echo "OK: widgets take the mouse, the empty desktop does not"
+}
+
+case ${1:-run} in setup) setup;; run) run;; multi) multi;; widgets) widgets;; *) echo "usage: $0 setup|run|multi|widgets"; exit 2;; esac
