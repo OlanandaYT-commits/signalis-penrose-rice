@@ -227,9 +227,34 @@ boot_ready() { # prints what is missing for the splash to be in the initramfs
     return $miss
 }
 
+rebuild_initramfs() { # rebuild the boot image with whatever tool this system has
+    if command -v mkinitcpio >/dev/null; then run mkinitcpio -P
+    elif command -v dracut >/dev/null; then run dracut --regenerate-all --force
+    elif command -v update-initramfs >/dev/null; then run update-initramfs -u -k all
+    else say "  ! no tool found to rebuild the boot image: rebuild it yourself" "  ! не нашёл программу пересборки образа загрузки: пересобери его сам"; return 1; fi
+}
+
+save_boot_images() { # copy the current boot images aside, once, so they can be put back by hand
+    local d="$STATE/boot-images" f
+    ((dry)) && { printf '  [dry-run] copy /boot/initramfs* to %s\n' "$d"; return; }
+    [[ -d $d ]] && return
+    mkdir -p "$d"
+    for f in /boot/initramfs-* /boot/initrd.img-*; do [[ -f $f ]] && cp -a "$f" "$d/" || true; done
+}
+
 boot_install() {
     need_root
     command -v plymouth-set-default-theme >/dev/null || die "Plymouth is not installed (pacman -S plymouth). Nothing changed." "Plymouth не установлен (pacman -S plymouth). Ничего не изменено."
+    if ((!yes && !dry)); then
+        say "This installs the Penrose boot splash. If the system is ready, the boot image is rebuilt (a few seconds)." \
+            "Это ставит загрузочную заставку Penrose. Если система готова, пересоберётся образ загрузки (несколько секунд)."
+        say "The current boot images are copied to $STATE/boot-images first." \
+            "Нынешние образы загрузки сначала копируются в $STATE/boot-images."
+        say "Roll back from a text console (Ctrl+Alt+F3) or a live USB: sudo penrose-login uninstall" \
+            "Откат из текстовой консоли (Ctrl+Alt+F3) или с загрузочной флешки: sudo penrose-login uninstall"
+        read -r -p "$(m "Type yes to continue: " "Напиши yes, чтобы продолжить: ")" a
+        [[ $a == yes ]] || die "Cancelled, nothing changed." "Отменено, ничего не изменено."
+    fi
     run mkdir -p "$STATE"
     if ! ((dry)) && [[ ! -e $STATE/plymouth-theme ]]; then
         plymouth-set-default-theme 2>/dev/null > "$STATE/plymouth-theme" || : > "$STATE/plymouth-theme"
@@ -239,13 +264,14 @@ boot_install() {
     run cp -R "$SRC/plymouth/penrose" "$THEME_DIR"
     run install -Dm755 "${BASH_SOURCE[0]}" "$SELF_BIN"
     if boot_ready; then
+        save_boot_images
         run plymouth-set-default-theme -R penrose
-        : > "$STATE/initramfs-rebuilt" 2>/dev/null || true
+        ((dry)) || : > "$STATE/initramfs-rebuilt"
         say "Boot splash installed and the boot image rebuilt." "Загрузочный экран установлен, образ загрузки пересобран."
     else
         run plymouth-set-default-theme penrose
-        say "Theme installed, but the boot image was NOT rebuilt: finish the ! items above, then run: sudo plymouth-set-default-theme -R penrose" \
-            "Тема установлена, но образ загрузки НЕ пересобран: сделай пункты ! выше, потом выполни: sudo plymouth-set-default-theme -R penrose"
+        say "Theme installed, but the boot image was NOT rebuilt: finish the ! items above, then run: sudo penrose-login boot install" \
+            "Тема установлена, но образ загрузки НЕ пересобран: сделай пункты ! выше, потом снова: sudo penrose-login boot install"
     fi
     say "Roll back: sudo penrose-login uninstall" "Откат: sudo penrose-login uninstall"
 }
@@ -254,14 +280,18 @@ boot_uninstall() {
     need_root
     [[ -d $THEME_DIR ]] || { say "Boot splash is not installed." "Загрузочный экран не установлен."; return 0; }
     local prev=""; [[ -s $STATE/plymouth-theme ]] && prev=$(cat "$STATE/plymouth-theme")
-    local flag=""; [[ -e $STATE/initramfs-rebuilt ]] && flag="-R"
+    local rebuilt=0; [[ -e $STATE/initramfs-rebuilt ]] && rebuilt=1
     if command -v plymouth-set-default-theme >/dev/null && [[ -n $prev && -d /usr/share/plymouth/themes/$prev ]]; then
-        run plymouth-set-default-theme $flag "$prev"
+        if ((rebuilt)); then run plymouth-set-default-theme -R "$prev"; else run plymouth-set-default-theme "$prev"; fi
+    else
+        restore_file /etc/plymouth/plymouthd.conf
+        if ((rebuilt)); then rebuild_initramfs || true; fi
     fi
     restore_file /etc/plymouth/plymouthd.conf
     run rm -rf "$THEME_DIR"
     run rm -f "$STATE/initramfs-rebuilt" "$STATE/plymouth-theme"
     say "Boot splash rolled back." "Загрузочный экран откачен."
+    say "(Copies of the old boot images stay in $STATE/boot-images.)" "(Копии старых образов загрузки остались в $STATE/boot-images.)"
 }
 
 # ---- try (nested, safe) ---------------------------------------------------------

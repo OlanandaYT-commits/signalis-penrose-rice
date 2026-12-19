@@ -47,6 +47,8 @@ run() {
   printf 'Buy milk\nFinish the widgets' > "$XDG_DATA_HOME/penrose/notes.txt"
   echo "{\"updated\":$(date +%s),\"five_hour\":{\"used\":37,\"resets_at\":$(( $(date +%s) + 7200 ))},\"seven_day\":{\"used\":62,\"resets_at\":$(( $(date +%s) + 300000 ))}}" > "$XDG_CACHE_HOME/penrose/claude-usage.json"
   "$HERE/quickshell/penrose/bin/penrose-plugin" install-local "$HERE/plugins/examples/desk-clock" >/dev/null || echo "plugin install failed"
+  "$HERE/quickshell/penrose/bin/penrose-plugin" install-local "$HERE/plugins/examples/weather" >/dev/null || echo "weather plugin install failed"
+  echo Moscow > "$XDG_CONFIG_HOME/penrose/weather-city"   # the cloud has no route to Open-Meteo: expect the "no data" state
   echo 'output HEADLESS-1 resolution 1920x1080' > "$XDG_RUNTIME_DIR/sway.conf"
   sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$OUT/sway.log" 2>&1 & SWAY=$!
   trap 'kill ${QS:-} $SWAY 2>/dev/null || true' EXIT

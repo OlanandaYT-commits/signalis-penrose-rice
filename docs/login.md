@@ -36,6 +36,8 @@ sudo penrose-login uninstall                # roll everything back
 ## Boot splash (Plymouth)
 
 - Theme in `plymouth/penrose/`: the tribar, the name and a still progress bar that only grows. A disk-password (LUKS) prompt in Russian and English. PNGs are built by `tools/build-plymouth.py`.
+- `boot install` asks for `yes` first (or `--yes`). Before it rebuilds the boot image it copies the current images to `/var/lib/penrose-login/boot-images`. `uninstall` puts the old theme back and rebuilds the image again.
+- Check first, change nothing: `tools/penrose-login boot install --dry-run`. Keep a text console (Ctrl+Alt+F3) or a live USB in reach on the first reboot; if the splash misbehaves, press Esc or boot once with `plymouth.enable=0` in the kernel line.
 - It must be in the boot image. The tool checks this and only rebuilds the image when it is ready: Plymouth installed, `splash` in the kernel options, the `plymouth` hook in `/etc/mkinitcpio.conf` (Arch). If something is missing it installs the theme, tells you exactly what to add, and does not rebuild.
 
 ![Boot splash layout (drawn from the theme PNGs, not a real Plymouth run)](login-plymouth-layout.png)
