@@ -94,6 +94,10 @@ Singleton {
     // settings/SettingsWindow.qml toggles the same flag.
     property bool windowOpen: false
 
+    // A page the window should show next (its id, like "plugins" or
+    // "sound"); the window takes it and sets it back to "".
+    property string requestedPage: ""
+
     // Seconds in the old variables, minutes in the file.
     function _seconds(v) {
         const n = Number(v);

@@ -13,24 +13,59 @@ Rectangle {
 
     signal closeRequested()
 
-    // PENROSE_SETTINGS_SECTION opens a given page (used by the headless test).
-    property int section: Math.max(0, Math.min(9, Number(Quickshell.env("PENROSE_SETTINGS_SECTION") || 0)))
+    // PENROSE_SETTINGS_SECTION opens a given page by id ("sound", "plugins", ...)
+    // or by number (used by the headless test).
+    property int section: {
+        const want = Quickshell.env("PENROSE_SETTINGS_SECTION") || "";
+        const byId = root.sections.findIndex(x => x.id === want);
+        return byId >= 0 ? byId : Math.max(0, Math.min(root.sections.length - 1, Number(want) || 0));
+    }
+    readonly property string page: root.sections[root.section].id
+    // `group` starts a labelled block in the list on the left.
     readonly property var sections: [
-        { title: Strings.t("Вид", "Appearance"), mark: "01" },
-        { title: Strings.t("Панель", "Bar"), mark: "02" },
-        { title: Strings.t("Буфер обмена", "Clipboard"), mark: "03" },
-        { title: Strings.t("Уведомления", "Notifications"), mark: "04" },
-        { title: Strings.t("Снимки экрана", "Screenshots"), mark: "05" },
-        { title: Strings.t("Питание и блокировка", "Power and lock"), mark: "06" },
-        { title: Strings.t("Окна системы", "System windows"), mark: "07" },
-        { title: Strings.t("Виджеты", "Widgets"), mark: "08" },
-        { title: Strings.t("Клавиши", "Keys"), mark: "09" },
-        { title: Strings.t("О программе", "About"), mark: "10" }
+        { id: "home", title: Strings.t("Обзор", "Overview"), group: Strings.t("Система", "System") },
+        { id: "sound", title: Strings.t("Звук", "Sound") },
+        { id: "display", title: Strings.t("Экран и фон", "Display and wallpaper") },
+        { id: "network", title: Strings.t("Сеть", "Network") },
+        { id: "bluetooth", title: "Bluetooth" },
+        { id: "keyboard", title: Strings.t("Клавиатура и язык", "Keyboard and language") },
+        { id: "appearance", title: Strings.t("Вид", "Appearance"), group: "Penrose" },
+        { id: "bar", title: Strings.t("Панель", "Bar") },
+        { id: "clipboard", title: Strings.t("Буфер обмена", "Clipboard") },
+        { id: "notifications", title: Strings.t("Уведомления", "Notifications") },
+        { id: "screenshots", title: Strings.t("Снимки экрана", "Screenshots") },
+        { id: "power", title: Strings.t("Питание и блокировка", "Power and lock") },
+        { id: "system", title: Strings.t("Окна системы", "System windows") },
+        { id: "widgets", title: Strings.t("Виджеты", "Widgets") },
+        { id: "plugins", title: Strings.t("Плагины", "Plugins") },
+        { id: "keys", title: Strings.t("Клавиши", "Keys") },
+        { id: "about", title: Strings.t("О программе", "About") }
     ]
 
     color: Theme.surface
     focus: true
-    Component.onCompleted: forceActiveFocus()
+    Component.onCompleted: {
+        forceActiveFocus();
+        root._takeRequest();
+    }
+
+    function goto(id) {
+        const i = root.sections.findIndex(x => x.id === id);
+        if (i >= 0)
+            root.section = i;
+    }
+
+    // Another part of the shell can ask for a page (IPC `settings plugins`).
+    function _takeRequest() {
+        const i = root.sections.findIndex(x => x.id === Settings.requestedPage);
+        if (i >= 0)
+            root.section = i;
+        Settings.requestedPage = "";
+    }
+    Connections {
+        target: Settings
+        function onRequestedPageChanged() { root._takeRequest(); }
+    }
 
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
@@ -76,60 +111,85 @@ Rectangle {
             font.pixelSize: 18
         }
 
-        Column {
+        Flickable {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: logo.bottom
-            anchors.topMargin: 20
+            anchors.topMargin: 12
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 40
+            clip: true
+            contentHeight: list.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
 
-            Repeater {
-                model: root.sections
+            Column {
+                id: list
+                width: parent.width
 
-                Rectangle {
-                    required property var modelData
-                    required property int index
-                    readonly property bool current: root.section === index
+                Repeater {
+                    model: root.sections
 
-                    width: parent.width
-                    height: 40
-                    color: rowMouse.containsMouse ? Theme.hover : (current ? Theme.borderInactive : "transparent")
+                    Column {
+                        id: entry
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: root.section === index
+                        width: list.width
 
-                    Rectangle {
-                        visible: parent.current
-                        width: Theme.selectedStripe
-                        height: parent.height
-                        color: Theme.primary
-                    }
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.left: parent.left
-                        anchors.leftMargin: 18
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.mark
-                        color: Theme.textMuted
-                        font.family: Theme.fontMono
-                        font.pixelSize: 11
-                    }
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.left: parent.left
-                        anchors.leftMargin: 48
-                        anchors.right: parent.right
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        text: modelData.title
-                        color: parent.current ? Theme.fg : Theme.fgVariant
-                        font.family: Theme.fontSans
-                        font.pixelSize: 14
-                        font.weight: parent.current ? Font.DemiBold : Font.Normal
-                    }
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.section = index
+                        Text {
+                            textFormat: Text.PlainText
+                            visible: entry.modelData.group !== undefined
+                            height: visible ? 30 : 0
+                            leftPadding: 18
+                            topPadding: 10
+                            text: (entry.modelData.group ?? "").toUpperCase()
+                            color: Theme.textMuted
+                            font.family: Theme.fontMono
+                            font.pixelSize: 11
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 34
+                            color: rowMouse.containsMouse ? Theme.hover : (entry.current ? Theme.borderInactive : "transparent")
+
+                            Rectangle {
+                                visible: entry.current
+                                width: Theme.selectedStripe
+                                height: parent.height
+                                color: Theme.primary
+                            }
+                            Text {
+                                textFormat: Text.PlainText
+                                anchors.left: parent.left
+                                anchors.leftMargin: 18
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (entry.index + 1 < 10 ? "0" : "") + (entry.index + 1)
+                                color: Theme.textMuted
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11
+                            }
+                            Text {
+                                textFormat: Text.PlainText
+                                anchors.left: parent.left
+                                anchors.leftMargin: 48
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                elide: Text.ElideRight
+                                text: entry.modelData.title
+                                color: entry.current ? Theme.fg : Theme.fgVariant
+                                font.family: Theme.fontSans
+                                font.pixelSize: 14
+                                font.weight: entry.current ? Font.DemiBold : Font.Normal
+                            }
+                            MouseArea {
+                                id: rowMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.section = entry.index
+                            }
+                        }
                     }
                 }
             }
@@ -184,9 +244,17 @@ Rectangle {
                 bottomPadding: 8
             }
 
+            // System pages (own files)
+            HomePage { visible: root.page === "home"; width: parent.width; onGo: id => root.goto(id) }
+            SoundPage { visible: root.page === "sound"; width: parent.width }
+            DisplayPage { visible: root.page === "display"; width: parent.width }
+            NetworkPage { visible: root.page === "network"; width: parent.width }
+            BluetoothPage { visible: root.page === "bluetooth"; width: parent.width }
+            KeyboardPage { visible: root.page === "keyboard"; width: parent.width }
+
             // 01 Appearance
             Column {
-                visible: root.section === 0
+                visible: root.page === "appearance"
                 width: parent.width
                 Column {
                     width: parent.width
@@ -257,7 +325,7 @@ Rectangle {
 
             // 02 Bar
             Column {
-                visible: root.section === 1
+                visible: root.page === "bar"
                 width: parent.width
                 SettingRow {
                     title: Strings.t("Что показывать на панели", "What the bar shows")
@@ -293,7 +361,7 @@ Rectangle {
 
             // 03 Clipboard
             Column {
-                visible: root.section === 2
+                visible: root.page === "clipboard"
                 width: parent.width
                 SwitchRow {
                     key: "clipboard.enabled"
@@ -321,7 +389,7 @@ Rectangle {
 
             // 04 Notifications
             Column {
-                visible: root.section === 3
+                visible: root.page === "notifications"
                 width: parent.width
                 SwitchRow {
                     key: "notifications.dnd"
@@ -332,7 +400,7 @@ Rectangle {
 
             // 05 Screenshots
             Column {
-                visible: root.section === 4
+                visible: root.page === "screenshots"
                 width: parent.width
                 ChoiceRow {
                     custom: true
@@ -360,7 +428,7 @@ Rectangle {
 
             // 06 Power and lock
             Column {
-                visible: root.section === 5
+                visible: root.page === "power"
                 width: parent.width
                 StepRow {
                     key: "power.lockAfterMin"
@@ -401,7 +469,7 @@ Rectangle {
 
             // 07 System windows
             Column {
-                visible: root.section === 6
+                visible: root.page === "system"
                 width: parent.width
                 SwitchRow {
                     key: "system.osd"
@@ -417,7 +485,7 @@ Rectangle {
 
             // 08 Widgets
             Column {
-                visible: root.section === 7
+                visible: root.page === "widgets"
                 width: parent.width
                 SettingRow {
                     title: Strings.t("Виджеты на рабочем столе", "Desktop widgets")
@@ -463,9 +531,58 @@ Rectangle {
                 }
             }
 
-            // 09 Keys
+            // 09 Plugins
             Column {
-                visible: root.section === 8
+                visible: root.page === "plugins"
+                width: parent.width
+                SettingRow {
+                    title: Strings.t("Плагины", "Plugins")
+                    description: Strings.t("Установленные плагины, их выключатели и свои настройки (например город для погоды). Новые ставятся из маркета.", "Installed plugins, their switches and their own settings (for example the city for weather). Get more from the market.")
+                    FlatButton {
+                        text: Strings.t("Маркет", "Market")
+                        onClicked: {
+                            root.closeRequested();
+                            Plugins.windowOpen = true;
+                        }
+                    }
+                }
+                SettingRow {
+                    visible: Plugins.installed.length === 0
+                    title: Strings.t("Пока ничего не установлено", "Nothing installed yet")
+                    description: Strings.t("Открой маркет, чтобы поставить первый плагин.", "Open the market to install your first plugin.")
+                }
+                Repeater {
+                    model: Plugins.installed
+
+                    Column {
+                        id: pcard
+                        required property var modelData
+                        width: page.width
+
+                        SwitchRow {
+                            custom: true
+                            current: pcard.modelData.enabled
+                            onFlipped: value => Plugins.setEnabled(pcard.modelData.id, value)
+                            title: Plugins.tr(pcard.modelData.name) + "  ·  " + (pcard.modelData.type === "bar" ? Strings.t("панель", "bar") : Strings.t("рабочий стол", "desktop"))
+                            description: Plugins.tr(pcard.modelData.description)
+                        }
+                        Repeater {
+                            model: pcard.modelData.enabled ? pcard.modelData.settings : []
+                            PluginSettingRow {
+                                required property var modelData
+                                pluginId: pcard.modelData.id
+                                def: modelData
+                                width: pcard.width - 24
+                                x: 24
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 10 Keys
+            Column {
+                visible: root.page === "keys"
                 width: parent.width
                 SettingRow {
                     title: Strings.t("Шпаргалка по клавишам", "Key cheat sheet")
@@ -491,9 +608,9 @@ Rectangle {
                 }
             }
 
-            // 10 About
+            // 11 About
             Column {
-                visible: root.section === 9
+                visible: root.page === "about"
                 width: parent.width
                 SettingRow {
                     title: "Penrose"

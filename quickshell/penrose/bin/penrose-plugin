@@ -96,6 +96,51 @@ def text_field(v, name):
     raise Fail("plugin.json: '%s' must be text or {ru, en}" % name)
 
 
+SETTING_TYPES = ("text", "switch", "choice", "number")
+
+
+def check_settings(v):
+    """Settings a plugin offers in the Penrose settings window (optional)."""
+    if v is None:
+        return []
+    if not isinstance(v, list) or len(v) > 20:
+        raise Fail("plugin.json: 'settings' must be a list of at most 20 items")
+    res, seen = [], set()
+    for it in v:
+        if not isinstance(it, dict):
+            raise Fail("plugin.json: every setting must be an object")
+        key, typ = it.get("key"), it.get("type")
+        if not isinstance(key, str) or not re.match(r"^[a-zA-Z][a-zA-Z0-9_]{0,30}$", key) or key in seen:
+            raise Fail("plugin.json: setting 'key' must be unique letters/digits/underscore")
+        if typ not in SETTING_TYPES:
+            raise Fail("plugin.json: setting 'type' must be one of %s" % ", ".join(SETTING_TYPES))
+        seen.add(key)
+        d = it.get("default")
+        want = {"text": str, "switch": bool, "choice": str, "number": (int, float)}[typ]
+        if d is None:
+            d = {"text": "", "switch": False, "choice": "", "number": 0}[typ]
+        if isinstance(d, bool) != (typ == "switch") or not isinstance(d, want):
+            raise Fail("plugin.json: setting '%s' has a default of the wrong type" % key)
+        e = {"key": key, "type": typ, "default": d,
+             "label": text_field(it.get("label"), "settings.label")}
+        if it.get("description") is not None:
+            e["description"] = text_field(it.get("description"), "settings.description")
+        if typ == "text":
+            e["placeholder"] = str(it.get("placeholder", ""))[:60]
+        if typ == "choice":
+            opts = it.get("options")
+            if not isinstance(opts, list) or not 1 <= len(opts) <= 8:
+                raise Fail("plugin.json: a choice needs 1-8 options")
+            e["options"] = [{"value": str(o["value"]), "label": text_field(o.get("label"), "options.label")}
+                            for o in opts if isinstance(o, dict) and "value" in o]
+        if typ == "number":
+            e["min"] = float(it.get("min", 0))
+            e["max"] = float(it.get("max", 100))
+            e["step"] = float(it.get("step", 1))
+        res.append(e)
+    return res
+
+
 def check_manifest(m):
     if not isinstance(m, dict):
         raise Fail("plugin.json is not an object")
@@ -129,7 +174,7 @@ def check_manifest(m):
         "name": text_field(m.get("name"), "name"),
         "description": text_field(m.get("description"), "description"),
         "author": author.strip(), "homepage": home, "permissions": sorted(set(perms)),
-        "anchor": anchor,
+        "anchor": anchor, "settings": check_settings(m.get("settings")),
     }
 
 

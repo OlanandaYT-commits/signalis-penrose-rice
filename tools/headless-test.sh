@@ -32,6 +32,13 @@ setup() {
 }
 
 run() {
+  local B=$OPT/vptr
+  if [ ! -x "$B/vptr" ]; then
+    mkdir -p "$B"
+    curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
+    wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
+  fi
   XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
   export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
   export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8
@@ -40,7 +47,7 @@ run() {
   mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
   # Own config/data/cache, so the test never reads or writes the real ones.
   # All desktop widgets on, with a sample note, fake Claude limits and a plugin widget.
-  export PENROSE_SETTINGS_SECTION=7   # settings window opens on the Widgets page
+  export PENROSE_SETTINGS_SECTION=widgets   # settings window opens on the Widgets page
   T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
   mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose"
   echo '{"desktop.notes":true,"desktop.media":true,"desktop.claude":true,"claude.fetch":false}' > "$XDG_CONFIG_HOME/penrose/settings.json"
@@ -63,6 +70,22 @@ run() {
     sleep 3; grim "$OUT/$n.png"
     quickshell -p "$S" ipc call "$n" toggle >/dev/null 2>&1 || true; sleep 1
   done
+  # The system pages, one shot each
+  for pg in home sound display network bluetooth keyboard; do
+    quickshell -p "$S" ipc call settings page "$pg" >/dev/null 2>&1 || echo "ipc failed: settings page $pg"
+    sleep 2; grim "$OUT/settings-$pg.png"
+  done
+  # Plugin settings page: the weather city typed into the settings window
+  # (wtype types into the focused window, like a real keyboard).
+  quickshell -p "$S" ipc call settings plugins >/dev/null 2>&1 || echo "ipc failed: settings plugins"
+  sleep 3; grim "$OUT/plugins-settings.png"
+  if command -v wtype >/dev/null; then
+    # focus the text field: click it, type, Enter
+    "$B/vptr" abs 1780 309 sleep 300 down sleep 100 up sleep 500 || true
+    sleep 1; wtype -s 500 "Berlin" -k Return || true; sleep 3; grim "$OUT/plugins-city-typed.png"
+    grep -q Berlin "$XDG_CONFIG_HOME/penrose/plugin-settings.json" || { echo "FAIL: typed city was not saved"; exit 1; }
+  fi
+  quickshell -p "$S" ipc call settings hide >/dev/null 2>&1 || true; sleep 1
   # Login screen (greeter) in mock mode: its own process, full-screen overlay.
   kill $QS 2>/dev/null || true; wait $QS 2>/dev/null || true
   PENROSE_GREETER_MOCK=1 quickshell -p "$HERE/quickshell/penrose/greeter.qml" >"$OUT/greeter.log" 2>&1 & QS=$!
