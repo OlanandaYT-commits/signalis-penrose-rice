@@ -47,7 +47,7 @@ run() {
   mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
   # Own config/data/cache, so the test never reads or writes the real ones.
   # All desktop widgets on, with a sample note, fake Claude limits and a plugin widget.
-  export PENROSE_SETTINGS_SECTION=7   # settings window opens on the Widgets page
+  export PENROSE_SETTINGS_SECTION=widgets   # settings window opens on the Widgets page
   T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
   mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose"
   echo '{"desktop.notes":true,"desktop.media":true,"desktop.claude":true,"claude.fetch":false}' > "$XDG_CONFIG_HOME/penrose/settings.json"
@@ -69,6 +69,11 @@ run() {
     quickshell -p "$S" ipc call "$n" toggle >/dev/null 2>&1 || echo "ipc failed: $n"
     sleep 3; grim "$OUT/$n.png"
     quickshell -p "$S" ipc call "$n" toggle >/dev/null 2>&1 || true; sleep 1
+  done
+  # The system pages, one shot each
+  for pg in home sound display network bluetooth keyboard; do
+    quickshell -p "$S" ipc call settings page "$pg" >/dev/null 2>&1 || echo "ipc failed: settings page $pg"
+    sleep 2; grim "$OUT/settings-$pg.png"
   done
   # Plugin settings page: the weather city typed into the settings window
   # (wtype types into the focused window, like a real keyboard).

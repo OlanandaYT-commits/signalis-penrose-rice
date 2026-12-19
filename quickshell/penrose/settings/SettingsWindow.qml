@@ -22,7 +22,14 @@ Scope {
         }
         // Opens the window on the "Plugins" page (the weather widget uses it).
         function plugins(): void {
-            Settings.requestedSection = 8;
+            Settings.requestedPage = "plugins";
+            Settings.windowOpen = true;
+        }
+        // Opens the window on a page by id: home, sound, display, network,
+        // bluetooth, keyboard, appearance, bar, clipboard, notifications,
+        // screenshots, power, system, widgets, plugins, keys, about.
+        function page(id: string): void {
+            Settings.requestedPage = id;
             Settings.windowOpen = true;
         }
         function hide(): void {
@@ -38,7 +45,7 @@ Scope {
             color: Theme.surface
             title: "Penrose — " + Strings.t("Настройки", "Settings")
             implicitWidth: 940
-            implicitHeight: 640
+            implicitHeight: 720
             minimumSize: Qt.size(720, 480)
 
             // Closed with the window's own close button.

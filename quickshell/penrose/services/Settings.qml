@@ -94,9 +94,9 @@ Singleton {
     // settings/SettingsWindow.qml toggles the same flag.
     property bool windowOpen: false
 
-    // A page the window should show next (an index of its sections); the
-    // window takes it and sets it back to -1.
-    property int requestedSection: -1
+    // A page the window should show next (its id, like "plugins" or
+    // "sound"); the window takes it and sets it back to "".
+    property string requestedPage: ""
 
     // Seconds in the old variables, minutes in the file.
     function _seconds(v) {
