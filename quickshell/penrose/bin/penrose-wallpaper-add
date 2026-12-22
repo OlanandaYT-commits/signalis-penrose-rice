@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Lets the user pick a picture with a file dialog and copies it into the
+# wallpaper folder given as the first argument. Prints the new path.
+# Nothing is uploaded and nothing leaves the computer.
+set -euo pipefail
+dest="${1:?usage: penrose-wallpaper-add <folder>}"
+mkdir -p "$dest"
+pick=""
+if command -v zenity >/dev/null 2>&1; then
+    pick="$(zenity --file-selection --title="Penrose: wallpaper" \
+        --file-filter='Pictures | *.png *.jpg *.jpeg *.webp *.bmp' 2>/dev/null || true)"
+elif command -v kdialog >/dev/null 2>&1; then
+    pick="$(kdialog --getopenfilename "$HOME" 'image/png image/jpeg image/webp image/bmp' 2>/dev/null || true)"
+elif command -v yad >/dev/null 2>&1; then
+    pick="$(yad --file --title="Penrose: wallpaper" 2>/dev/null || true)"
+else
+    # No dialog installed: show the folder, the user drops pictures into it.
+    xdg-open "$dest" >/dev/null 2>&1 || true
+    exit 0
+fi
+[[ -n "$pick" && -f "$pick" ]] || exit 0
+case "${pick,,}" in
+    *.png|*.jpg|*.jpeg|*.webp|*.bmp) ;;
+    *) echo "not a picture" >&2; exit 1 ;;
+esac
+name="$(basename "$pick")"
+name="${name//[^A-Za-z0-9._-]/_}"
+target="$dest/$name"
+[[ "$pick" -ef "$target" ]] || cp -f -- "$pick" "$target"
+printf '%s\n' "$target"

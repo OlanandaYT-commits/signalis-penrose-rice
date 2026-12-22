@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# Updates the Penrose shell to the newest version, and undoes the update by itself
+# when the new version does not start.
+#
+#   penrose-update              download the newest version and switch to it
+#   penrose-update --check      only say whether a newer version exists
+#   penrose-update --rollback   go back to the version before the last update
+#   penrose-update --status     installed version and where the backup is
+#   penrose-update --from DIR   use a folder (a git clone) instead of downloading
+#
+# What it does: downloads main from GitHub (no clone needed), checks the files,
+# saves the installed copy, runs the new penrose-shell.sh, and waits until the
+# bar (and the lock screen, when Penrose runs it) answers. If they do not, the
+# saved copy is put back and started. Your settings (~/.config/penrose) are
+# never touched. While the screen is locked it changes nothing at all: killing
+# the lock process then would leave nobody to type the password into.
+# PENROSE_UPDATE_URL=<tar.gz url>  PENROSE_UPDATE_SHA_URL=<url of the commit id>
+set -euo pipefail
+
+repo="OlanandaYT-commits/signalis-penrose-rice"
+url="${PENROSE_UPDATE_URL:-https://codeload.github.com/$repo/tar.gz/refs/heads/main}"
+sha_url="${PENROSE_UPDATE_SHA_URL:-https://api.github.com/repos/$repo/commits/main}"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/signalis-penrose"
+qs_dir="$cfg/quickshell/penrose"
+lock_qml="$qs_dir/lock.qml"
+niri_file="$cfg/niri/penrose-shell.kdl"
+noctalia_off_mark="$state/noctalia-off"
+udir="$state/update"
+settle="${PENROSE_UPDATE_SETTLE:-4}"   # seconds the new bar must keep answering
+wait_max="${PENROSE_UPDATE_WAIT:-30}"  # seconds to wait for it to come up
+
+msg() {
+    local l="${PENROSE_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}"
+    if [[ "$l" == ru* ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi
+}
+say() { printf '▌ %s\n' "$(msg "$1" "$2")"; }
+die() { printf '✗ %s\n' "$(msg "$1" "$2")" >&2; exit 1; }
+
+mode=update from=""
+while (( $# )); do
+    case "$1" in
+        --check) mode=check ;;
+        --rollback) mode=rollback ;;
+        --status) mode=status ;;
+        --from) [[ $# -ge 2 ]] || die "--from needs a folder" "--from требует папку"; from="$2"; shift ;;
+        -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) die "unknown option: $1" "неизвестный параметр: $1" ;;
+    esac
+    shift
+done
+
+qs_list() { qs list --all 2>/dev/null || true; }
+lock_running() { grep -Fq "Config path: $lock_qml" <<< "$(qs_list)"; }
+# True while the Penrose lock screen holds the session locked.
+screen_locked() {
+    command -v qs >/dev/null || return 1
+    lock_running || return 1
+    [[ "$(qs -p "$lock_qml" ipc call lock locked 2>/dev/null)" == true ]]
+}
+bar_answers() { qs -c penrose ipc show >/dev/null 2>&1; }
+lock_answers() { grep -q 'target lock' <<< "$(qs -p "$lock_qml" ipc show 2>/dev/null)"; }
+installed_ok() { [[ -f "$qs_dir/.penrose-shell" && -f "$qs_dir/penrose-shell.sh" ]]; }
+
+installed_version() { cat "$udir/version" 2>/dev/null || echo unknown; }
+
+# Waits until the bar (and the Penrose lock screen) answer and keep answering.
+healthy() {
+    local waited=0 good=0
+    while (( waited < wait_max )); do
+        if bar_answers && { [[ ! -f "$noctalia_off_mark" ]] || lock_answers; }; then
+            good=$((good + 1))
+            (( good >= settle )) && return 0
+        else
+            good=0   # a crash loop restarts the bar: it has to stay up
+        fi
+        sleep 1; waited=$((waited + 1))
+    done
+    return 1
+}
+
+# Options of the running bar live in the niri include written by penrose-shell.sh;
+# "on" would reset them to the defaults, so they are carried over.
+carry_env() {
+    [[ -f "$niri_file" ]] || return 0
+    grep -q 'PENROSE_NOTIFICATIONS=off' "$niri_file" && export PENROSE_NOTIFICATIONS=off
+    grep -q 'PENROSE_CLIPBOARD=off' "$niri_file" && export PENROSE_CLIPBOARD=off
+    local gb
+    gb="$(sed -n 's/.*PENROSE_CLIPBOARD_LIMIT_GB=\([0-9.]*\).*/\1/p' "$niri_file" | head -n1)"
+    [[ -z "$gb" ]] || export PENROSE_CLIPBOARD_LIMIT_GB="$gb"
+    return 0
+}
+
+# Runs penrose-shell.sh of the given folder: copies that folder in and restarts.
+switch_to() {
+    carry_env
+    bash "$1/penrose-shell.sh" on
+}
+
+fetch_sha() {
+    curl -fsSL --max-time 20 -H 'Accept: application/vnd.github.sha' "$sha_url" 2>/dev/null | head -c 64 | tr -d '[:space:]' || true
+}
+
+case "$mode" in
+status)
+    installed_ok || die "Penrose shell is not installed" "панель Penrose не установлена"
+    echo "version: $(installed_version)"
+    if [[ -d "$udir/previous" ]]; then echo "backup: $udir/previous"; else echo "backup: none"; fi
+    exit 0 ;;
+check)
+    [[ -z "$from" ]] || die "--check works without --from" "--check работает без --from"
+    now="$(fetch_sha)"
+    [[ -n "$now" ]] || die "could not reach GitHub" "не удалось связаться с GitHub"
+    if [[ "$now" == "$(installed_version)" ]]; then say "Up to date ($now)" "Уже последняя версия ($now)"
+    else say "Update available: $now (installed: $(installed_version))" "Есть обновление: $now (установлено: $(installed_version))"; fi
+    exit 0 ;;
+esac
+
+command -v qs >/dev/null || die "Quickshell (qs) is not installed" "Quickshell (qs) не установлен"
+installed_ok || die "Penrose shell is not installed here; install it first (install.sh --shell)" \
+                    "панель Penrose не установлена; сначала установите её (install.sh --shell)"
+[[ -f "$niri_file" ]] || die "the Penrose bar is off; turn it on first: penrose-shell on" \
+                             "панель Penrose выключена; сначала включите: penrose-shell on"
+screen_locked && die "the screen is locked; run this again after unlocking" \
+                     "экран заблокирован; запустите снова после разблокировки"
+
+mkdir -p "$udir"
+exec 9> "$udir/lock"
+flock -n 9 || die "another update is running" "уже идёт другое обновление"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# Puts the saved copy back and starts it. Used after a failed update and by --rollback.
+restore_previous() {
+    [[ -f "$udir/previous/penrose-shell.sh" ]] || die "no saved version to go back to" "нет сохранённой версии для отката"
+    screen_locked && die "the screen is locked; the old version was NOT put back, run: penrose-update --rollback after unlocking" \
+                         "экран заблокирован; старая версия НЕ возвращена, после разблокировки выполните: penrose-update --rollback"
+    local rc=0
+    switch_to "$udir/previous" || rc=1
+    (( rc == 0 )) && healthy || rc=1
+    if (( rc )); then
+        die "the old version did not start either. Try: penrose-shell off" \
+            "старая версия тоже не запустилась. Попробуйте: penrose-shell off"
+    fi
+    [[ ! -f "$udir/previous.version" ]] || cp "$udir/previous.version" "$udir/version"
+}
+
+if [[ "$mode" == rollback ]]; then
+    say "Going back to the saved version" "Возврат к сохранённой версии"
+    restore_previous
+    say "Done." "Готово."
+    exit 0
+fi
+
+# ---------- get the new version ----------
+new="$work/new"; mkdir -p "$new"
+if [[ -n "$from" ]]; then
+    [[ -d "$from/quickshell/penrose" ]] && from="$from/quickshell/penrose"
+    [[ -f "$from/shell.qml" ]] || die "$from is not a Penrose shell folder" "$from не похожа на папку панели Penrose"
+    cp -R "$from/." "$new/"
+    version="local-$(date +%Y%m%d-%H%M%S)"
+else
+    say "Downloading the newest version" "Загрузка новой версии"
+    curl -fsSL --max-time 120 --max-filesize 100000000 --proto '=https,file' -o "$work/src.tar.gz" "$url" \
+        || die "download failed" "не удалось скачать"
+    # Links and odd paths have no place in a shell folder: look before unpacking.
+    if tar -tvzf "$work/src.tar.gz" | grep -Eq '^[lh]'; then
+        die "the archive contains links, refusing" "в архиве есть ссылки, отказ"
+    fi
+    if tar -tzf "$work/src.tar.gz" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+        die "the archive has unsafe paths, refusing" "в архиве небезопасные пути, отказ"
+    fi
+    mkdir "$work/x"
+    tar -xzf "$work/src.tar.gz" -C "$work/x" --strip-components=1 --no-same-owner \
+        || die "the download is not a valid archive" "скачанный архив повреждён"
+    [[ -f "$work/x/quickshell/penrose/shell.qml" ]] || die "the archive has no Penrose shell" "в архиве нет панели Penrose"
+    cp -R "$work/x/quickshell/penrose/." "$new/"
+    version="$(fetch_sha)"; [[ -n "$version" ]] || version="unknown-$(date +%Y%m%d)"
+fi
+
+# ---------- check the files before touching anything ----------
+for f in shell.qml lock.qml penrose-shell.sh; do
+    [[ -f "$new/$f" ]] || die "the new version is missing $f" "в новой версии нет файла $f"
+done
+[[ -z "$(find "$new" -type l -print -quit)" ]] || die "the new version contains symlinks, refusing" "в новой версии есть символические ссылки, отказ"
+bash -n "$new/penrose-shell.sh" || die "the new penrose-shell.sh is broken" "новый penrose-shell.sh повреждён"
+for f in "$new"/bin/*; do
+    [[ -f "$f" ]] || continue
+    if head -n1 "$f" | grep -q bash; then bash -n "$f" || die "broken script: $f" "повреждён скрипт: $f"; fi
+done
+
+if [[ "$version" == "$(installed_version)" && -z "$from" ]]; then
+    say "Already the newest version ($version)" "Уже установлена последняя версия ($version)"
+    exit 0
+fi
+
+# ---------- save the installed copy ----------
+say "Saving the current version" "Сохраняю текущую версию"
+rm -rf "$udir/previous.tmp"
+cp -a "$qs_dir" "$udir/previous.tmp"
+installed_version > "$udir/previous.version.tmp"
+rm -rf "$udir/previous"; mv "$udir/previous.tmp" "$udir/previous"
+mv "$udir/previous.version.tmp" "$udir/previous.version"
+
+# ---------- switch ----------
+screen_locked && die "the screen got locked; nothing was changed. Run this again after unlocking" \
+                     "экран заблокировался; ничего не изменено. Запустите снова после разблокировки"
+say "Switching to $version" "Переключаюсь на $version"
+ok=1
+switch_to "$new" || ok=0
+(( ok )) && { say "Waiting for the new version to start" "Жду запуска новой версии"; healthy || ok=0; }
+
+if (( ! ok )); then
+    say "The new version did not start. Putting the old one back" "Новая версия не запустилась. Возвращаю старую"
+    restore_previous
+    die "update failed, the old version is back" "обновление не удалось, старая версия возвращена"
+fi
+printf '%s\n' "$version" > "$udir/version"
+say "Updated to $version. Undo: penrose-update --rollback" "Обновлено до $version. Отмена: penrose-update --rollback"

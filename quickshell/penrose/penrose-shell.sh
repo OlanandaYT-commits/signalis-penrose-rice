@@ -91,8 +91,21 @@ current_profile() {
     case "$p" in medbay|amber|poster|frost) echo "$p" ;; *) echo penrose ;; esac
 }
 
+# Setting from settings.json (string value), "" when missing.
+setting_str() {
+    grep -o "\"$1\" *: *\"[^\"]*\"" "${XDG_CONFIG_HOME:-$HOME/.config}/penrose/settings.json" 2>/dev/null \
+        | head -n1 | sed 's/^[^:]*: *"\(.*\)"$/\1/' || true
+}
+
 pick_wallpaper() {
-    local prof="${1:-penrose}" suffix=""
+    local prof="${1:-penrose}" suffix="" style custom
+    style="$(setting_str wallpaper.style)"
+    custom="$(setting_str wallpaper.custom)"
+    # Own picture: used as it is while the file exists.
+    if [[ "$style" == custom && -f "$custom" ]]; then
+        echo "$custom"
+        return
+    fi
     # Pick the asset closest to the screen's aspect ratio.
     local size w h
     size="$(niri msg --json outputs 2>/dev/null | grep -o '"width":[0-9]*,"height":[0-9]*' | head -n1 || true)"
@@ -100,6 +113,10 @@ pick_wallpaper() {
     if [[ -n "$w" && -n "$h" && "$h" -gt 0 ]] && (( w * 10 / h < 16 )); then
         suffix="-2160x1440"   # 3:2
     fi
+    case "$style" in grid|radar|scan|plain)
+        echo "$src/assets/wallpapers/$style-$prof$suffix.png"
+        return ;;
+    esac
     if [[ "$prof" == penrose ]]; then
         echo "$src/assets/penrose-wallpaper$suffix.png"
     else
@@ -386,6 +403,7 @@ turn_on() {
     touch "$qs_dir/.penrose-shell"
     install -m755 "$qs_dir/penrose-shell.sh" "$bin"
     ln -sf "$qs_dir/bin/penrose-plugin" "$(dirname "$bin")/penrose-plugin"
+    ln -sf "$qs_dir/bin/penrose-update" "$(dirname "$bin")/penrose-update"
 
     say "Starting the bar with Niri"
     bar_env
@@ -548,7 +566,7 @@ case "${1:-}" in
             say "Removing $qs_dir and $bin"
             rm -rf "$qs_dir"
         fi
-        rm -f "$bin" "$(dirname "$bin")/penrose-plugin"
+        rm -f "$bin" "$(dirname "$bin")/penrose-plugin" "$(dirname "$bin")/penrose-update"
         ;;
     wallpaper)
         # Follow the colour profile (the shell calls this when it changes).
@@ -557,8 +575,10 @@ case "${1:-}" in
         [[ -f "$saved_wallpaper" ]] || exit 0
         prof="${2:-$(current_profile)}"
         case "$prof" in penrose|medbay|amber|poster|frost) ;; *) exit 2 ;; esac
-        target="${wallpaper%.png}-$prof.png"
-        cp "$(pick_wallpaper "$prof")" "$target"
+        picked="$(pick_wallpaper "$prof")"
+        # The name carries the picture, so Noctalia reloads when only the style changes.
+        target="${wallpaper%.png}-$prof-$(printf '%s' "$picked" | md5sum | cut -c1-8).${picked##*.}"
+        cp "$picked" "$target"
         noctalia_off || noctalia msg wallpaper-set "$target" >/dev/null 2>&1 || true
         ;;
     status)

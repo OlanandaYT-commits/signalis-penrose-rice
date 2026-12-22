@@ -50,7 +50,11 @@ run() {
   export PENROSE_SETTINGS_SECTION=widgets   # settings window opens on the Widgets page
   T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
   mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose"
-  echo '{"desktop.notes":true,"desktop.media":true,"desktop.claude":true,"claude.fetch":false}' > "$XDG_CONFIG_HOME/penrose/settings.json"
+  echo '{"desktop.notes":true,"desktop.media":true,"desktop.claude":true,"claude.fetch":false,"wallpaper.style":"radar","appearance.theme":"amber"}' > "$XDG_CONFIG_HOME/penrose/settings.json"
+  # Wallpaper layer on (style from settings) and one picture of the user's own in the picker.
+  export PENROSE_WALLPAPER=$HERE/quickshell/penrose/assets/penrose-wallpaper.png
+  mkdir -p "$XDG_DATA_HOME/penrose/wallpapers"
+  cp "$HERE/quickshell/penrose/assets/wallpapers/plain-poster.png" "$XDG_DATA_HOME/penrose/wallpapers/my-picture.png"
   printf 'Buy milk\nFinish the widgets' > "$XDG_DATA_HOME/penrose/notes.txt"
   echo "{\"updated\":$(date +%s),\"five_hour\":{\"used\":37,\"resets_at\":$(( $(date +%s) + 7200 ))},\"seven_day\":{\"used\":62,\"resets_at\":$(( $(date +%s) + 300000 ))}}" > "$XDG_CACHE_HOME/penrose/claude-usage.json"
   "$HERE/quickshell/penrose/bin/penrose-plugin" install-local "$HERE/plugins/examples/desk-clock" >/dev/null || echo "plugin install failed"
@@ -75,6 +79,13 @@ run() {
     quickshell -p "$S" ipc call settings page "$pg" >/dev/null 2>&1 || echo "ipc failed: settings page $pg"
     sleep 2; grim "$OUT/settings-$pg.png"
   done
+  # Wallpaper picker: click the Grid tile, then the user's own picture.
+  quickshell -p "$S" ipc call settings page display >/dev/null 2>&1; sleep 2
+  "$B/vptr" abs 478 360 sleep 300 down sleep 100 up sleep 1500 || true
+  grep -q '"wallpaper.style": "grid"' "$XDG_CONFIG_HOME/penrose/settings.json" || { echo "FAIL: Grid tile did not set the wallpaper style"; exit 1; }
+  "$B/vptr" abs 330 500 sleep 300 down sleep 100 up sleep 1500 || true
+  grep -q 'my-picture.png' "$XDG_CONFIG_HOME/penrose/settings.json" || { echo "FAIL: own picture was not chosen"; exit 1; }
+  sleep 2; grim "$OUT/wallpaper-custom.png"
   # Plugin settings page: the weather city typed into the settings window
   # (wtype types into the focused window, like a real keyboard).
   quickshell -p "$S" ipc call settings plugins >/dev/null 2>&1 || echo "ipc failed: settings plugins"

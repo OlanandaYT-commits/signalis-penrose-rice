@@ -33,11 +33,13 @@ grep -q "update_ms = 2000" "$home/.config/btop/btop.conf" || fail "btop's other 
 grep -q "window { border-radius: 0; }" "$home/.config/gtk-4.0/gtk.css" || fail "user's gtk.css lost"
 grep -q '^custom_palette=true' "$home/.config/qt6ct/qt6ct.conf" || fail "qt6ct palette not enabled"
 [[ "$(apply status)" == on ]] || fail "status not on"
+[[ -f "$home/.local/share/icons/Penrose-penrose/index.theme" ]] || fail "icon theme not installed"
 
 echo "== switching profile"
 apply profile amber > /dev/null
 cmp -s "$root/themes/amber/kitty.conf" "$home/.config/kitty/penrose.conf" || fail "kitty profile not switched"
 cmp -s "$root/themes/amber/gtk.css" "$home/.config/gtk-4.0/penrose.css" || fail "gtk profile not switched"
+[[ -f "$home/.local/share/icons/Penrose-amber/scalable/places/folder.svg" ]] || fail "icons not switched"
 apply profile frost > /dev/null
 cmp -s "$root/themes/frost/btop.theme" "$home/.config/btop/themes/penrose.theme" || fail "btop profile not switched"
 [[ "$(grep -c '^include penrose.conf' "$home/.config/kitty/kitty.conf")" == 1 ]] || fail "kitty include repeated"
