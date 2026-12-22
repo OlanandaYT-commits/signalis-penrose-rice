@@ -122,6 +122,10 @@ penrose-update --rollback # вернуться к версии до послед
 
 Та же палитра для программ, а не только для панели: kitty, btop, приложения GTK 3/4, Qt (qt6ct) и KDE вроде Dolphin. `./install.sh --apps` (или `themes/apply.sh install`) добавляет цвета, а `--uninstall` возвращает ваши файлы настроек в точности как были. Перед изменением каждый файл копируется в `~/.local/state/signalis-penrose/apps/`. Ваши настройки остаются: добавляется только строка подключения или меняется параметр цвета. Файлы в `themes/` создаёт `tools/build-themes.py` из палитры. Для Qt задайте в сеансе `QT_QPA_PLATFORMTHEME=qt6ct`, для приложений GTK 4 с libadwaita цвета применятся после перезапуска.
 
+## Идеи и ошибки
+
+[Предложить идею](https://github.com/OlanandaYT-commits/signalis-penrose-rice/issues/new?template=1-idea-ru.yml) или [сообщить об ошибке](https://github.com/OlanandaYT-commits/signalis-penrose-rice/issues/new?template=2-bug-ru.yml). Как прислать код, плагин или обои, написано в [CONTRIBUTING](CONTRIBUTING.md#русский). Об уязвимостях сообщайте закрыто, как сказано в [SECURITY.md](SECURITY.md).
+
 ## Участие ИИ и лицензия
 
 Этот rice создан преимущественно с помощью ИИ. Вручную было написано примерно 3%.

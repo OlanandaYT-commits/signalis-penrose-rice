@@ -1,0 +1,43 @@
+name: "Report a bug"
+description: "Something is broken or behaves wrongly"
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Everything you write here is public. If the bug lets someone get past the lock screen, learn a password or harm the computer, do not write it here: report it privately as SECURITY.md says (https://github.com/OlanandaYT-commits/signalis-penrose-rice/security/policy)."
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened?"
+      description: "What you saw and what you expected."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "How to repeat it?"
+      description: "Step by step: what you pressed, what you opened."
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "Your system"
+      description: "Optional. For example: CachyOS, Niri 26.04, two monitors."
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Screenshot or error text"
+      description: "Check first that it has no names, passwords or other personal data."
+    validations:
+      required: false
+  - type: checkboxes
+    id: check
+    attributes:
+      label: "Before sending"
+      options:
+        - label: "There are no passwords or personal data here, and this is not a vulnerability"
+          required: true

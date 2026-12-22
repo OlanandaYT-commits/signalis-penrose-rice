@@ -640,6 +640,21 @@ Rectangle {
                     }
                 }
                 SettingRow {
+                    title: Strings.t("Идеи и ошибки", "Ideas and bugs")
+                    description: Strings.t("Открывает форму на GitHub в браузере. Нужен аккаунт GitHub. Данные о компьютере сами не отправляются.", "Opens a form on GitHub in your browser. Needs a GitHub account. Nothing about your computer is sent by itself.")
+                    Row {
+                        spacing: 8
+                        FlatButton {
+                            text: Strings.t("Предложить улучшение", "Suggest an improvement")
+                            onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/OlanandaYT-commits/signalis-penrose-rice/issues/new?template=" + Strings.t("1-idea-ru.yml", "3-idea-en.yml")])
+                        }
+                        FlatButton {
+                            text: Strings.t("Сообщить об ошибке", "Report a bug")
+                            onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/OlanandaYT-commits/signalis-penrose-rice/issues/new?template=" + Strings.t("2-bug-ru.yml", "4-bug-en.yml")])
+                        }
+                    }
+                }
+                SettingRow {
                     title: Strings.t("Файл настроек", "Settings file")
                     description: Settings.path
                     FlatButton {
