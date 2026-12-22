@@ -13,7 +13,7 @@ An unofficial SIGNALIS-inspired desktop for [Niri](https://github.com/YaLTeR/nir
 ## What you get
 
 - **Bar** on every screen: system menu behind the logo, workspaces, tray, music, keyboard layout, sound, Wi-Fi, CPU, memory, battery, a calendar behind the clock, and a Claude usage-limits cell.
-- **Launcher** with search, pinned apps (Alt+1…6) and recent folders.
+- **Launcher** with search, pinned apps (Alt+1…6) and recent folders, plus a calculator, emoji search and switching to open windows.
 - **Lock screen** drawn as an access card, with PAM password check, Caps Lock warning, auto-lock and lock before sleep. It runs as its own process, so a bar crash cannot unlock anything.
 - **Screenshots** like ShareX: area, window or screen, a loupe, a timer, marks (arrow, box, pen, marker, text, numbers, pixelate), pin on screen, plus text recognition (Russian and English) and QR reading.
 - **Clipboard history** (cliphist) with search, filters, pinned texts and pictures.

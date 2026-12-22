@@ -14,14 +14,17 @@ Rectangle {
     property string query: ""
     property int selected: 0
     readonly property bool searching: query.trim() !== ""
-    readonly property var results: searching ? Apps.search(query, 8) : []
+    readonly property var results: searching ? Search.search(query, 8) : []
     readonly property var items: searching ? results : Apps.pinned
 
     function activate(index) {
         const entry = root.items[index];
         if (!entry)
             return;
-        Apps.launch(entry);
+        if (root.searching)
+            Search.run(entry);
+        else
+            Apps.launch(entry);
         root.closeRequested();
     }
 
@@ -143,7 +146,7 @@ Rectangle {
 
                 Text {
                     textFormat: Text.PlainText
-                    text: root.searching ? Strings.results : Strings.pinned
+                    text: root.searching ? Strings.resultsAll : Strings.pinned
                     color: Theme.fg
                     font.family: Theme.fontSans
                     font.pixelSize: 16
@@ -185,7 +188,7 @@ Rectangle {
                             required property var modelData
                             required property int index
                             width: parent.width
-                            entry: modelData
+                            item: modelData
                             selected: root.selected === index
                             onHoveredIn: root.selected = index
                             onActivated: root.activate(index)
@@ -211,7 +214,12 @@ Rectangle {
                 spacing: 28
                 Hint { keys: ["Alt", "1…6"]; label: Strings.hintPinned }
                 Hint { keys: root.searching ? ["↑ ↓"] : ["← →"]; label: Strings.hintSelect }
-                Hint { keys: ["Enter"]; label: Strings.hintOpen }
+                Hint {
+                    readonly property string kind: root.searching ? (root.results[root.selected]?.kind ?? "") : ""
+                    keys: ["Enter"]
+                    label: kind === "calc" || kind === "emoji" ? Strings.hintCopy : Strings.hintOpen
+                }
+                Hint { keys: [":"]; label: Strings.hintEmoji; visible: !root.searching }
                 Hint { keys: ["Esc"]; label: Strings.hintClose }
             }
         }
