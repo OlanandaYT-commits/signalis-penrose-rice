@@ -86,6 +86,13 @@ run() {
   "$B/vptr" abs 330 500 sleep 300 down sleep 100 up sleep 1500 || true
   grep -q 'my-picture.png' "$XDG_CONFIG_HOME/penrose/settings.json" || { echo "FAIL: own picture was not chosen"; exit 1; }
   sleep 2; grim "$OUT/wallpaper-custom.png"
+  # Catalog of pictures from the internet: scroll to the end, open it, shoot.
+  # Nothing is pressed inside, so the test does not download anything.
+  quickshell -p "$S" ipc call settings page display >/dev/null 2>&1; sleep 2
+  for _ in $(seq 8); do "$B/vptr" abs 1200 600 sleep 100 scroll 15 sleep 200 || true; done
+  "$B/vptr" abs 390 669 sleep 300 down sleep 100 up sleep 800 || true
+  for _ in $(seq 8); do "$B/vptr" abs 1200 600 sleep 100 scroll 15 sleep 200 || true; done
+  sleep 1; grim "$OUT/catalog.png"
   # Plugin settings page: the weather city typed into the settings window
   # (wtype types into the focused window, like a real keyboard).
   quickshell -p "$S" ipc call settings plugins >/dev/null 2>&1 || echo "ipc failed: settings plugins"

@@ -1,0 +1,226 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "official-screen-1",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 1",
+    "en": "Game screenshot 1"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/1.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-2",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 2",
+    "en": "Game screenshot 2"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/2.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-3",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 3",
+    "en": "Game screenshot 3"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/3.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-4",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 4",
+    "en": "Game screenshot 4"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/4.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-5",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 5",
+    "en": "Game screenshot 5"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/5.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-6",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 6",
+    "en": "Game screenshot 6"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/6.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-7",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 7",
+    "en": "Game screenshot 7"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/7.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-8",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 8",
+    "en": "Game screenshot 8"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/8.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-9",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 9",
+    "en": "Game screenshot 9"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/9.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "official-screen-10",
+   "kind": "official",
+   "title": {
+    "ru": "Кадр из игры 10",
+    "en": "Game screenshot 10"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/10.png",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "shore-of-oblivion",
+   "kind": "fan",
+   "title": {
+    "ru": "Shore of Oblivion",
+    "en": "Shore of Oblivion"
+   },
+   "author": "Jakub Siuda",
+   "page": "https://www.artstation.com/artwork/V2d06R",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "elster-bagus",
+   "kind": "fan",
+   "title": {
+    "ru": "Signalis Elster Fanart",
+    "en": "Signalis Elster Fanart"
+   },
+   "author": "Bagus Mars",
+   "page": "https://www.artstation.com/artwork/bg5erm",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "elster-zane",
+   "kind": "fan",
+   "title": {
+    "ru": "Elster Signalis Fanart",
+    "en": "Elster Signalis Fanart"
+   },
+   "author": "Zane Taylor Flores",
+   "page": "https://www.artstation.com/artwork/EvrYo0",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "elster-jean",
+   "kind": "fan",
+   "title": {
+    "ru": "Elster - Signalis fanart",
+    "en": "Elster - Signalis fanart"
+   },
+   "author": "Jean Zoudi",
+   "page": "https://www.artstation.com/artwork/LaRgGA",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "squiggles",
+   "kind": "fan",
+   "title": {
+    "ru": "Signalis Fan Art",
+    "en": "Signalis Fan Art"
+   },
+   "author": "Squiggles FC",
+   "page": "https://www.artstation.com/artwork/DAPK1e",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "i-will-do-anything",
+   "kind": "fan",
+   "title": {
+    "ru": "I will do anything",
+    "en": "I will do anything"
+   },
+   "author": "Nadine B.",
+   "page": "https://www.artstation.com/artwork/GeByyV",
+   "download": "",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "happy-birthday",
+   "kind": "fan",
+   "title": {
+    "ru": "Happy Birthday Signalis",
+    "en": "Happy Birthday Signalis"
+   },
+   "author": "One-Lazy-Robot",
+   "page": "https://www.deviantart.com/one-lazy-robot/art/Happy-Birthday-Signalis-991108979",
+   "download": "",
+   "width": 3000,
+   "height": 3000
+  }
+ ]
+}
