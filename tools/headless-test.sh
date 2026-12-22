@@ -31,7 +31,7 @@ setup() {
   echo "setup done"
 }
 
-run() {
+build_vptr() {
   local B=$OPT/vptr
   if [ ! -x "$B/vptr" ]; then
     mkdir -p "$B"
@@ -40,6 +40,11 @@ run() {
     # shellcheck disable=SC2046  # several flags
     gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
   fi
+}
+
+run() {
+  local B=$OPT/vptr
+  build_vptr
   XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
   export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
   export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8
@@ -233,6 +238,7 @@ CONF
 # old one back; a loaded file is followed live. Prints the shell's memory.
 transfer() {
   local B=$OPT/vptr
+  build_vptr
   XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
   export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
   export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=ru_RU.UTF-8
@@ -279,9 +285,18 @@ transfer() {
   "$HERE/quickshell/penrose/bin/penrose-settings" import "$T/in.json"; sleep 4
   quickshell -p "$S" ipc call settings page transfer >/dev/null 2>&1; sleep 3; grim "$OUT/transfer.png"
   has module.memory false "loaded settings were overwritten"
-  # the buttons themselves: without a dialog program the file is ~/penrose-settings.json
-  "$B/vptr" abs ${SAVE_X:-1600} ${SAVE_Y:-240} sleep 300 down sleep 100 up sleep 2500 || true
+  # The buttons themselves. Without a dialog program the file is
+  # ~/penrose-settings.json: save, change something, load it back.
+  press() { "$B/vptr" abs "$1" "$2" sleep 300 down sleep 100 up sleep 2500 || true; }
+  press 1833 148
+  grep -q '"penrose-settings": 1' "$T/penrose-settings.json" 2>/dev/null || { echo "FAIL: Save button wrote no file"; exit 1; }
   grim "$OUT/transfer-saved.png"
+  put module.cpu true
+  press 1820 202; grim "$OUT/transfer-confirm.png"
+  has module.cpu true "choosing a file already changed the settings"
+  press 1752 256; sleep 2
+  has module.cpu false "Apply did not load the file"
+  grim "$OUT/transfer-done.png"
   mem "settings window open, after transfer"
   quickshell -p "$S" ipc call settings hide >/dev/null 2>&1 || true; sleep 2
   if sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" | grep -E "ERROR|TypeError|ReferenceError|is not installed|unavailable|Binding loop" \
