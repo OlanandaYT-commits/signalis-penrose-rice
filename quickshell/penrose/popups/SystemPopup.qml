@@ -250,9 +250,12 @@ Card {
             onClicked: root.ipc("keys", "toggle")
         }
         MenuRow {
-            visible: SystemInfo.has("noctalia")
             text: Strings.t("Обои", "Wallpaper")
-            onClicked: root.run(["noctalia", "msg", "panel-toggle", "wallpaper"])
+            onClicked: {
+                Popups.current = "";
+                Settings.requestedPage = "display";
+                Settings.windowOpen = true;
+            }
         }
 
         Loader { sourceComponent: separator; width: parent.width }

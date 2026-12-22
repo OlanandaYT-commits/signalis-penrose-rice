@@ -182,6 +182,10 @@ multi() {
   export PATH=$OPT/qs/bin:$PATH
   export PENROSE_WALLPAPER=$HERE/quickshell/penrose/assets/penrose-wallpaper.png
   OUT=$OUT/multi; mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
+  # Own settings: a different picture on two monitors and on the lock screen.
+  T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
+  mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose"
+  echo '{"wallpaper.style":"orbit","wallpaper.outputs":{"HEADLESS-2":"tribar","HEADLESS-3":"tower"},"wallpaper.lock":"bulkhead"}' > "$XDG_CONFIG_HOME/penrose/settings.json"
   cat > "$XDG_RUNTIME_DIR/sway.conf" <<CONF
 output HEADLESS-1 resolution 1920x1080 position 0 0
 CONF

@@ -33,8 +33,11 @@ Singleton {
         "appearance.reduceMotion": false,
         "appearance.language": "auto",        // "auto" | "ru" | "en"
 
-        "wallpaper.style": "penrose",         // penrose | grid | radar | scan | plain | custom
+        "wallpaper.style": "penrose",         // see services/Wallpapers.qml, or "custom"
         "wallpaper.custom": "",               // picture path, used when style is "custom"
+        "wallpaper.outputs": ({}),            // monitor name -> own choice: a style or "custom:/path"
+        "wallpaper.lock": "penrose",          // lock screen: a style, "custom:/path" or "desktop"
+        "wallpaper.daytime": false,           // tint the wallpaper by the time of day
 
         "module.music": true,
         "module.tray": true,

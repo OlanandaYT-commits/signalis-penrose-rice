@@ -12,6 +12,10 @@ import qs.config
 // <style>-<profile>.png), so changing the profile recolours the picture and
 // keeps the style. "custom" shows the user's own file instead. Pictures the
 // user added live in ~/.local/share/penrose/wallpapers (never in the repo).
+//
+// A "choice" is a style id or "custom:/path/to/picture". The common choice is
+// wallpaper.style + wallpaper.custom; a monitor can have its own one in
+// wallpaper.outputs, and the lock screen has wallpaper.lock.
 Singleton {
     id: root
 
@@ -21,7 +25,11 @@ Singleton {
         { id: "grid", ru: "Сетка", en: "Grid" },
         { id: "radar", ru: "Радар", en: "Radar" },
         { id: "scan", ru: "Развёртка", en: "Scan" },
-        { id: "plain", ru: "Тишина", en: "Plain" }
+        { id: "plain", ru: "Тишина", en: "Plain" },
+        { id: "orbit", ru: "Орбита", en: "Orbit" },
+        { id: "tower", ru: "Вышка", en: "Mast" },
+        { id: "bulkhead", ru: "Шлюз", en: "Bulkhead" },
+        { id: "tribar", ru: "Трибар", en: "Tribar" }
     ]
 
     readonly property string style: {
@@ -45,23 +53,62 @@ Singleton {
         return Qt.resolvedUrl(asset + "wallpapers/" + styleId + "-" + profileId + suffix + ".png");
     }
 
-    // Picture for the current style and profile; "custom" falls back to the
-    // Penrose picture while the file is missing (the Image tells us).
-    function currentUrl(suffix, customFailed) {
-        if (root.style === "custom" && root.custom !== "" && !customFailed)
-            return "file://" + encodeURI(root.custom);
-        return root.builtinUrl(root.style === "custom" ? "penrose" : root.style, Theme.profile, suffix);
+    readonly property string commonChoice: root.style === "custom" && root.custom !== ""
+        ? "custom:" + root.custom : (root.style === "custom" ? "penrose" : root.style)
+
+    readonly property var outputs: {
+        const map = Settings.value("wallpaper.outputs");
+        return map && !Array.isArray(map) ? map : ({});
+    }
+    readonly property string lockChoice: Settings.value("wallpaper.lock")
+
+    // What a monitor shows.
+    function choiceFor(screenName) {
+        const own = root.outputs[screenName];
+        return typeof own === "string" && own !== "" ? own : root.commonChoice;
     }
 
-    function setStyle(id) {
-        Settings.set("wallpaper.style", id);
-        root._tellDesktop();
+    // What the lock screen shows on a monitor.
+    function lockChoiceFor(screenName) {
+        return root.lockChoice === "desktop" ? root.choiceFor(screenName) : root.lockChoice;
     }
 
-    function setCustom(path) {
-        Settings.set("wallpaper.custom", path);
-        Settings.set("wallpaper.style", "custom");
-        root._tellDesktop();
+    // Own picture of a choice, "" for a built-in one.
+    function customPath(choice) {
+        return choice.indexOf("custom:") === 0 ? choice.slice(7) : "";
+    }
+
+    // Picture for a choice in the current profile. An own picture that cannot
+    // be read (`broken`) gives way to the Penrose one.
+    function urlFor(choice, suffix, broken) {
+        const path = root.customPath(choice);
+        if (path !== "" && !broken)
+            return "file://" + encodeURI(path);
+        const id = root.styles.some(x => x.id === choice) ? choice : "penrose";
+        return root.builtinUrl(id, Theme.profile, suffix);
+    }
+
+    // target: "" every screen, "@lock" the lock screen, else a monitor name.
+    // An empty choice takes a monitor's own picture away.
+    function choose(target, choice) {
+        if (target === "@lock") {
+            Settings.set("wallpaper.lock", choice);
+            return;
+        }
+        if (target === "") {
+            const path = root.customPath(choice);
+            if (path !== "")
+                Settings.set("wallpaper.custom", path);
+            Settings.set("wallpaper.style", path !== "" ? "custom" : choice);
+            root._tellDesktop();
+            return;
+        }
+        const next = Object.assign({}, root.outputs);
+        if (choice === "")
+            delete next[target];
+        else
+            next[target] = choice;
+        Settings.set("wallpaper.outputs", next);
     }
 
     // Noctalia (when it still draws the wallpaper) follows through the script.
@@ -70,9 +117,11 @@ Singleton {
     }
 
     // Opens a file dialog (zenity, kdialog or yad) and copies the choice into userDir.
-    function addPicture() {
-        if (!adder.running)
+    function addPicture(target) {
+        if (!adder.running) {
+            adder.target = target;
             adder.running = true;
+        }
     }
 
     function openFolder() {
@@ -84,8 +133,14 @@ Singleton {
         if (path.indexOf(root.userDir + "/") !== 0 || path.indexOf("..") >= 0)
             return;
         Quickshell.execDetached(["rm", "-f", "--", path]);
+        const gone = "custom:" + path;
         if (root.custom === path)
-            root.setStyle("penrose");
+            root.choose("", "penrose");
+        if (root.lockChoice === gone)
+            root.choose("@lock", "penrose");
+        for (const name in root.outputs)
+            if (root.outputs[name] === gone)
+                root.choose(name, "");
     }
 
     FolderListModel {
@@ -98,12 +153,13 @@ Singleton {
 
     Process {
         id: adder
+        property string target: ""
         command: [Quickshell.shellPath("bin/penrose-wallpaper-add"), root.userDir]
         stdout: StdioCollector {
             onStreamFinished: {
                 const path = text.trim();
                 if (path !== "")
-                    root.setCustom(path);
+                    root.choose(adder.target, "custom:" + path);
             }
         }
     }
