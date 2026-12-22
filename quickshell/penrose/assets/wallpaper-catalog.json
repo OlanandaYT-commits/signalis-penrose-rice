@@ -5,131 +5,105 @@
    "id": "official-screen-1",
    "kind": "official",
    "title": {
-    "ru": "Кадр из игры 1",
-    "en": "Game screenshot 1"
+    "ru": "Лицо Эльстер",
+    "en": "Elster's face"
    },
    "author": "rose-engine",
    "page": "https://rose-engine.org/signalis/",
    "download": "https://rose-engine.org/signalis/images/screens/1.png",
-   "width": 0,
-   "height": 0
+   "width": 1920,
+   "height": 1080
   },
   {
    "id": "official-screen-2",
    "kind": "official",
    "title": {
-    "ru": "Кадр из игры 2",
-    "en": "Game screenshot 2"
+    "ru": "Подъёмник",
+    "en": "The lift"
    },
    "author": "rose-engine",
    "page": "https://rose-engine.org/signalis/",
    "download": "https://rose-engine.org/signalis/images/screens/2.png",
-   "width": 0,
-   "height": 0
+   "width": 1920,
+   "height": 1080
   },
   {
    "id": "official-screen-3",
    "kind": "official",
    "title": {
-    "ru": "Кадр из игры 3",
-    "en": "Game screenshot 3"
+    "ru": "Экран инвентаря",
+    "en": "Inventory screen"
    },
    "author": "rose-engine",
    "page": "https://rose-engine.org/signalis/",
    "download": "https://rose-engine.org/signalis/images/screens/3.png",
-   "width": 0,
-   "height": 0
+   "width": 1920,
+   "height": 1080
   },
   {
    "id": "official-screen-4",
    "kind": "official",
    "title": {
-    "ru": "Кадр из игры 4",
-    "en": "Game screenshot 4"
+    "ru": "Кабина корабля",
+    "en": "Ship cockpit"
    },
    "author": "rose-engine",
    "page": "https://rose-engine.org/signalis/",
    "download": "https://rose-engine.org/signalis/images/screens/4.png",
-   "width": 0,
-   "height": 0
-  },
-  {
-   "id": "official-screen-5",
-   "kind": "official",
-   "title": {
-    "ru": "Кадр из игры 5",
-    "en": "Game screenshot 5"
-   },
-   "author": "rose-engine",
-   "page": "https://rose-engine.org/signalis/",
-   "download": "https://rose-engine.org/signalis/images/screens/5.png",
-   "width": 0,
-   "height": 0
-  },
-  {
-   "id": "official-screen-6",
-   "kind": "official",
-   "title": {
-    "ru": "Кадр из игры 6",
-    "en": "Game screenshot 6"
-   },
-   "author": "rose-engine",
-   "page": "https://rose-engine.org/signalis/",
-   "download": "https://rose-engine.org/signalis/images/screens/6.png",
-   "width": 0,
-   "height": 0
+   "width": 1920,
+   "height": 1080
   },
   {
    "id": "official-screen-7",
    "kind": "official",
    "title": {
-    "ru": "Кадр из игры 7",
-    "en": "Game screenshot 7"
+    "ru": "Книга на столе",
+    "en": "Book on a table"
    },
    "author": "rose-engine",
    "page": "https://rose-engine.org/signalis/",
    "download": "https://rose-engine.org/signalis/images/screens/7.png",
-   "width": 0,
-   "height": 0
+   "width": 1920,
+   "height": 1080
   },
   {
    "id": "official-screen-8",
    "kind": "official",
    "title": {
-    "ru": "Кадр из игры 8",
-    "en": "Game screenshot 8"
+    "ru": "Приборная панель",
+    "en": "Instrument panel"
    },
    "author": "rose-engine",
    "page": "https://rose-engine.org/signalis/",
    "download": "https://rose-engine.org/signalis/images/screens/8.png",
-   "width": 0,
-   "height": 0
-  },
-  {
-   "id": "official-screen-9",
-   "kind": "official",
-   "title": {
-    "ru": "Кадр из игры 9",
-    "en": "Game screenshot 9"
-   },
-   "author": "rose-engine",
-   "page": "https://rose-engine.org/signalis/",
-   "download": "https://rose-engine.org/signalis/images/screens/9.png",
-   "width": 0,
-   "height": 0
+   "width": 1920,
+   "height": 1080
   },
   {
    "id": "official-screen-10",
    "kind": "official",
    "title": {
-    "ru": "Кадр из игры 10",
-    "en": "Game screenshot 10"
+    "ru": "Медпункт",
+    "en": "Medical room"
    },
    "author": "rose-engine",
    "page": "https://rose-engine.org/signalis/",
    "download": "https://rose-engine.org/signalis/images/screens/10.png",
-   "width": 0,
-   "height": 0
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "steam-hero",
+   "kind": "official",
+   "title": {
+    "ru": "Глаза на красном (широкий баннер)",
+    "en": "Eyes on red (wide banner)"
+   },
+   "author": "rose-engine",
+   "page": "https://store.steampowered.com/app/1262350/",
+   "download": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1262350/library_hero.jpg",
+   "width": 1920,
+   "height": 620
   },
   {
    "id": "shore-of-oblivion",
