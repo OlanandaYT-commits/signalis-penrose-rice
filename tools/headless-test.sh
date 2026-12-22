@@ -173,6 +173,76 @@ search() {
   echo "OK: search shots in $OUT"
 }
 
+# The list of all open windows: keyboard, search, closing, the mouse, and the
+# memory of the shell before, while and after it is open.
+windows() {
+  XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
+  export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+  export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8 PENROSE_LANG=ru
+  export LD_LIBRARY_PATH=$QT/lib QT_PLUGIN_PATH=$QT/lib/qt6/plugins QML_IMPORT_PATH=$QT/lib/qt6/qml
+  export PATH=$OPT/qs/bin:$PATH
+  local B=$OPT/vptr
+  if [ ! -x "$B/vptr" ]; then
+    mkdir -p "$B"
+    curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
+    wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
+  fi
+  OUT=$OUT/windows; mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
+  T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
+  mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose" "$T/bin"
+  cp "$HERE/tools/headless/fake-niri-windows.sh" "$T/bin/niri"
+  export PATH=$T/bin:$PATH FAKE_NIRI_LOG=$T/niri.log FAKE_NIRI_EVENTS=$T/events
+  : > "$FAKE_NIRI_LOG"; : > "$FAKE_NIRI_EVENTS"
+  echo 'output HEADLESS-1 resolution 1920x1080' > "$XDG_RUNTIME_DIR/sway.conf"
+  sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$OUT/sway.log" 2>&1 & SWAY=$!
+  trap 'kill ${QS:-} $SWAY 2>/dev/null || true; pkill -f "tail -n +1 -f $FAKE_NIRI_EVENTS" || true' EXIT
+  for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
+  export WAYLAND_DISPLAY=wayland-1
+  local S=$HERE/quickshell/penrose/shell.qml
+  quickshell -p "$S" >"$OUT/qs.log" 2>&1 & QS=$!
+  sleep 12
+  mem() { awk '/^(Rss|Pss|Private_Dirty):/ {printf "%s %d KiB  ", $1, $2}' "/proc/$QS/smaps_rollup"; echo; }
+  ipc() { quickshell -p "$S" ipc call "$@" >/dev/null 2>&1 || echo "ipc failed: $*"; }
+  key() { wtype -s 300 "$@"; sleep 0.7; }
+  last() { tail -n1 "$FAKE_NIRI_LOG"; }
+  fail() { echo "FAIL: $1 (log: $(cat "$FAKE_NIRI_LOG"))"; exit 1; }
+  echo "before:     $(mem)"
+  ipc windows open; sleep 3; echo "open:       $(mem)"; grim "$OUT/list.png"
+  # Opens on the window used before this one (13).
+  key -k Return; [[ "$(last)" == *"focus-window --id 13" ]] || fail "Enter did not go to the previous window"
+  ipc windows open; sleep 2; key -k Right -k Return
+  [[ "$(last)" == *"focus-window --id 14" ]] || fail "arrow Right"
+  ipc windows open; sleep 2; key -k Down -k Return
+  [[ "$(last)" != *"--id 13" && "$(last)" != *"--id 14" ]] || fail "arrow Down stayed on the first line"
+  ipc windows open; sleep 2; key "кальк"; grim "$OUT/search.png"; key -k Return
+  [[ "$(last)" == *"focus-window --id 16" ]] || fail "search"
+  ipc windows open; sleep 2; key -k Delete; grim "$OUT/closed-one.png"
+  [[ "$(last)" == *"close-window --id 13" ]] || fail "Delete did not close"
+  # The selection moved on to the neighbour.
+  key -k Return; [[ "$(last)" == *"focus-window --id 14" ]] || fail "selection after closing"
+  # Mouse: middle of the first card (id 12) goes to it.
+  ipc windows open; sleep 2
+  "$B/vptr" abs 400 180 sleep 300 abs 402 182 sleep 500 || true; grim "$OUT/hover.png"
+  "$B/vptr" abs 400 180 sleep 200 down sleep 100 up sleep 800 || true
+  [[ "$(last)" == *"focus-window --id 12" ]] || fail "click on a card"
+  # A title that changes while the list is open updates in place.
+  ipc windows open; sleep 2
+  echo '{"WindowOpenedOrChanged":{"window":{"id":12,"title":"новое название","app_id":"foot","workspace_id":1,"is_focused":false,"is_floating":false,"layout":{"pos_in_scrolling_layout":[1,1],"tile_size":[940,1000]}}}}' >> "$FAKE_NIRI_EVENTS"
+  sleep 2; grim "$OUT/retitled.png"
+  key "ъъъ"; grim "$OUT/nothing.png"; key -k Escape; key -k Escape
+  for _ in $(seq 10); do ipc windows toggle; sleep 1; ipc windows toggle; sleep 1; done
+  sleep 3; echo "after x10:  $(mem)"; grim "$OUT/after.png"
+  echo '{"WindowsChanged":{"windows":[]}}' >> "$FAKE_NIRI_EVENTS"
+  ipc windows open; sleep 2; grim "$OUT/empty.png"; ipc windows hide
+  kill -0 $QS 2>/dev/null || fail "the shell crashed"
+  if sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" | grep -E "ERROR|WARN.*qml|TypeError|ReferenceError|is not installed" \
+      | grep -vE "pipewire.loop|Failed to create pipewire context"; then
+    echo "FAIL: QML errors above"; exit 1
+  fi
+  echo "OK: window list shots in $OUT"
+}
+
 # Several screens: 3 outputs of different size and scale, plugged in and out
 # while the shell runs. Checks bar and wallpaper on every screen, popups on
 # the focused one, the lock on all, and that nothing crashes on hot-unplug.
@@ -262,4 +332,4 @@ widgets() {
   echo "OK: widgets take the mouse, the empty desktop does not"
 }
 
-case ${1:-run} in setup) setup;; run) run;; multi) multi;; widgets) widgets;; search) search;; *) echo "usage: $0 setup|run|multi|widgets|search"; exit 2;; esac
+case ${1:-run} in setup) setup;; run) run;; multi) multi;; widgets) widgets;; search) search;; windows) windows;; *) echo "usage: $0 setup|run|multi|widgets|search|windows"; exit 2;; esac
