@@ -87,6 +87,14 @@ Singleton {
         root.workspaces = root.workspaces.map(ws => ws.id === id ? Object.assign({}, ws, patch(ws)) : ws);
     }
 
+    function _updateWindow(id, patch) {
+        if (!root.windows[id])
+            return;
+        const map = Object.assign({}, root.windows);
+        map[id] = Object.assign({}, map[id], patch);
+        root.windows = map;
+    }
+
     function _handle(event) {
         if (event.WorkspacesChanged) {
             root.workspaces = _sortWorkspaces(event.WorkspacesChanged.workspaces);
@@ -133,6 +141,16 @@ Singleton {
                 root.focusedWindowId = null;
         } else if (event.WindowFocusChanged) {
             root.focusedWindowId = event.WindowFocusChanged.id;
+        } else if (event.WindowLayoutsChanged) {
+            // Columns and sizes: the window list (windows/) is laid out by them.
+            for (const [id, layout] of event.WindowLayoutsChanged.changes)
+                _updateWindow(id, { layout: layout });
+        } else if (event.WindowFocusTimestampChanged) {
+            const ev = event.WindowFocusTimestampChanged;
+            _updateWindow(ev.id, { focus_timestamp: ev.focus_timestamp });
+        } else if (event.WindowUrgencyChanged) {
+            const ev = event.WindowUrgencyChanged;
+            _updateWindow(ev.id, { is_urgent: ev.urgent });
         } else if (event.KeyboardLayoutsChanged) {
             const kl = event.KeyboardLayoutsChanged.keyboard_layouts;
             root.keyboardLayouts = kl.names;
@@ -154,7 +172,7 @@ Singleton {
             delete map[event.CastStopped.stream_id];
             root.casts = map;
         }
-        // Other events (window layouts, config reload, ...) are ignored for now.
+        // Other events (config reload, ...) are ignored for now.
     }
 
     Process {

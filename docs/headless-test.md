@@ -11,6 +11,7 @@ Yes, the real shell runs without a monitor, GPU or niri. `tools/headless-test.sh
 sudo tools/headless-test.sh setup   # once
 tools/headless-test.sh run          # bar, launcher, power menu, cheatsheet, settings -> headless-shots/
 tools/headless-test.sh search       # launcher: calculator, emoji, open windows (fake niri) -> headless-shots/search/
+tools/headless-test.sh windows      # list of all windows: keys, search, closing, mouse, memory -> headless-shots/windows/
 tools/headless-test.sh multi        # 3 screens of different size/scale, hot-plug, lock on all -> headless-shots/multi/
 ```
 

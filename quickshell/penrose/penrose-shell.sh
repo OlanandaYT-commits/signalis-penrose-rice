@@ -265,6 +265,17 @@ start_lock() {
     return 1
 }
 
+# The list of all open windows. Mod+Tab stays niri's own overview; this key
+# is only added when no niri config of yours uses it.
+add_window_list_bind() {
+    local key="Mod+Alt+Tab"
+    if key_taken "$key"; then
+        say "Key $key is already yours, the window list has no key (use: qs -c penrose ipc call windows toggle)" >&2
+        return 0
+    fi
+    bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "All windows" "Все окна")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"windows\" \"toggle\"; }")
+}
+
 add_shot_binds() {
     local entry key action title added=()
     for entry in "${shot_keys[@]}"; do
@@ -427,6 +438,7 @@ turn_on() {
     if [[ "$clipboard" == on ]]; then
         bind_lines+=("Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }")
     fi
+    add_window_list_bind
     add_shot_binds
     if noctalia_off; then
         add_noctalia_binds

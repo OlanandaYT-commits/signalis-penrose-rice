@@ -23,6 +23,7 @@ import qs.services
 import qs.settings
 import qs.wallpaper
 import qs.welcome
+import qs.windows
 
 ShellRoot {
     // Desktop picture, only when Noctalia (which normally draws it) is off.
@@ -42,6 +43,8 @@ ShellRoot {
     PopupLayer {}
     BatteryAlert {}
     Launcher {}
+    // All open windows on one screen (IPC `windows toggle`); built when opened.
+    WindowList {}
     // PENROSE_OSD=off leaves the sound/brightness level to another shell
     // (for example Noctalia while both run side by side).
     LazyLoader {
