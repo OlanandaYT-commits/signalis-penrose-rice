@@ -210,6 +210,9 @@ add_noctalia_binds() {
                     if [[ -d "$qs_dir/settings" ]]; then cmd='"qs" "-c" "penrose" "ipc" "call" "settings" "toggle"'
                     else cmd='"qs" "-c" "penrose" "ipc" "call" "popup" "toggle" "system"'; fi ;;
                 "panel-toggle clipboard") cmd='"qs" "-c" "penrose" "ipc" "call" "clipboard" "toggle"' ;;
+                theme-mode-toggle) cmd='"qs" "-c" "penrose" "ipc" "call" "theme" "toggle"' ;;
+                "theme-mode-set dark") cmd='"qs" "-c" "penrose" "ipc" "call" "theme" "set" "dark"' ;;
+                "theme-mode-set light") cmd='"qs" "-c" "penrose" "ipc" "call" "theme" "set" "light"' ;;
                 volume-up) cmd='"wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"' ;;
                 volume-down) cmd='"wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"' ;;
                 volume-mute) cmd='"wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"' ;;
@@ -234,6 +237,8 @@ add_noctalia_binds() {
             for l in "${bind_lines[@]}"; do [[ "${l%% *}" == "$key" ]] && taken=1; done
             (( taken )) && continue
             opts="$(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/ Noctalia"/"/' <<< "$opts")"
+            # A held key must not keep switching between dark and light.
+            [[ "$args" == theme-mode-* && "$opts" != *repeat=* ]] && opts="repeat=false${opts:+ $opts}"
             bind_lines+=("$key${opts:+ $opts} { spawn $cmd; }")
         done < "$f"
     done
