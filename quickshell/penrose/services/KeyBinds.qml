@@ -8,7 +8,7 @@ import qs.config
 // Key bindings read from the niri config (config.kdl and the other *.kdl
 // files next to it, such as penrose.kdl). Each bind:
 //   { combo: "Mod+Shift+H", mods: ["Mod", "Shift"], key: "H",
-//     layer: "Mod+Shift", title: "…" }
+//     layer: "Mod+Shift", action: "spawn …", title: "…" }
 // GUESS: a simple line-based parser; binds written over several lines are
 // skipped. Run reload() after editing the config.
 Singleton {
@@ -38,6 +38,7 @@ Singleton {
             if (/ipc call launcher toggle/.test(cmd)) return ru ? "Лаунчер" : "Launcher";
             if (/ipc call lock lock/.test(cmd)) return ru ? "Заблокировать" : "Lock";
             if (/ipc call power toggle/.test(cmd)) return ru ? "Меню сеанса" : "Session menu";
+            if (/ipc call theme toggle/.test(cmd)) return ru ? "Светлая или тёмная тема" : "Light or dark theme";
             if (/ipc call keys toggle/.test(cmd)) return ru ? "Эта шпаргалка" : "This cheatsheet";
             return (ru ? "Запустить " : "Run ") + (args[0] ?? cmd);
         }
@@ -130,6 +131,7 @@ Singleton {
                 mods: mods,
                 key: key,
                 layer: mods.join("+"),
+                action: m[3],
                 title: titleMatch ? titleMatch[1] : root.describe(m[3])
             });
         }

@@ -1,8 +1,10 @@
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import Quickshell.Services.UPower
 import qs.config
 import qs.services
+import qs.wallpaper
 
 // Lock screen, design "Досье": big clock over the wallpaper and a light
 // card of the ship's onboard terminal with the password field. The card
@@ -47,12 +49,21 @@ Item {
         color: Theme.surface
     }
 
+    // Its own choice of picture ("wallpaper.lock"), or the desktop's.
     Image {
+        id: backdrop
         anchors.fill: parent
-        source: Qt.resolvedUrl(Theme.profile === "penrose" ? "../assets/penrose-wallpaper.png"
-                                                           : "../assets/wallpapers/" + Theme.profile + ".png")
+        readonly property string suffix: parent.width * 10 < parent.height * 16 ? "-2160x1440" : ""
+        readonly property string choice: Wallpapers.lockChoiceFor(Screen.name)
+        property string broken: ""
+        source: Wallpapers.urlFor(choice, suffix, choice === broken)
         fillMode: Image.PreserveAspectCrop
-        smooth: false
+        smooth: true
+        onStatusChanged: if (status === Image.Error && Wallpapers.customPath(choice) !== "") broken = choice
+    }
+
+    DayTint {
+        anchors.fill: parent
     }
 
     // Darken the wallpaper to ~75% brightness.
