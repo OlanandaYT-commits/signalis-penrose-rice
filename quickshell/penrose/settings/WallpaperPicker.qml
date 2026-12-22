@@ -67,6 +67,7 @@ Column {
             color: removeMouse.containsMouse ? Theme.hover : "transparent"
             Text {
                 anchors.centerIn: parent
+                textFormat: Text.PlainText
                 text: "×"
                 color: Theme.fgVariant
                 font.family: Theme.fontSans

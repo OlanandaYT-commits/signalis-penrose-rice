@@ -79,7 +79,7 @@ PanelWindow {
 
         PluginSlot {
             anchors.verticalCenter: parent.verticalCenter
-            screenName: bar.modelData.name
+            screenName: bar.myScreen
         }
         ClaudeLimits {
             anchors.verticalCenter: parent.verticalCenter
