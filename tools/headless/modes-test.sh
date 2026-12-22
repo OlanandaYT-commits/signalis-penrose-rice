@@ -18,6 +18,7 @@ export PENROSE_NOTIFICATIONS=on
 T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
 mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose" "$T/bin"
 # pw-play stand-in: writes down what would have been played
+# shellcheck disable=SC2016  # $1 belongs to the written script
 printf '#!/bin/sh\nbasename "$1" >> "%s/played"\n' "$T" > "$T/bin/pw-play"; chmod +x "$T/bin/pw-play"
 export PATH=$T/bin:$OPT/qs/bin:$PATH
 CONF=$XDG_CONFIG_HOME/penrose/settings.json
@@ -32,7 +33,7 @@ quickshell -p "$S" >"$OUT/qs.log" 2>&1 & QS=$!
 sleep 12
 ipc() { quickshell -p "$S" ipc call "$@"; }
 fail() { echo "FAIL: $*"; exit 1; }
-played() { sleep 1; cat "$T/played" 2>/dev/null | tr '\n' ' ' || true; }
+played() { sleep 1; { tr '\n' ' ' < "$T/played"; } 2>/dev/null || true; }
 
 [ "$(ipc modes status)" = off ] || fail "a mode is on at start"
 grim "$OUT/1-off.png"

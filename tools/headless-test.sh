@@ -198,6 +198,7 @@ windows() {
     mkdir -p "$B"
     curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
     wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    # shellcheck disable=SC2046  # several flags
     gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
   fi
   OUT=$OUT/windows; mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
