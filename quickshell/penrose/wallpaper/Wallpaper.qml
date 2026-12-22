@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.config
+import qs.services
 
 // The desktop picture, for when Penrose runs without Noctalia
 // ("penrose-shell noctalia off" sets PENROSE_WALLPAPER to the picture).
@@ -31,15 +32,22 @@ Variants {
         color: Theme.surface
 
         Image {
+            id: picture
             anchors.fill: parent
-            // Follows the colour profile; 3:2 screens get the 2160x1440 picture.
+            // Follows style and colour profile; 3:2 screens get the 2160x1440 picture.
             readonly property string suffix: parent.width * 10 < parent.height * 16 ? "-2160x1440" : ""
-            source: Theme.profile === "penrose" ? Qt.resolvedUrl("../assets/penrose-wallpaper" + suffix + ".png")
-                                                : Qt.resolvedUrl("../assets/wallpapers/" + Theme.profile + suffix + ".png")
+            property bool customFailed: false
+            source: Wallpapers.currentUrl(suffix, customFailed)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: false
             smooth: true
+            // A missing or broken own picture falls back to the built-in one.
+            onStatusChanged: if (status === Image.Error && Wallpapers.style === "custom") customFailed = true
+            Connections {
+                target: Wallpapers
+                function onCustomChanged() { picture.customFailed = false; }
+            }
         }
     }
 }

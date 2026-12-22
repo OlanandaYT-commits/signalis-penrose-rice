@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Colours GTK, Qt/KDE, kitty and btop apps with the Penrose palette, and back.
+# Colours GTK, Qt/KDE, kitty and btop apps with the Penrose palette, sets the
+# Penrose icon theme of the profile, and back.
 #
 #   themes/apply.sh install [--dry-run] [profile]
 #   themes/apply.sh profile <name>     switch to another colour profile (only
@@ -184,6 +185,36 @@ do_qt() {
     done < "$here/$profile/kde.colors"
 }
 
+# The icon theme of the profile (folders, files, trash), set as the GTK icon
+# theme. The other icons come from the themes it inherits (Papirus, Adwaita).
+do_icons() {
+    local src="$here/icons/Penrose-$profile" dest="$data/icons/Penrose-$profile" old
+    [[ -d "$src" ]] || return 0
+    say "icons" "иконки"
+    if ! recorded "$dest"; then
+        if (( dry_run )); then echo "    + $dest/"; else
+            printf 'absentdir\t-\t%s\n' "$dest" >> "$manifest"
+        fi
+    fi
+    if (( ! dry_run )); then
+        mkdir -p "$data/icons"
+        rm -rf "$dest"
+        cp -r "$src" "$dest"
+    fi
+    have gsettings || return 0
+    if ! recorded "gsettings:icon-theme"; then
+        old="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || true)"
+        if [[ -n "$old" ]]; then
+            if (( dry_run )); then echo "    ~ gsettings icon-theme Penrose-$profile"; else
+                printf 'gsettings\t%s\tgsettings:icon-theme\n' "$old" >> "$manifest"
+            fi
+        fi
+    fi
+    if recorded "gsettings:icon-theme" && (( ! dry_run )); then
+        gsettings set org.gnome.desktop.interface icon-theme "Penrose-$profile" || true
+    fi
+}
+
 # Removes folders this script left empty, never cfg, data or HOME themselves.
 prune() {
     local dir="$1"
@@ -201,13 +232,14 @@ do_install() {
     do_btop
     do_gtk
     do_qt
+    do_icons
     say "Open apps pick up the colours after a restart." \
         "Открытые программы возьмут цвета после перезапуска."
 }
 
 do_uninstall() {
     [[ -f "$manifest" ]] || { say "nothing to undo" "откатывать нечего"; return 0; }
-    local kind a path
+    local kind a path key
     # Newest first, so a file changed twice ends as it began.
     while IFS=$'\t' read -r kind a path; do
         case "$kind" in
@@ -222,9 +254,13 @@ do_uninstall() {
                 fi ;;
             absent)
                 if (( dry_run )); then echo "    - $path"; else rm -f "$path"; prune "$(dirname "$path")"; fi ;;
+            absentdir)
+                if (( dry_run )); then echo "    - $path/"; else rm -rf "$path"; prune "$(dirname "$path")"; fi ;;
             gsettings)
-                if (( dry_run )); then echo "    < gsettings color-scheme $a"
-                else gsettings set org.gnome.desktop.interface color-scheme "$a" 2>/dev/null || true; fi ;;
+                # $path is "gsettings:<key>"; $a is the value to put back.
+                key="${path#gsettings:}"
+                if (( dry_run )); then echo "    < gsettings $key $a"
+                else gsettings set org.gnome.desktop.interface "$key" "$a" 2>/dev/null || true; fi ;;
         esac
     done < <(tac "$manifest")
     (( dry_run )) || rm -rf "$state"
