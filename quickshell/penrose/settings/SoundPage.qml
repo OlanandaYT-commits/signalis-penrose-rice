@@ -77,6 +77,11 @@ Column {
         }
     }
     SwitchRow {
+        key: "sound.ui"
+        title: Strings.t("Звуки меню", "Menu sounds")
+        description: Strings.t("Тихие щелчки при открытии меню и нажатии кнопок.", "Quiet clicks when menus open and buttons are pressed.")
+    }
+    SwitchRow {
         key: "system.osd"
         title: Strings.t("Показывать уровень при смене", "Show the level on change")
         description: Strings.t("Полоска внизу экрана после смены громкости или яркости.", "The bar at the bottom of the screen after a volume or brightness change.")

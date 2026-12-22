@@ -133,6 +133,10 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.myScreen
         }
+        ModeSign {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.myScreen
+        }
         NotificationBell {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.myScreen

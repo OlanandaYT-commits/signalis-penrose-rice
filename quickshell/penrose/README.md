@@ -22,6 +22,8 @@ Pieces so far:
 - **Night mode** in the quick panel (Off, Soft 4500 K, Warm 3500 K), by hand, no schedule. Needs `wlsunset` or `gammastep`.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
+- **Focus and game mode** in the quick panel. Focus keeps notifications silent and shows a work timer on the bar (25 or 50 minutes, or open-ended). Game mode also turns off Penrose animations, desktop widgets and menu sounds. Urgent notifications (such as low battery) always show, and turning a mode off puts everything back. Right click the sign on the bar to end it. Keys `Mod+Alt+F` and `Mod+Alt+G` if they are free.
+- **Menu sounds**: quiet clicks, off by default (Settings, Sound). Synthesised by `tools/build-sounds.py`, nothing from the game. Need `pw-play` (PipeWire) or `paplay`.
 - **Settings window**: switches and choices for the look, bar parts, clipboard, do not disturb, power and lock, saved live in `~/.config/penrose/settings.json`.
 - **Plugins and market**: widgets for the bar or the desktop written by anyone, installed with one click from the logo menu (Plugins). Every plugin shows its author, source and rights, and is pinned to a checked version. How to write one: [docs/plugins.md](../../docs/plugins.md).
 

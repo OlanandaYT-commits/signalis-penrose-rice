@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.services
 
 // A pressable face. No outline in the smooth look (fewer boxes on screen),
 // a thin one in the pixel look. Two cues for "selected": a lighter face and a
@@ -72,6 +73,9 @@ Box {
         enabled: root.enabled
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: {
+            Sounds.play("click");
+            root.clicked();
+        }
     }
 }

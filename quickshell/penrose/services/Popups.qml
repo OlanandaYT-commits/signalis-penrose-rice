@@ -13,6 +13,7 @@ Singleton {
     // "", "battery", "cpu", "cpuGraph", "memory", "memoryGraph", "sound", "mixer", "tray", "trayMore", "wifi", "notifications", "media", "quick", "system", "calendar", "claude"
     property string current: ""
     property string screenName: ""
+    onCurrentChanged: Sounds.play(current !== "" ? "open" : "close")
     // Right edge of the bar cell, in screen coordinates.
     property real anchorRight: 0
     // The tray item whose menu is shown, for current === "tray".

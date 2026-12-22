@@ -26,6 +26,9 @@ Scope {
     // What is shown now: [{id, kind, title, plugin?}].
     readonly property var shown: {
         const list = [];
+        // Game mode takes the widgets down; their places are kept.
+        if (Modes.game)
+            return list;
         for (const b of root.builtins)
             if (Settings.value(b.key))
                 list.push({ "id": b.id, "kind": "builtin", "title": Strings.ru ? b.ru : b.en });

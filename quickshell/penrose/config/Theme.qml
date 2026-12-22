@@ -206,7 +206,7 @@ Singleton {
     // Motion. Nothing ever moves or blinks on its own (photosensitivity).
     // Animations only answer user actions and can be turned off with
     // PENROSE_REDUCE_MOTION=1.
-    readonly property bool motion: !Settings.reduceMotion
+    readonly property bool motion: !Settings.reduceMotion && !Modes.game
     readonly property int animFast: motion ? 120 : 0
     readonly property int animNormal: motion ? 200 : 0
 

@@ -70,7 +70,9 @@ Singleton {
         "desktop.locked": false,              // true = widgets cannot be dragged
 
         "system.osd": true,
-        "system.polkit": true
+        "system.polkit": true,
+
+        "sound.ui": false                     // quiet menu sounds
     })
 
     // key -> [environment variable, parser]. A parser returns undefined for a
