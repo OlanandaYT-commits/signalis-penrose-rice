@@ -5,7 +5,7 @@ A custom [Quickshell](https://quickshell.org) shell for the Penrose rice, meant 
 Pieces so far:
 
 - **Bar** on every screen: logo (system menu), Niri workspaces, tray, keyboard layout, sound, CPU, memory, battery, clock.
-- **Launcher**: a full-width sheet under the bar with search, six pinned apps (Alt+1…6) and recent folders.
+- **Launcher**: a full-width sheet under the bar with search, six pinned apps (Alt+1…6) and recent folders. Search also has a calculator (`2+2*3`, `sqrt(16)`, decimal comma works; Enter copies the answer), emoji and symbols by Russian or English words (`:` shows emoji only; Enter copies), and open windows (Enter switches to one). Copying needs `wl-clipboard`.
 - **Lock screen**: an access pass card in the SIGNALIS style, by default Ariane Yeong's (the game's pilot of the Penrose-512) with a drawn silhouette, or a plain card with your login name; your own picture can go in `lock.picture` (see [docs/lore.md](../../docs/lore.md)) with PAM password check and the EN/RU layout. It runs as its own process (`lock.qml`) with auto-lock after 5 minutes and screens off after 10, so a bar crash cannot break it.
 - **Sound and brightness level** that pops up at the bottom for 1.5 s after a change.
 - **Session menu**: lock, sleep, log out, restart, shut down. The last three ask once more.

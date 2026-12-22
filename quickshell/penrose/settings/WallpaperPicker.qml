@@ -83,6 +83,7 @@ Column {
             Text {
                 textFormat: Text.PlainText
                 anchors.centerIn: parent
+                textFormat: Text.PlainText
                 text: "×"
                 color: Theme.fgVariant
                 font.family: Theme.fontSans
