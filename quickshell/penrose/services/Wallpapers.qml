@@ -73,6 +73,17 @@ Singleton {
         return root.lockChoice === "desktop" ? root.choiceFor(screenName) : root.lockChoice;
     }
 
+    // The size to decode a picture at. Own photos can be far bigger than the
+    // screen (6000x4000 is about 90 MB of RAM), so they are decoded at
+    // screen size. Built-in pictures are left alone (0x0 = the file's own):
+    // they already fit, and asking for a size would unpack their small
+    // palette format into a four times bigger one.
+    readonly property string _assets: String(Qt.resolvedUrl("../assets/"))
+    function decodeSize(url, width, height) {
+        return String(url).startsWith(root._assets) ? Qt.size(0, 0)
+                                                    : Qt.size(Math.ceil(width), Math.ceil(height));
+    }
+
     // Own picture of a choice, "" for a built-in one.
     function customPath(choice) {
         return choice.indexOf("custom:") === 0 ? choice.slice(7) : "";
