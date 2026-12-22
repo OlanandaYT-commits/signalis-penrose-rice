@@ -32,6 +32,8 @@ Singleton {
         "appearance.themeBefore": "",         // profile to go back to when that is switched off
         "appearance.themePicked": "",         // profile it picked last
         "appearance.themeSource": "",         // picture it looked at last
+        "appearance.lastDark": "penrose",     // what "dark" and "light" switch to
+        "appearance.lastLight": "poster",
         "appearance.reduceMotion": false,
         "appearance.language": "auto",        // "auto" | "ru" | "en"
 
@@ -103,6 +105,9 @@ Singleton {
     // `Settings.windowOpen = true`; the IPC handler in
     // settings/SettingsWindow.qml toggles the same flag.
     property bool windowOpen: false
+
+    // Whether the first-run window is open (welcome/WelcomeWindow.qml).
+    property bool welcomeOpen: false
 
     // A page the window should show next (its id, like "plugins" or
     // "sound"); the window takes it and sets it back to "".

@@ -63,6 +63,7 @@ Scope {
                     case "system": return system;
                     case "calendar": return calendar;
                     case "claude": return claude;
+                    case "cast": return cast;
                     }
                     return null;
                 }
@@ -89,6 +90,7 @@ Scope {
             Component { id: system; SystemPopup {} }
             Component { id: calendar; CalendarPopup {} }
             Component { id: claude; ClaudeUsagePopup {} }
+            Component { id: cast; CastPopup {} }
             Component { id: tray; TrayMenuPopup { item: Popups.trayItem } }
             Component { id: trayMore; TrayMorePopup {} }
         }

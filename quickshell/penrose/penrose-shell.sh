@@ -18,6 +18,7 @@
 #   penrose-shell.sh settings undo   as before the last import
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
+# The first install shows a short first-run window once; an update never does.
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
 # ~/.local/bin/penrose-shell, so "penrose-shell off" works from any terminal.
 # Noctalia keeps running for the lock screen, the launcher and the password
@@ -212,6 +213,9 @@ add_noctalia_binds() {
                     if [[ -d "$qs_dir/settings" ]]; then cmd='"qs" "-c" "penrose" "ipc" "call" "settings" "toggle"'
                     else cmd='"qs" "-c" "penrose" "ipc" "call" "popup" "toggle" "system"'; fi ;;
                 "panel-toggle clipboard") cmd='"qs" "-c" "penrose" "ipc" "call" "clipboard" "toggle"' ;;
+                theme-mode-toggle) cmd='"qs" "-c" "penrose" "ipc" "call" "theme" "toggle"' ;;
+                "theme-mode-set dark") cmd='"qs" "-c" "penrose" "ipc" "call" "theme" "set" "dark"' ;;
+                "theme-mode-set light") cmd='"qs" "-c" "penrose" "ipc" "call" "theme" "set" "light"' ;;
                 volume-up) cmd='"wpctl" "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"' ;;
                 volume-down) cmd='"wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"' ;;
                 volume-mute) cmd='"wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"' ;;
@@ -236,6 +240,8 @@ add_noctalia_binds() {
             for l in "${bind_lines[@]}"; do [[ "${l%% *}" == "$key" ]] && taken=1; done
             (( taken )) && continue
             opts="$(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s/ Noctalia"/"/' <<< "$opts")"
+            # A held key must not keep switching between dark and light.
+            [[ "$args" == theme-mode-* && "$opts" != *repeat=* ]] && opts="repeat=false${opts:+ $opts}"
             bind_lines+=("$key${opts:+ $opts} { spawn $cmd; }")
         done < "$f"
     done
@@ -390,6 +396,9 @@ turn_on() {
     [[ -f "$niri_cfg" ]] || die "$niri_cfg not found"
     screen_locked && die "the screen is locked; run this again after unlocking"
     mkdir -p "$state" "$(dirname "$wallpaper")" "$HOME/.local/bin"
+    # A new install: no copy of the shell and no settings yet. The shell shows
+    # the first-run window while this file exists and removes it on closing.
+    [[ -e "$qs_dir" || -f "$cfg/penrose/settings.json" ]] || touch "$state/welcome-pending"
 
     # Stop a running bar first: it watches its files and would reload half-copied ones.
     stop_bar
@@ -442,6 +451,8 @@ turn_on() {
     fi
 
     say "Hiding the Noctalia bar"
+    # Without Noctalia there may be no config folder for it at all.
+    mkdir -p "$(dirname "$noctalia_file")"
     # Written in both modes, so "noctalia on" brings Noctalia back without its bar.
     # The Penrose bar draws its own sound/brightness level, so Noctalia's is off too.
     printf '%s\n%s\n%s\n\n%s\n%s\n' "# Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
@@ -568,6 +579,7 @@ case "${1:-}" in
             say "Removing $qs_dir and $bin"
             rm -rf "$qs_dir"
         fi
+        rm -f "$state/welcome-pending"
         rm -f "$bin" "$(dirname "$bin")/penrose-plugin" "$(dirname "$bin")/penrose-update"
         ;;
     settings)

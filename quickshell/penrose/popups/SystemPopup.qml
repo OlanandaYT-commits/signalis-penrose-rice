@@ -252,7 +252,7 @@ Card {
         MenuRow {
             text: Strings.t("Обои", "Wallpaper")
             onClicked: {
-                Popups.current = "";
+                Popups.close();
                 Settings.requestedPage = "display";
                 Settings.windowOpen = true;
             }
