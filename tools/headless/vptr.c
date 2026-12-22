@@ -21,6 +21,7 @@ int main(int c,char**v){
   if(!strcmp(v[i],"abs")){ int x=atoi(v[++i]),y=atoi(v[++i]); zwlr_virtual_pointer_v1_motion_absolute(p,t+=20,x,y,1920,1080); zwlr_virtual_pointer_v1_frame(p);}
   else if(!strcmp(v[i],"down")){ zwlr_virtual_pointer_v1_button(p,t+=20,BTN_LEFT,1); zwlr_virtual_pointer_v1_frame(p);}
   else if(!strcmp(v[i],"up")){ zwlr_virtual_pointer_v1_button(p,t+=20,BTN_LEFT,0); zwlr_virtual_pointer_v1_frame(p);}
+  else if(!strcmp(v[i],"scroll")){ int n=atoi(v[++i]); zwlr_virtual_pointer_v1_axis(p,t+=20,0,wl_fixed_from_int(n*10)); zwlr_virtual_pointer_v1_frame(p);}
   else if(!strcmp(v[i],"sleep")){ wl_display_flush(d); usleep(atoi(v[++i])*1000);}
   wl_display_flush(d);
  }
