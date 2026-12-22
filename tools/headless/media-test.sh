@@ -85,6 +85,7 @@ if [ ! -x "$B/vptr" ]; then
   mkdir -p "$B"
   curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
   wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+  # shellcheck disable=SC2046  # several flags
   gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
 fi
 echo 'output HEADLESS-1 resolution 1920x1080' > "$XDG_RUNTIME_DIR/sway.conf"

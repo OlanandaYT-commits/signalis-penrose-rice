@@ -37,6 +37,7 @@ run() {
     mkdir -p "$B"
     curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
     wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    # shellcheck disable=SC2046  # several flags
     gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
   fi
   XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
@@ -156,6 +157,7 @@ search() {
   wtype -s 300 -k Return; sleep 1
   [ "$(cat "$T/clip.txt" 2>/dev/null)" = "100" ] || { echo "FAIL: calculator answer not copied (got: $(cat "$T/clip.txt" 2>/dev/null))"; exit 1; }
   ask calc-comma "1,5*4"; wtype -s 300 -k Escape; sleep 1
+  # shellcheck disable=SC2016  # must stay literal
   ask calc-injection '$(touch /tmp/pwned)+1'; wtype -s 300 -k Escape; sleep 1
   [ ! -e /tmp/pwned ] || { echo "FAIL: calculator ran a command"; exit 1; }
   ask emoji-ru "сердечко"; wtype -s 300 -k Escape; sleep 1
@@ -240,6 +242,7 @@ widgets() {
     mkdir -p "$B"
     curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
     wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    # shellcheck disable=SC2046  # several flags
     gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
   fi
   T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache

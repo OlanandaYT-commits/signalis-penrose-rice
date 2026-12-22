@@ -38,6 +38,7 @@ Singleton {
             if (/ipc call launcher toggle/.test(cmd)) return ru ? "Лаунчер" : "Launcher";
             if (/ipc call lock lock/.test(cmd)) return ru ? "Заблокировать" : "Lock";
             if (/ipc call power toggle/.test(cmd)) return ru ? "Меню сеанса" : "Session menu";
+            if (/ipc call theme toggle/.test(cmd)) return ru ? "Светлая или тёмная тема" : "Light or dark theme";
             if (/ipc call keys toggle/.test(cmd)) return ru ? "Эта шпаргалка" : "This cheatsheet";
             return (ru ? "Запустить " : "Run ") + (args[0] ?? cmd);
         }
