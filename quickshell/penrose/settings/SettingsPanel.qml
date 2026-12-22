@@ -256,6 +256,14 @@ Rectangle {
             Column {
                 visible: root.page === "appearance"
                 width: parent.width
+                ChoiceRow {
+                    custom: true
+                    current: Theme.profileColors.mode
+                    onChosen: value => Theme.setMode(value)
+                    title: Strings.t("Тема", "Theme")
+                    description: Strings.t("Последний выбранный тёмный или светлый профиль.", "The dark or light profile you used last.")
+                    options: [["dark", Strings.t("Тёмная", "Dark")], ["light", Strings.t("Светлая", "Light")]]
+                }
                 Column {
                     width: parent.width
                     spacing: 8
@@ -618,6 +626,17 @@ Rectangle {
                     FlatButton {
                         text: "GitHub"
                         onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/OlanandaYT-commits/signalis-penrose-rice"])
+                    }
+                }
+                SettingRow {
+                    title: Strings.t("Окно первого запуска", "First-run window")
+                    description: Strings.t("Язык, цвета и основные клавиши.", "Language, colours and the main keys.")
+                    FlatButton {
+                        text: Strings.t("Открыть", "Open")
+                        onClicked: {
+                            root.closeRequested();
+                            Settings.welcomeOpen = true;
+                        }
                     }
                 }
                 SettingRow {

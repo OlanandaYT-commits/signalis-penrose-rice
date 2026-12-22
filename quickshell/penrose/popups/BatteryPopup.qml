@@ -21,8 +21,10 @@ Card {
     function duration(seconds) {
         if (!seconds || seconds <= 0)
             return "";
-        const h = Math.floor(seconds / 3600);
-        const m = Math.round((seconds % 3600) / 60);
+        // Round once, so that 3599 s reads "1 h 0 min" and not "60 min".
+        const total = Math.round(seconds / 60);
+        const h = Math.floor(total / 60);
+        const m = total % 60;
         return Strings.ru ? (h > 0 ? h + " ч " : "") + m + " мин" : (h > 0 ? h + " h " : "") + m + " min";
     }
 

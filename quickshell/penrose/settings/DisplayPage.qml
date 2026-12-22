@@ -40,7 +40,7 @@ Column {
     }
     SettingRow {
         title: Strings.t("Обои", "Wallpaper")
-        description: Strings.t("Выбери картинку или добавь свою. Пока Penrose работает вместе с Noctalia, обои рисует Noctalia (картинка передаётся ей).", "Pick a picture or add your own. While Penrose runs next to Noctalia, Noctalia draws the wallpaper (it is handed the picture).")
+        description: Strings.t("Выбери картинку или добавь свою. Пока Penrose работает вместе с Noctalia, обои рисует Noctalia: одну картинку на все мониторы и без смены по времени суток.", "Pick a picture or add your own. While Penrose runs next to Noctalia, Noctalia draws the wallpaper: one picture for every monitor, and no time-of-day light.")
         FlatButton {
             text: Strings.t("Профиль цветов", "Colour profile")
             onClicked: Settings.requestedPage = "appearance"
@@ -49,6 +49,11 @@ Column {
     WallpaperPicker {
         width: parent.width - 4
         bottomPadding: 14
+    }
+    SwitchRow {
+        key: "wallpaper.daytime"
+        title: Strings.t("Обои по времени суток", "Wallpaper follows the time of day")
+        description: Strings.t("Утром картинка чуть теплее, вечером янтарная, ночью темнее. Меняется понемногу, без вспышек.", "A little warmer in the morning, amber in the evening, darker at night. It drifts slowly, with no flashes.")
     }
     SettingRow {
         title: Strings.t("Мониторы и масштаб", "Monitors and scale")
