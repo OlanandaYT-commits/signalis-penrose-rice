@@ -206,6 +206,10 @@ The old variables still work and win over the file: `PENROSE_CLIPBOARD=off`, `PE
 
 Pixel look, night mode and the screenshot click action are shown in the window but stay owned by their own parts of the shell (`Theme`, `NightMode`, `Screenshot`); the window only calls them, so there is one source of truth for each. Code reads a setting with `Settings.value("section.name")`.
 
+## First-run window
+
+A new install (`penrose-shell on` with no earlier copy of the shell and no `settings.json`) shows a three-step window once: language, colour profile with a preview, and the main keys read from your niri config. It can be skipped; an update never shows it. Open it again from Settings → About or with `qs -c penrose ipc call welcome open`. Cloud check: `tools/headless/welcome.sh`.
+
 ## Claude limits in the bar
 
 The "Claude 5ч 23% нед 41%" cell shows the 5-hour and 7-day usage of your Claude plan. The numbers come only from Claude Code itself: it passes `rate_limits` to its status line command, and `bin/penrose-claude-usage` saves them to `~/.cache/penrose/claude-usage.json`. Run `bin/penrose-claude-usage install` once (it backs up `~/.claude/settings.json` and keeps your old status line working); undo with `uninstall`. The numbers appear for claude.ai Pro/Max plans after the first answer in a session and refresh while Claude Code runs; a window whose reset time has passed is dropped. Turn the cell off in settings (`module.claude`).

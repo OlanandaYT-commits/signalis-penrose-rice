@@ -22,6 +22,7 @@ import qs.screenshot
 import qs.services
 import qs.settings
 import qs.wallpaper
+import qs.welcome
 
 ShellRoot {
     // Desktop picture, only when Noctalia (which normally draws it) is off.
@@ -64,6 +65,8 @@ ShellRoot {
     ScreenshotTool {}
     // Settings window: logo menu, IPC `settings toggle`, file ~/.config/penrose/settings.json.
     SettingsWindow {}
+    // First-run window: opens once after a new install; IPC `welcome open`.
+    WelcomeWindow {}
     // Plugins: market window (IPC `plugins toggle`).
     MarketWindow {}
     // Desktop widgets (built-in and plugins); move them by the title strip.

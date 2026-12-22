@@ -621,6 +621,17 @@ Rectangle {
                     }
                 }
                 SettingRow {
+                    title: Strings.t("Окно первого запуска", "First-run window")
+                    description: Strings.t("Язык, цвета и основные клавиши.", "Language, colours and the main keys.")
+                    FlatButton {
+                        text: Strings.t("Открыть", "Open")
+                        onClicked: {
+                            root.closeRequested();
+                            Settings.welcomeOpen = true;
+                        }
+                    }
+                }
+                SettingRow {
                     title: Strings.t("Файл настроек", "Settings file")
                     description: Settings.path
                     FlatButton {

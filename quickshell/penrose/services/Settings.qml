@@ -97,6 +97,9 @@ Singleton {
     // settings/SettingsWindow.qml toggles the same flag.
     property bool windowOpen: false
 
+    // Whether the first-run window is open (welcome/WelcomeWindow.qml).
+    property bool welcomeOpen: false
+
     // A page the window should show next (its id, like "plugins" or
     // "sound"); the window takes it and sets it back to "".
     property string requestedPage: ""

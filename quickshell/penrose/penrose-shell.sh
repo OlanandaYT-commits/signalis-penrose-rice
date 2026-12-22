@@ -16,6 +16,7 @@
 #   penrose-shell.sh polkit off     the other agent comes back
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
+# The first install shows a short first-run window once; an update never does.
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
 # ~/.local/bin/penrose-shell, so "penrose-shell off" works from any terminal.
 # Noctalia keeps running for the lock screen, the launcher and the password
@@ -388,6 +389,9 @@ turn_on() {
     [[ -f "$niri_cfg" ]] || die "$niri_cfg not found"
     screen_locked && die "the screen is locked; run this again after unlocking"
     mkdir -p "$state" "$(dirname "$wallpaper")" "$HOME/.local/bin"
+    # A new install: no copy of the shell and no settings yet. The shell shows
+    # the first-run window while this file exists and removes it on closing.
+    [[ -e "$qs_dir" || -f "$cfg/penrose/settings.json" ]] || touch "$state/welcome-pending"
 
     # Stop a running bar first: it watches its files and would reload half-copied ones.
     stop_bar
@@ -440,6 +444,8 @@ turn_on() {
     fi
 
     say "Hiding the Noctalia bar"
+    # Without Noctalia there may be no config folder for it at all.
+    mkdir -p "$(dirname "$noctalia_file")"
     # Written in both modes, so "noctalia on" brings Noctalia back without its bar.
     # The Penrose bar draws its own sound/brightness level, so Noctalia's is off too.
     printf '%s\n%s\n%s\n\n%s\n%s\n' "# Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
@@ -566,6 +572,7 @@ case "${1:-}" in
             say "Removing $qs_dir and $bin"
             rm -rf "$qs_dir"
         fi
+        rm -f "$state/welcome-pending"
         rm -f "$bin" "$(dirname "$bin")/penrose-plugin" "$(dirname "$bin")/penrose-update"
         ;;
     wallpaper)
