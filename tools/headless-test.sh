@@ -37,6 +37,7 @@ run() {
     mkdir -p "$B"
     curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
     wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    # shellcheck disable=SC2046  # several flags
     gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
   fi
   XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
@@ -104,6 +105,19 @@ run() {
     grep -q Berlin "$XDG_CONFIG_HOME/penrose/plugin-settings.json" || { echo "FAIL: typed city was not saved"; exit 1; }
   fi
   quickshell -p "$S" ipc call settings hide >/dev/null 2>&1 || true; sleep 1
+  # Light and dark: amber (dark) -> poster (light) -> back to amber.
+  theme() { quickshell -p "$S" ipc call theme "$@" 2>/dev/null; }
+  saved() { grep -q "\"appearance.theme\": \"$1\"" "$XDG_CONFIG_HOME/penrose/settings.json" || { echo "FAIL: theme should be $1"; exit 1; }; }
+  # Back to a built-in wallpaper, so the pictures show it following the theme.
+  sed -i 's/"wallpaper.style": "custom"/"wallpaper.style": "penrose"/' "$XDG_CONFIG_HOME/penrose/settings.json"; sleep 2
+  theme toggle; sleep 2; saved poster; [ "$(theme get)" = light ] || { echo "FAIL: theme get"; exit 1; }
+  grim "$OUT/theme-light.png"
+  quickshell -p "$S" ipc call settings page appearance >/dev/null 2>&1; sleep 2; grim "$OUT/theme-settings-light.png"
+  theme toggle; sleep 2; saved amber; grim "$OUT/theme-settings-dark.png"
+  quickshell -p "$S" ipc call settings hide >/dev/null 2>&1 || true; sleep 1; grim "$OUT/theme-dark.png"
+  # A mashed key: the second switch inside one second is ignored.
+  theme toggle; theme toggle; theme toggle; sleep 2; saved poster
+  theme set dark; sleep 2; saved amber
   # Login screen (greeter) in mock mode: its own process, full-screen overlay.
   kill $QS 2>/dev/null || true; wait $QS 2>/dev/null || true
   PENROSE_GREETER_MOCK=1 quickshell -p "$HERE/quickshell/penrose/greeter.qml" >"$OUT/greeter.log" 2>&1 & QS=$!
@@ -150,6 +164,7 @@ search() {
   wtype -s 300 -k Return; sleep 1
   [ "$(cat "$T/clip.txt" 2>/dev/null)" = "100" ] || { echo "FAIL: calculator answer not copied (got: $(cat "$T/clip.txt" 2>/dev/null))"; exit 1; }
   ask calc-comma "1,5*4"; wtype -s 300 -k Escape; sleep 1
+  # shellcheck disable=SC2016  # must stay literal
   ask calc-injection '$(touch /tmp/pwned)+1'; wtype -s 300 -k Escape; sleep 1
   [ ! -e /tmp/pwned ] || { echo "FAIL: calculator ran a command"; exit 1; }
   ask emoji-ru "сердечко"; wtype -s 300 -k Escape; sleep 1
@@ -234,6 +249,7 @@ widgets() {
     mkdir -p "$B"
     curl -sfL https://raw.githubusercontent.com/swaywm/wlr-protocols/master/unstable/wlr-virtual-pointer-unstable-v1.xml -o "$B/vp.xml"
     wayland-scanner client-header "$B/vp.xml" "$B/vp.h"; wayland-scanner private-code "$B/vp.xml" "$B/vp.c"
+    # shellcheck disable=SC2046  # several flags
     gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
   fi
   T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache

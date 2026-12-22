@@ -33,6 +33,8 @@ jobs:
         run: tests/test-update.sh
       - name: wallpaper catalog and downloader
         run: tests/test-wallpapers.py
+      - name: first-run window only on a new install
+        run: tests/test-welcome.sh
       - name: app colours match the palette
         run: python3 tools/build-themes.py --check
       - name: app colours install and roll back
