@@ -12,7 +12,7 @@ Module {
     readonly property real worst: Math.max(ClaudeUsage.sessionPercent, ClaudeUsage.weekPercent)
     readonly property bool warn: worst >= 90
 
-    visible: Settings.moduleOn("claude") && (ClaudeUsage.installed || ClaudeUsage.hasData)
+    visible: Settings.moduleOn("claude") && (ClaudeUsage.hasData || (ClaudeUsage.installed && Settings.value("claude.fetch")))
     active: Popups.current === "claude" && Popups.screenName === screenName
     onClicked: Popups.toggle("claude", root, root.screenName)
 

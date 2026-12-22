@@ -431,6 +431,32 @@ start_bar() {
     niri msg action spawn -- env "$polkit_env" PENROSE_NOTIFICATIONS="$notif" ${clipboard_env:+"$clipboard_env"} ${clip_limit_env:+"$clip_limit_env"} ${wall_env:+"$wall_env"} QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
 }
 
+# Before 1.0 the shell asked Anthropic for the Claude limits by default. New
+# installs start with that off; where it was already working (an older copy and
+# a Claude Code sign-in) it stays on. A choice already in settings.json wins.
+keep_claude_fetch() {
+    [[ -f "$qs_dir/.penrose-shell" && ! -f "$qs_dir/VERSION" ]] || return 0
+    [[ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" ]] || return 0
+    python3 - "$cfg/penrose/settings.json" <<'PY' || true
+import json, os, sys
+path = sys.argv[1]
+try:
+    with open(path) as f:
+        data = json.load(f)
+except FileNotFoundError:
+    data = {}
+except (OSError, ValueError):
+    sys.exit(0)  # a file we cannot read is left as it is
+if not isinstance(data, dict) or "claude.fetch" in data:
+    sys.exit(0)
+data["claude.fetch"] = True
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path + ".tmp", "w") as f:
+    json.dump(data, f, indent=2)
+os.replace(path + ".tmp", path)
+PY
+}
+
 turn_on() {
     command -v qs >/dev/null || die "Quickshell (qs) is not installed"
     noctalia_off || command -v noctalia >/dev/null || die "Noctalia is not installed"
@@ -440,6 +466,8 @@ turn_on() {
     # A new install: no copy of the shell and no settings yet. The shell shows
     # the first-run window while this file exists and removes it on closing.
     [[ -e "$qs_dir" || -f "$cfg/penrose/settings.json" ]] || touch "$state/welcome-pending"
+
+    keep_claude_fetch   # before the old copy is replaced
 
     # Stop a running bar first: it watches its files and would reload half-copied ones.
     stop_bar

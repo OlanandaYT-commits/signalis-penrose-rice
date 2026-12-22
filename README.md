@@ -14,7 +14,7 @@ An unofficial SIGNALIS-inspired desktop for [Niri](https://github.com/YaLTeR/nir
 
 ## What you get
 
-- **Bar** on every screen: system menu behind the logo, workspaces, tray, music, keyboard layout, sound, Wi-Fi, CPU, memory, battery a calendar behind the clock and, if you use Claude Code, a cell with its usage limits. While the screen is being shared or recorded, a sign stays lit on the bar (it does not blink).
+- **Bar** on every screen: system menu behind the logo, workspaces, tray, music, keyboard layout, sound, Wi-Fi, CPU, memory, battery a calendar behind the clock and, if you use Claude Code, a cell with its usage limits (asking Anthropic for them is off until you switch it on in settings). While the screen is being shared or recorded, a sign stays lit on the bar (it does not blink).
 - **Launcher** with search, pinned apps (Alt+1…6) and recent folders, a calculator, emoji search and switching to open windows.
 - **Window list** (`Mod+Alt+Tab`): one row per workspace, search by title, close windows from the list.
 - **Focus and game mode** (`Mod+Alt+F`, `Mod+Alt+G`): quiet notifications, a work timer on the bar, no animations or widgets while playing.

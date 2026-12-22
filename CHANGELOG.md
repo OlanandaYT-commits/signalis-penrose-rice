@@ -22,6 +22,7 @@ First release. / Первый выпуск.
 - Шпаргалке клавиш назначена `Mod+F1`, если эта клавиша свободна (раньше назначить надо было вручную).
 - На панели было лишнее пустое рабочее пространство.
 - Без Claude Code на панели висела пустая ячейка лимитов.
+- Запрос лимитов Claude у Anthropic в новых установках выключен и включается галочкой в настройках. Где он уже работал, остаётся включённым.
 - Имена сетей Wi-Fi с двоеточием показывались с лишними знаками; без NetworkManager на панели висел пустой значок Wi-Fi.
 - Без Noctalia команды писали сообщения про неё и ждали её.
 - Установщик предупреждает о второй панели (waybar) и о папке `~/.local/bin`, которой нет в `PATH`.
@@ -44,6 +45,7 @@ First release. / Первый выпуск.
 - The key cheatsheet is bound to `Mod+F1` when that key is free (before, you had to bind it by hand).
 - The bar showed one extra empty workspace.
 - Without Claude Code the bar had an empty limits cell.
+- Asking Anthropic for Claude limits is off in new installs and is switched on in settings. Where it already worked, it stays on.
 - Wi-Fi names with a colon were shown with extra characters; without NetworkManager an empty Wi-Fi cell stayed on the bar.
 - Without Noctalia the commands printed messages about it and waited for it.
 - The installer warns about a second bar (waybar) and about `~/.local/bin` missing from `PATH`.

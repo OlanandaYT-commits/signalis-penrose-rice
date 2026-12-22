@@ -54,7 +54,7 @@ Singleton {
         "module.quick": true,
         "module.bell": true,
         "module.claude": true,
-        "claude.fetch": true,
+        "claude.fetch": false,               // ask Anthropic for the limits (uses the Claude Code token)
 
         "clipboard.enabled": true,
         "clipboard.limitGb": 2,
