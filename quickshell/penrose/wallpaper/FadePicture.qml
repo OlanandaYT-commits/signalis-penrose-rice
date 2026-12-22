@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Window
 import qs.config
+import qs.services
 
 // A picture that changes without a blink: the old one stays on screen until
 // the new one has loaded, then the new one fades in over it. With reduced
@@ -13,12 +15,18 @@ Item {
 
     property Image _shown: null
 
+    // Own pictures are decoded at screen size (Wallpapers.decodeSize).
+    readonly property size _want: Wallpapers.decodeSize(source, width * Screen.devicePixelRatio,
+                                                        height * Screen.devicePixelRatio)
+
     onSourceChanged: _load()
+    // A bigger screen mode needs a sharper copy (it fades in, no empty frame).
+    on_WantChanged: Qt.callLater(_load)
     Component.onCompleted: _load()
 
     // url values do not compare with ===.
     function _same(image) {
-        return String(image.source) === String(root.source);
+        return String(image.source) === String(root.source) && image.asked === root._want;
     }
 
     function _load() {
@@ -33,10 +41,14 @@ Item {
             next.source = "";
             return;
         }
-        if (_same(next))
+        if (_same(next)) {
             _ready(next);
-        else
-            next.source = root.source;
+            return;
+        }
+        next.source = "";
+        next.asked = root._want;
+        next.sourceSize = root._want;
+        next.source = root.source;
     }
 
     function _ready(image) {
@@ -65,6 +77,7 @@ Item {
     }
 
     component Layer: Image {
+        property size asked
         anchors.fill: parent
         opacity: 0
         fillMode: Image.PreserveAspectCrop

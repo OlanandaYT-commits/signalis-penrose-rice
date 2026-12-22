@@ -14,6 +14,7 @@ Scope {
     id: root
 
     property bool open: false
+    onOpenChanged: Sounds.play(open ? "open" : "close")
 
     IpcHandler {
         target: "power"

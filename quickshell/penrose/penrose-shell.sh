@@ -14,6 +14,8 @@
 #   penrose-shell.sh polkit on      the Penrose administrator password window
 #                                   in place of another agent (hyprpolkitagent...)
 #   penrose-shell.sh polkit off     the other agent comes back
+#   penrose-shell.sh settings export|import FILE   settings to a file and back
+#   penrose-shell.sh settings undo   as before the last import
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # The first install shows a short first-run window once; an update never does.
@@ -265,6 +267,17 @@ start_lock() {
     return 1
 }
 
+# The list of all open windows. Mod+Tab stays niri's own overview; this key
+# is only added when no niri config of yours uses it.
+add_window_list_bind() {
+    local key="Mod+Alt+Tab"
+    if key_taken "$key"; then
+        say "Key $key is already yours, the window list has no key (use: qs -c penrose ipc call windows toggle)" >&2
+        return 0
+    fi
+    bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "Window list" "Список окон")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"windows\" \"toggle\"; }")
+}
+
 add_shot_binds() {
     local entry key action title added=()
     for entry in "${shot_keys[@]}"; do
@@ -277,6 +290,26 @@ add_shot_binds() {
         added+=("$key")
     done
     (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
+}
+
+# Focus and game mode keys, added only when your configs leave them free.
+mode_keys=(
+    "Mod+Alt+F|toggleFocus|Focus (25 min)|Фокус (25 мин)"
+    "Mod+Alt+G|toggleGame|Game mode|Игровой режим"
+)
+
+add_mode_binds() {
+    local entry key action en ru added=()
+    for entry in "${mode_keys[@]}"; do
+        IFS='|' read -r key action en ru <<< "$entry"
+        if key_taken "$key"; then
+            say "Key $key is already yours, '$en' has no key (use: qs -c penrose ipc call modes $action)" >&2
+            continue
+        fi
+        bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "$en" "$ru")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"modes\" \"$action\"; }")
+        added+=("$key")
+    done
+    (( ${#added[@]} == 0 )) || say "Focus and game mode keys: ${added[*]}"
 }
 
 # True while the Penrose lock screen holds the session locked. Killing the
@@ -427,7 +460,9 @@ turn_on() {
     if [[ "$clipboard" == on ]]; then
         bind_lines+=("Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }")
     fi
+    add_window_list_bind
     add_shot_binds
+    add_mode_binds
     if noctalia_off; then
         add_noctalia_binds
         write_lid
@@ -580,6 +615,14 @@ case "${1:-}" in
         rm -f "$state/welcome-pending"
         rm -f "$bin" "$(dirname "$bin")/penrose-plugin" "$(dirname "$bin")/penrose-update"
         ;;
+    settings)
+        shift
+        "$src/bin/penrose-settings" "$@"
+        # A running bar follows the files by itself; programs need telling.
+        if [[ "${1:-}" == import || "${1:-}" == undo ]]; then
+            "$0" wallpaper || true
+        fi
+        ;;
     wallpaper)
         # Follow the colour profile (the shell calls this when it changes).
         # Without Noctalia the shell draws the wallpaper itself and follows the profile.
@@ -620,5 +663,5 @@ case "${1:-}" in
         fi
         say "$1: $2"
         ;;
-    *) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

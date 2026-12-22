@@ -196,6 +196,10 @@ Singleton {
             refresh();
         } else {
             root.preview(null);
+            previewer.running = false;
+            // Picture previews live in XDG_RUNTIME_DIR, which is RAM: drop
+            // them, the history itself stays in cliphist.
+            Quickshell.execDetached(["rm", "-rf", "--", root.cacheDir]);
         }
     }
 

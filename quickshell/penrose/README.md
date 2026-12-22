@@ -22,6 +22,8 @@ Pieces so far:
 - **Night mode** in the quick panel (Off, Soft 4500 K, Warm 3500 K), by hand, no schedule. Needs `wlsunset` or `gammastep`.
 - **Notifications**: cards under the bar, top right, and a list behind the bell in the bar with "do not disturb" and "clear all". Urgent ones stay until closed and come through "do not disturb".
 
+- **Focus and game mode** in the quick panel. Focus keeps notifications silent and shows a work timer on the bar (25 or 50 minutes, or open-ended). Game mode also turns off Penrose animations, desktop widgets and menu sounds. Urgent notifications (such as low battery) always show, and turning a mode off puts everything back. Right click the sign on the bar to end it. Keys `Mod+Alt+F` and `Mod+Alt+G` if they are free.
+- **Menu sounds**: quiet clicks, off by default (Settings, Sound). Synthesised by `tools/build-sounds.py`, nothing from the game. Need `pw-play` (PipeWire) or `paplay`.
 - **Settings window**: switches and choices for the look, bar parts, clipboard, do not disturb, power and lock, saved live in `~/.config/penrose/settings.json`.
 - **Plugins and market**: widgets for the bar or the desktop written by anyone, installed with one click from the logo menu (Plugins). Every plugin shows its author, source and rights, and is pinned to a checked version. How to write one: [docs/plugins.md](../../docs/plugins.md).
 
@@ -196,6 +198,14 @@ Missing programs are reported in the menu and in the result card with this comma
 **Keys.** `penrose-shell on` adds `Mod+Print` (menu), `Mod+Shift+Print` (area), `Mod+Ctrl+Print` (read text) and `Mod+Alt+Print` (read QR code), but only those that no `.kdl` in your niri folder uses already. `Print`, `Ctrl+Print`, `Alt+Print` and `Mod+Shift+S` keep doing whatever they do now; to use the Penrose tool there, point them at `qs -c penrose ipc call shot region` yourself. The helper `bin/penrose-shot` can be used alone (`penrose-shot ocr picture.png`).
 Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
 
+## Window list
+
+![All windows](../../docs/window-list.png)
+
+`qs -c penrose ipc call windows toggle`, **Mod+Alt+Tab** (added by `penrose-shell on` when that key is free) or "Window list" in the logo menu shows every open window, one row per workspace, wider windows as wider cards. Type to search by title or program. Arrows and Tab select, Enter goes to the window, Delete or Ctrl+W closes it, Esc leaves. With the mouse: click goes, the cross or the middle button closes. It opens on the window you used before the current one. niri's own overview (Mod+Tab) is unchanged.
+
+There are no pictures of the windows: niri 26.04 gives other programs no way to capture a single window. (niri's own Alt+Tab switcher does show pictures.) The list exists only while it is open.
+
 ## Settings window
 
 Open the window with `qs -c penrose ipc call settings toggle` (the same command works as a key bind, for example `Mod+Comma { spawn "qs" "-c" "penrose" "ipc" "call" "settings" "toggle"; }` in Niri's config.kdl). Menus open it with `Settings.windowOpen = true`.
@@ -220,6 +230,14 @@ Without Claude Code running, the shell also asks Anthropic every 5 minutes (`pen
 
 Wallpapers are chosen in the settings window, "Display and wallpaper": nine built-in pictures in the colours of the profile (`tools/build-wallpaper-styles.py` draws them; all original art) or your own file. Every monitor can have its own picture, and so can the lock screen. "Wallpaper follows the time of day" lays a slow tint over the picture (warm morning, amber evening, dark night; off by default, `PENROSE_HOUR=21 …` previews an hour). Picture changes fade, nothing flashes. Per-monitor pictures and the tint need Penrose to draw the wallpaper (`noctalia off`).
 
+The same page has "Signalis pictures from the internet": a list of official and fan pictures with their authors (`assets/wallpaper-catalog.json`, links only). Nothing is downloaded until you press a button; `bin/penrose-wallpaper-get` then saves the file from its original address into your own pictures (https only, catalog addresses only, pictures up to 25 MB). Where there is no direct link, the button opens the author's page. The pictures are not part of Penrose or its MIT licence.
+
 Five profiles: Penrose (default, unchanged), Medbay (cold teal), Amber (CRT terminal), Poster (light, cream and red) and Frost (light, cold grey-white). Red is the accent in all of them and still means only "current or selected". Switch in the quick panel, the logo menu («Цветовая тема») or the settings window; the bar, the lock screen and the wallpaper change at once, and kitty, btop, GTK and Qt programs follow if `themes/apply.sh install` was run. Colours live in `tools/profiles.py`; `tools/build-themes.py` checks contrast (text 4.5:1 or more, main text 7:1) and writes `config/Profiles.qml`, `themes/<profile>/` and `noctalia/palettes/`; `tools/build-wallpapers.py` recolours the wallpapers. Preview: `docs/profiles-preview.png`.
 
 **Light and dark.** `qs -c penrose ipc call theme toggle` switches between the dark and the light profile you used last (at first Penrose and Poster); `theme set dark`, `theme set light` and `theme get` exist too. The settings window has the same choice under «Вид» → «Тема». On niri the old picture cross-fades into the new one, and at most one dark/light switch a second is accepted, so a held key cannot make the screen flash. A key that ran `noctalia msg theme-mode-toggle` is pointed at this by `penrose-shell noctalia off` and by every later `penrose-shell on`.
+
+**Colours from the wallpaper** (Settings → Appearance, off by default). When your own picture is the wallpaper, Penrose picks the profile that suits it: warm pictures give Amber, teal and blue ones Medbay, bright ones Poster or Frost, the rest Penrose. Only the five contrast-checked profiles are used, so text stays readable. The picture is looked at once, when it changes; switching the option off brings your previous profile back.
+
+## Moving settings to another computer
+
+Settings → Move settings, or `penrose-shell settings export FILE` and `penrose-shell settings import FILE` (`settings undo` puts the old ones back). The file holds the look, bar, widgets, power, screenshot and plugin settings. It never holds passwords or tokens, clipboard history, notes, your pictures or any path on your disk. Loading checks every value, keeps only known keys, runs nothing from the file and backs up your current settings first. Plugins themselves are not installed.

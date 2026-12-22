@@ -1,0 +1,381 @@
+#!/usr/bin/env python3
+"""Moves Penrose settings between computers as one file.
+
+  penrose-settings export FILE   save the settings to FILE
+  penrose-settings check FILE    say what FILE would change, change nothing
+  penrose-settings import FILE   back up the current settings, then apply FILE
+  penrose-settings undo          put back the settings from before the last import
+  penrose-settings status        whether there is anything to undo
+
+FILE "" (empty) means: ask with a file dialog (zenity, kdialog or yad),
+and without one use ~/penrose-settings.json.
+
+What goes into the file: the settings of the shell, the look, the places of
+the desktop widgets, the screenshot choices and the plugin settings. What
+never does: passwords and tokens, clipboard history, notes, your pictures or
+any path on your disk. Nothing in the file is ever run: import keeps only
+known keys with values of the right shape and drops the rest.
+
+Every command prints one JSON object.
+"""
+
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "penrose"
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "signalis-penrose"
+SETTINGS_QML = Path(__file__).resolve().parent.parent / "services" / "Settings.qml"
+
+MARK = "penrose-settings"   # key that says what kind of file this is
+MAX_SIZE = 256 * 1024
+KEEP_BACKUPS = 10
+
+# The files a transfer touches, by the name of their section in the file.
+FILES = {
+    "settings": CONFIG / "settings.json",
+    "look": CONFIG / "look.json",
+    "widgets": CONFIG / "widgets.json",
+    "plugins": CONFIG / "plugin-settings.json",
+    "screenshot": STATE / "screenshot.json",
+}
+
+# Keys of settings.json that belong to this computer only.
+LOCAL_KEYS = {
+    "wallpaper.custom",          # path of the user's own picture
+    "appearance.themeBefore",    # what "colours from the wallpaper" remembers
+    "appearance.themePicked",
+    "appearance.themeSource",    # path of the picture it looked at
+}
+# Read by config/Profile.qml, not listed in services/Settings.qml.
+EXTRA_DEFAULTS = {"lock.card": "ariane"}
+
+SECRET = re.compile(r"pass|token|secret|api.?key|^key$|auth|cookie|session|credential", re.I)
+NAME = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+SCREENSHOT = {
+    "frameStyle": ("frame", "corners", "crosshair", "marks"),
+    "afterCapture": ("copy,save", "copy", "save"),
+    "clickEmpty": ("screen", "active"),
+    "loupe": (True, False),
+    "delay": (0, 3, 5, 10),
+}
+
+
+class Problem(Exception):
+    """Carries a short code; the shell turns it into a sentence."""
+
+
+def read_json(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_json(path, data):
+    write_text(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # A symlinked config (dotfile managers) stays a symlink.
+    target = path.resolve()
+    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".penrose-")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, target)
+
+
+def defaults():
+    """Every key with its default, read from services/Settings.qml, so a new
+    setting is carried over without touching this file."""
+    text = SETTINGS_QML.read_text(encoding="utf-8")
+    block = re.search(r"property var defaults: \(\{(.*?)\n    \}\)", text, re.S)
+    if not block:
+        raise Problem("no-defaults")
+    found = dict(EXTRA_DEFAULTS)
+    literal = r'"(?:[^"\\]|\\.)*"|true|false|-?\d+(?:\.\d+)?|\[\]|\(\{\}\)'
+    for key, value in re.findall(r'^\s*"([\w.]+)":\s*(' + literal + r")", block.group(1), re.M):
+        found[key] = {} if value == "({})" else json.loads(value)
+    return found
+
+
+def plain(s, limit=100):
+    """A string that is safe to keep: short, one line, not a path."""
+    return (isinstance(s, str) and len(s) <= limit and s.isprintable()
+            and not s.startswith(("/", "~", "file:", "custom:")) and "/" not in s and "\\" not in s)
+
+
+def number(v, low, high):
+    return (isinstance(v, (int, float)) and not isinstance(v, bool)
+            and low <= v <= high and math.isfinite(v))
+
+
+def clean_setting(key, value, default):
+    """The value as it may travel, or None to leave it out."""
+    if key in LOCAL_KEYS:
+        return None
+    if isinstance(default, bool):
+        return value if isinstance(value, bool) else None
+    if isinstance(default, (int, float)):
+        return value if number(value, 0, 100000) else None
+    if isinstance(default, str):
+        # "custom" means the user's own picture, which does not travel.
+        if key == "wallpaper.style" and value == "custom":
+            return None
+        return value if plain(value) else None
+    if isinstance(default, list):
+        if not isinstance(value, list) or len(value) > 200:
+            return None
+        return [s for s in value if plain(s, 200)]
+    if isinstance(default, dict):
+        if not isinstance(value, dict) or len(value) > 50:
+            return None
+        return {k: v for k, v in value.items() if NAME.match(k) and plain(v)}
+    return None
+
+
+def clean_section(name, data):
+    """One section of the file (or of this computer), only what is allowed."""
+    if not isinstance(data, dict):
+        return {}
+    out = {}
+    if name == "settings":
+        known = defaults()
+        for key, value in data.items():
+            if key in known:
+                v = clean_setting(key, value, known[key])
+                if v is not None:
+                    out[key] = v
+    elif name == "look":
+        out = {k: data[k] for k in ("pixel", "pixelFont") if isinstance(data.get(k), bool)}
+    elif name == "widgets":
+        for k, v in list(data.items())[:100]:
+            if NAME.match(k) and isinstance(v, list) and len(v) == 2 and all(number(n, 0, 100000) for n in v):
+                out[k] = v
+    elif name == "screenshot":
+        for k, allowed in SCREENSHOT.items():
+            v = data.get(k)
+            if any(v == a and type(v) is type(a) for a in allowed):
+                out[k] = v
+    elif name == "plugins":
+        for pid, values in list(data.items())[:100]:
+            if not NAME.match(pid) or not isinstance(values, dict):
+                continue
+            kept = {}
+            for k, v in list(values.items())[:50]:
+                if not NAME.match(k) or SECRET.search(k):
+                    continue
+                if isinstance(v, bool) or number(v, -1e9, 1e9) or plain(v, 200):
+                    kept[k] = v
+            if kept:
+                out[pid] = kept
+    return out
+
+
+def current_settings():
+    """Every transferable setting with the value in force, defaults included,
+    so the other computer ends up the same."""
+    known = defaults()
+    merged = dict(known)
+    for key, value in read_json(FILES["settings"]).items():
+        if key in known and type(value) is type(known[key]):
+            merged[key] = value
+        elif key in known and number(value, 0, 100000) and number(known[key], 0, 100000):
+            merged[key] = value   # 5 and 5.5 are the same kind of number
+    out = clean_section("settings", merged)
+    # Own pictures on monitors or the lock screen stay here: not "no picture".
+    own = merged.get("wallpaper.outputs")
+    if isinstance(own, dict) and any(str(v).startswith("custom:") for v in own.values()):
+        out.pop("wallpaper.outputs", None)
+    return out
+
+
+def export(path):
+    data = {MARK: 1}
+    data["settings"] = current_settings()
+    for name, source in FILES.items():
+        if name != "settings":
+            section = clean_section(name, read_json(source))
+            if section:
+                data[name] = section
+    if path.exists() and MARK not in read_json(path):
+        raise Problem("not-ours")   # never write over some other file
+    try:
+        write_json(path, data)
+    except OSError:
+        raise Problem("cannot-write")
+    return {"ok": True, "file": str(path)}
+
+
+def load(path):
+    try:
+        if not path.is_file():
+            raise Problem("no-file")
+        if path.stat().st_size > MAX_SIZE:
+            raise Problem("too-big")
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError:
+        raise Problem("no-file")
+    except (ValueError, RecursionError):
+        raise Problem("not-penrose")
+    if not isinstance(data, dict) or data.get(MARK) != 1:
+        raise Problem("not-penrose")
+    return {name: clean_section(name, data.get(name)) for name in FILES}
+
+
+def plan(path):
+    """What each section would look like after the import."""
+    incoming = load(path)
+    result, changed, notes = {}, 0, []
+    now = current_settings()
+    for name, target in FILES.items():
+        new = incoming[name]
+        if not new:
+            continue
+        old = read_json(target)
+        merged = dict(old)
+        if name == "plugins":
+            for pid, values in new.items():
+                before = old.get(pid) if isinstance(old.get(pid), dict) else {}
+                changed += sum(before.get(k) != v for k, v in values.items())
+                merged[pid] = {**before, **values}
+        elif name == "settings":
+            known = defaults()
+            for k, v in new.items():
+                if k == "wallpaper.outputs":
+                    # Monitors with an own picture here keep it.
+                    own = old.get(k) if isinstance(old.get(k), dict) else {}
+                    v = {**v, **{m: c for m, c in own.items() if str(c).startswith("custom:")}}
+                if now.get(k, old.get(k, known[k])) != v:
+                    changed += 1
+                merged[k] = v
+        else:
+            changed += sum(old.get(k) != v for k, v in new.items())
+            merged.update(new)
+        if merged != old:
+            result[name] = merged
+    # An imported file may come from someone else: say when it weakens the lock.
+    new = incoming["settings"]
+    if new.get("power.lockAfterMin") == 0 and now.get("power.lockAfterMin") != 0:
+        notes.append("never-locks")
+    if new.get("power.lockOnSleep") is False and now.get("power.lockOnSleep") is not False:
+        notes.append("no-lock-on-sleep")
+    return result, changed, notes
+
+
+def backup_root():
+    return STATE / "settings-backups"
+
+
+def backup(names):
+    root = backup_root()
+    root.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix=time.strftime("%Y%m%d-%H%M%S-"), dir=root))
+    state = {}
+    for name in names:
+        source = FILES[name]
+        state[name] = source.is_file()
+        if state[name]:
+            shutil.copyfile(source, folder / (name + ".json"))
+    write_json(folder / "state.json", state)
+    for old in backups()[:-KEEP_BACKUPS]:
+        shutil.rmtree(old, ignore_errors=True)
+
+
+def backups():
+    root = backup_root()
+    if not root.is_dir():
+        return []
+    return sorted((p for p in root.iterdir() if (p / "state.json").is_file()),
+                  key=lambda p: (p.stat().st_mtime_ns, p.name))
+
+
+def theme():
+    return read_json(FILES["settings"]).get("appearance.theme", "penrose")
+
+
+def apply(path):
+    result, changed, notes = plan(path)
+    if result:
+        backup(result.keys())
+        for name, data in result.items():
+            write_json(FILES[name], data)
+    return {"ok": True, "file": str(path), "changed": changed, "notes": notes, "theme": theme()}
+
+
+def undo():
+    found = backups()
+    if not found:
+        raise Problem("no-backup")
+    folder = found[-1]
+    for name, existed in read_json(folder / "state.json").items():
+        if name not in FILES:
+            continue
+        if existed:
+            write_text(FILES[name], (folder / (name + ".json")).read_text(encoding="utf-8"))
+        else:
+            FILES[name].unlink(missing_ok=True)
+    shutil.rmtree(folder)
+    return {"ok": True, "theme": theme()}
+
+
+def ask(save):
+    """A file chosen in a dialog; "" when the user closed it. Without any
+    dialog program: ~/penrose-settings.json."""
+    fallback = str(HOME / "penrose-settings.json")
+    if shutil.which("zenity"):
+        cmd = ["zenity", "--file-selection", "--title=Penrose", "--filename=" + fallback]
+        if save:
+            cmd += ["--save", "--confirm-overwrite"]
+    elif shutil.which("kdialog"):
+        cmd = ["kdialog", "--getsavefilename" if save else "--getopenfilename", fallback, "*.json"]
+    elif shutil.which("yad"):
+        cmd = ["yad", "--file", "--title=Penrose", "--filename=" + fallback] + (["--save"] if save else [])
+    else:
+        return fallback
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+def main(args):
+    command = args[0] if args else ""
+    try:
+        if command == "status" and len(args) == 1:
+            out = {"ok": True}
+        elif command == "undo" and len(args) == 1:
+            out = undo()
+        elif command in ("export", "check", "import") and len(args) == 2:
+            chosen = args[1] or ask(command == "export")
+            if not chosen:
+                out = {"ok": False, "error": "cancelled"}
+            elif command == "export":
+                out = export(Path(chosen).expanduser())
+            elif command == "check":
+                path = Path(chosen).expanduser()
+                _, changed, notes = plan(path)
+                out = {"ok": True, "file": str(path), "changed": changed, "notes": notes}
+            else:
+                out = apply(Path(chosen).expanduser())
+        else:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+    except Problem as p:
+        out = {"ok": False, "error": str(p)}
+    except OSError:
+        out = {"ok": False, "error": "cannot-write"}
+    out["canUndo"] = bool(backups())
+    print(json.dumps(out, ensure_ascii=False))
+    return 0 if out["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

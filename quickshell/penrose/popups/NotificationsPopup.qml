@@ -36,7 +36,7 @@ Card {
     }
 
     PopupText {
-        visible: Notifications.dnd
+        visible: Notifications.quiet
         width: parent.width
         wrapMode: Text.Wrap
         text: Strings.t("Карточки не появляются, кроме срочных. Всё остальное собирается здесь.",

@@ -214,4 +214,9 @@ Column {
         font.family: Theme.fontSans
         font.pixelSize: 12
     }
+
+    CatalogList {
+        width: parent.width
+        target: root.target
+    }
 }

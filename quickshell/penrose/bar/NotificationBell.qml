@@ -23,7 +23,7 @@ Module {
     PixelIcon {
         anchors.verticalCenter: parent.verticalCenter
         kind: "bell"
-        off: Notifications.dnd
+        off: Notifications.quiet
         ink: root.hovered || root.active ? Theme.fg : Theme.fgVariant
     }
 

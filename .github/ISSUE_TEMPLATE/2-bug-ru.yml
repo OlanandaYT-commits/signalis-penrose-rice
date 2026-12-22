@@ -1,0 +1,43 @@
+name: "Сообщить об ошибке"
+description: "Что-то сломалось или работает не так"
+title: "Ошибка: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Всё, что вы напишете здесь, увидят все. Если ошибка позволяет обойти блокировку, узнать пароль или навредить компьютеру, не пишите сюда: сообщите закрыто по инструкции в SECURITY.md (https://github.com/OlanandaYT-commits/signalis-penrose-rice/security/policy)."
+  - type: textarea
+    id: what
+    attributes:
+      label: "Что случилось?"
+      description: "Что вы увидели и что ожидали увидеть."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Как повторить?"
+      description: "По шагам: что нажали, что открыли."
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "Ваша система"
+      description: "По желанию. Например: CachyOS, Niri 26.04, два монитора."
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Снимок экрана или текст ошибки"
+      description: "Перед отправкой проверьте, что там нет имён, паролей и других личных данных."
+    validations:
+      required: false
+  - type: checkboxes
+    id: check
+    attributes:
+      label: "Перед отправкой"
+      options:
+        - label: "Здесь нет паролей и личных данных, и это не уязвимость"
+          required: true

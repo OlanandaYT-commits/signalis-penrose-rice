@@ -32,6 +32,7 @@ Rectangle {
         if (root.items.length === 0)
             return;
         root.selected = (root.selected + delta + root.items.length) % root.items.length;
+        Sounds.play("tick");
     }
 
     function focusInput() {

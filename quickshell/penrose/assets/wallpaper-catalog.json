@@ -1,0 +1,200 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "official-screen-1",
+   "kind": "official",
+   "title": {
+    "ru": "Лицо Эльстер",
+    "en": "Elster's face"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/1.png",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "official-screen-2",
+   "kind": "official",
+   "title": {
+    "ru": "Подъёмник",
+    "en": "The lift"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/2.png",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "official-screen-3",
+   "kind": "official",
+   "title": {
+    "ru": "Экран инвентаря",
+    "en": "Inventory screen"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/3.png",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "official-screen-4",
+   "kind": "official",
+   "title": {
+    "ru": "Кабина корабля",
+    "en": "Ship cockpit"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/4.png",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "official-screen-7",
+   "kind": "official",
+   "title": {
+    "ru": "Книга на столе",
+    "en": "Book on a table"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/7.png",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "official-screen-8",
+   "kind": "official",
+   "title": {
+    "ru": "Приборная панель",
+    "en": "Instrument panel"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/8.png",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "official-screen-10",
+   "kind": "official",
+   "title": {
+    "ru": "Медпункт",
+    "en": "Medical room"
+   },
+   "author": "rose-engine",
+   "page": "https://rose-engine.org/signalis/",
+   "download": "https://rose-engine.org/signalis/images/screens/10.png",
+   "width": 1920,
+   "height": 1080
+  },
+  {
+   "id": "steam-hero",
+   "kind": "official",
+   "title": {
+    "ru": "Глаза на красном (широкий баннер)",
+    "en": "Eyes on red (wide banner)"
+   },
+   "author": "rose-engine",
+   "page": "https://store.steampowered.com/app/1262350/",
+   "download": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1262350/library_hero.jpg",
+   "width": 1920,
+   "height": 620
+  },
+  {
+   "id": "shore-of-oblivion",
+   "kind": "fan",
+   "title": {
+    "ru": "Shore of Oblivion",
+    "en": "Shore of Oblivion"
+   },
+   "author": "Jakub Siuda",
+   "page": "https://www.artstation.com/artwork/V2d06R",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "elster-bagus",
+   "kind": "fan",
+   "title": {
+    "ru": "Signalis Elster Fanart",
+    "en": "Signalis Elster Fanart"
+   },
+   "author": "Bagus Mars",
+   "page": "https://www.artstation.com/artwork/bg5erm",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "elster-zane",
+   "kind": "fan",
+   "title": {
+    "ru": "Elster Signalis Fanart",
+    "en": "Elster Signalis Fanart"
+   },
+   "author": "Zane Taylor Flores",
+   "page": "https://www.artstation.com/artwork/EvrYo0",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "elster-jean",
+   "kind": "fan",
+   "title": {
+    "ru": "Elster - Signalis fanart",
+    "en": "Elster - Signalis fanart"
+   },
+   "author": "Jean Zoudi",
+   "page": "https://www.artstation.com/artwork/LaRgGA",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "squiggles",
+   "kind": "fan",
+   "title": {
+    "ru": "Signalis Fan Art",
+    "en": "Signalis Fan Art"
+   },
+   "author": "Squiggles FC",
+   "page": "https://www.artstation.com/artwork/DAPK1e",
+   "download": "",
+   "width": 1920,
+   "height": 0
+  },
+  {
+   "id": "i-will-do-anything",
+   "kind": "fan",
+   "title": {
+    "ru": "I will do anything",
+    "en": "I will do anything"
+   },
+   "author": "Nadine B.",
+   "page": "https://www.artstation.com/artwork/GeByyV",
+   "download": "",
+   "width": 0,
+   "height": 0
+  },
+  {
+   "id": "happy-birthday",
+   "kind": "fan",
+   "title": {
+    "ru": "Happy Birthday Signalis",
+    "en": "Happy Birthday Signalis"
+   },
+   "author": "One-Lazy-Robot",
+   "page": "https://www.deviantart.com/one-lazy-robot/art/Happy-Birthday-Signalis-991108979",
+   "download": "",
+   "width": 3000,
+   "height": 3000
+  }
+ ]
+}

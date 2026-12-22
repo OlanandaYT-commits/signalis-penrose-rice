@@ -1,0 +1,49 @@
+name: "Предложить идею"
+description: "Что добавить или сделать удобнее"
+title: "Идея: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Спасибо! Пишите простыми словами, программировать не нужно. Всё, что вы напишете здесь, увидят все."
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Что вы предлагаете?"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Зачем это нужно?"
+      description: "Что сейчас неудобно или чего не хватает."
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: "О чём идея?"
+      options:
+        - "Панель"
+        - "Лаунчер"
+        - "Экран блокировки"
+        - "Настройки"
+        - "Обои и цвета"
+        - "Плагин"
+        - "Другое"
+    validations:
+      required: false
+  - type: textarea
+    id: example
+    attributes:
+      label: "Пример или картинка"
+      description: "Ссылка или набросок. Чужие картинки прикладывайте только с разрешения автора, иначе дайте ссылку."
+    validations:
+      required: false
+  - type: checkboxes
+    id: check
+    attributes:
+      label: "Перед отправкой"
+      options:
+        - label: "Здесь нет паролей и личных данных"
+          required: true

@@ -33,6 +33,14 @@ Singleton {
         }
     }
 
+    // Silent right now: "do not disturb", focus or game mode. Urgent
+    // notifications are shown all the same.
+    readonly property bool quiet: dnd || Modes.quiet
+    onQuietChanged: {
+        if (quiet)
+            root.toasts = root.toasts.filter(t => root.isUrgent(t));
+    }
+
     // Newest first.
     readonly property var list: loader.item ? Array.prototype.slice.call(loader.item.trackedNotifications.values).reverse() : []
     readonly property int count: list.length
@@ -106,7 +114,7 @@ Singleton {
     }
 
     function _show(n) {
-        if (root.dnd && !root.isUrgent(n))
+        if (root.quiet && !root.isUrgent(n))
             return;
         const rest = root.toasts.filter(t => t !== n);
         root.toasts = [n].concat(rest).slice(0, root.maxToasts);
