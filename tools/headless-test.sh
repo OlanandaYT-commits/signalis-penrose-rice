@@ -13,7 +13,7 @@ QT=$OPT/mamba/envs/qt
 setup() {
   mkdir -p "$OPT" && cd "$OPT"
   apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
-    sway grim ninja-build cmake g++ pkg-config git curl bzip2 libwayland-dev wayland-protocols \
+    sway grim wtype ninja-build cmake g++ pkg-config git curl bzip2 libwayland-dev wayland-protocols \
     libpam0g-dev libdrm-dev libgbm-dev libpipewire-0.3-dev libpolkit-agent-1-dev \
     libpolkit-gobject-1-dev libglib2.0-dev libcli11-dev libvulkan-dev spirv-tools
   # Ubuntu's Qt is too old (6.4); Quickshell 0.3 needs 6.6+. conda-forge has 6.9.
@@ -125,6 +125,52 @@ run() {
   echo "OK: shots in $OUT"
 }
 
+# Launcher search: calculator, emoji (Russian words), open windows.
+# A fake `niri` supplies three windows. Types with wtype, one shot per query.
+search() {
+  XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
+  export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+  export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8
+  export LD_LIBRARY_PATH=$QT/lib QT_PLUGIN_PATH=$QT/lib/qt6/plugins QML_IMPORT_PATH=$QT/lib/qt6/qml
+  export PATH=$OPT/qs/bin:$PATH
+  OUT=$OUT/search; mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
+  T=$(mktemp -d); export XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache
+  mkdir -p "$XDG_CONFIG_HOME/penrose" "$XDG_DATA_HOME/penrose" "$XDG_CACHE_HOME/penrose" "$T/bin"
+  cp "$HERE/tools/headless/fake-niri.sh" "$T/bin/niri"
+  # wl-copy stand-in: the "clipboard" is a file, so the test can read what was copied
+  printf '#!/bin/sh\ncat > "%s/clip.txt"\n' "$T" > "$T/bin/wl-copy"; chmod +x "$T/bin/wl-copy"
+  export PATH=$T/bin:$PATH FAKE_NIRI_LOG=$T/niri.log
+  echo 'output HEADLESS-1 resolution 1920x1080' > "$XDG_RUNTIME_DIR/sway.conf"
+  sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$OUT/sway.log" 2>&1 & SWAY=$!
+  trap 'kill ${QS:-} $SWAY 2>/dev/null || true' EXIT
+  for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
+  export WAYLAND_DISPLAY=wayland-1
+  local S=$HERE/quickshell/penrose/shell.qml
+  quickshell -p "$S" >"$OUT/qs.log" 2>&1 & QS=$!
+  sleep 12
+  ask() {  # name, text, [keys after]
+    quickshell -p "$S" ipc call launcher open >/dev/null 2>&1 || echo "ipc failed: launcher open"
+    sleep 2; wtype -s 300 "$2"; sleep 2; grim "$OUT/$1.png"
+  }
+  ask calc "2+2*(3+4)^2"
+  wtype -s 300 -k Return; sleep 1
+  [ "$(cat "$T/clip.txt" 2>/dev/null)" = "100" ] || { echo "FAIL: calculator answer not copied (got: $(cat "$T/clip.txt" 2>/dev/null))"; exit 1; }
+  ask calc-comma "1,5*4"; wtype -s 300 -k Escape; sleep 1
+  ask calc-injection '$(touch /tmp/pwned)+1'; wtype -s 300 -k Escape; sleep 1
+  [ ! -e /tmp/pwned ] || { echo "FAIL: calculator ran a command"; exit 1; }
+  ask emoji-ru "сердечко"; wtype -s 300 -k Escape; sleep 1
+  ask emoji-only ":огонь"; wtype -s 300 -k Return; sleep 1
+  [ "$(cat "$T/clip.txt" 2>/dev/null)" = "🔥" ] || { echo "FAIL: emoji not copied (got: $(cat "$T/clip.txt" 2>/dev/null))"; exit 1; }
+  ask windows "fire"; wtype -s 300 -k Return; sleep 1
+  grep -q "focus-window --id 11" "$T/niri.log" 2>/dev/null || { echo "FAIL: window was not focused (log: $(cat "$T/niri.log" 2>/dev/null))"; exit 1; }
+  ask nothing "ъъъъ"; wtype -s 300 -k Escape; sleep 1
+  if sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" | grep -E "ERROR|TypeError|ReferenceError|is not installed" \
+      | grep -vE "pipewire.loop|Failed to create pipewire context"; then
+    echo "FAIL: QML errors above"; exit 1
+  fi
+  echo "OK: search shots in $OUT"
+}
+
 # Several screens: 3 outputs of different size and scale, plugged in and out
 # while the shell runs. Checks bar and wallpaper on every screen, popups on
 # the focused one, the lock on all, and that nothing crashes on hot-unplug.
@@ -209,4 +255,4 @@ widgets() {
   echo "OK: widgets take the mouse, the empty desktop does not"
 }
 
-case ${1:-run} in setup) setup;; run) run;; multi) multi;; widgets) widgets;; *) echo "usage: $0 setup|run|multi|widgets"; exit 2;; esac
+case ${1:-run} in setup) setup;; run) run;; multi) multi;; widgets) widgets;; search) search;; *) echo "usage: $0 setup|run|multi|widgets|search"; exit 2;; esac
