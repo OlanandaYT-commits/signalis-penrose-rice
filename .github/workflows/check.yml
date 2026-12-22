@@ -29,6 +29,8 @@ jobs:
         run: tests/test-plugins.sh
       - name: install and uninstall in a scratch home
         run: tests/test-install.sh
+      - name: one-command update with rollback
+        run: tests/test-update.sh
       - name: app colours match the palette
         run: python3 tools/build-themes.py --check
       - name: app colours install and roll back
