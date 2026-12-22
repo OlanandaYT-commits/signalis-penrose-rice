@@ -24,6 +24,9 @@ import qs.settings
 import qs.wallpaper
 
 ShellRoot {
+    // "Colours from the wallpaper": only this process decides, not the lock.
+    Component.onCompleted: AutoColors.start()
+
     // Desktop picture, only when Noctalia (which normally draws it) is off.
     LazyLoader {
         active: !!Quickshell.env("PENROSE_WALLPAPER")

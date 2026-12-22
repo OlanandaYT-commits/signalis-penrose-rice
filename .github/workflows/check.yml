@@ -31,6 +31,8 @@ jobs:
         run: tests/test-install.sh
       - name: one-command update with rollback
         run: tests/test-update.sh
+      - name: settings to a file and back
+        run: tests/test-settings.sh
       - name: app colours match the palette
         run: python3 tools/build-themes.py --check
       - name: app colours install and roll back

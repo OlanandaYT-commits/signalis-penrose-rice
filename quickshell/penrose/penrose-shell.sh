@@ -14,6 +14,8 @@
 #   penrose-shell.sh polkit on      the Penrose administrator password window
 #                                   in place of another agent (hyprpolkitagent...)
 #   penrose-shell.sh polkit off     the other agent comes back
+#   penrose-shell.sh settings export|import FILE   settings to a file and back
+#   penrose-shell.sh settings undo   as before the last import
 #   penrose-shell.sh remove   "off", then delete the installed copy and this command
 #
 # "on" copies this folder to ~/.config/quickshell/penrose and installs itself as
@@ -568,6 +570,14 @@ case "${1:-}" in
         fi
         rm -f "$bin" "$(dirname "$bin")/penrose-plugin" "$(dirname "$bin")/penrose-update"
         ;;
+    settings)
+        shift
+        "$src/bin/penrose-settings" "$@"
+        # A running bar follows the files by itself; programs need telling.
+        if [[ "${1:-}" == import || "${1:-}" == undo ]]; then
+            "$0" wallpaper || true
+        fi
+        ;;
     wallpaper)
         # Follow the colour profile (the shell calls this when it changes).
         # Without Noctalia the shell draws the wallpaper itself and follows the profile.
@@ -608,5 +618,5 @@ case "${1:-}" in
         fi
         say "$1: $2"
         ;;
-    *) sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

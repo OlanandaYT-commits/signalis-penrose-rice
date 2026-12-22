@@ -429,6 +429,8 @@ Singleton {
         path: root.stateFile
         printErrors: false
         atomicWrites: true
+        watchChanges: true           // an imported settings file changes it
+        onFileChanged: reload()
         onLoaded: {
             try {
                 const s = JSON.parse(text());

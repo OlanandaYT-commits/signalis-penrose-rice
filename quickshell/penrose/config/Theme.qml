@@ -37,6 +37,13 @@ Singleton {
         if (!Profiles.table[id] || id === root.profile)
             return;
         Settings.set("appearance.theme", id);
+        root.notifyPrograms(id);
+    }
+
+    // Tells programs and the wallpaper about a profile that is already saved.
+    function notifyPrograms(id) {
+        if (!Profiles.table[id])
+            return;
         Quickshell.execDetached(["sh", "-c",
             "tool=$(cat \"${XDG_STATE_HOME:-$HOME/.local/state}/signalis-penrose/apps/apply-path\" 2>/dev/null); " +
             "[ -n \"$tool\" ] && [ -x \"$tool\" ] && \"$tool\" profile \"$1\"; " +
