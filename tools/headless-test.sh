@@ -97,6 +97,19 @@ run() {
     grep -q Berlin "$XDG_CONFIG_HOME/penrose/plugin-settings.json" || { echo "FAIL: typed city was not saved"; exit 1; }
   fi
   quickshell -p "$S" ipc call settings hide >/dev/null 2>&1 || true; sleep 1
+  # Light and dark: amber (dark) -> poster (light) -> back to amber.
+  theme() { quickshell -p "$S" ipc call theme "$@" 2>/dev/null; }
+  saved() { grep -q "\"appearance.theme\": \"$1\"" "$XDG_CONFIG_HOME/penrose/settings.json" || { echo "FAIL: theme should be $1"; exit 1; }; }
+  # Back to a built-in wallpaper, so the pictures show it following the theme.
+  sed -i 's/"wallpaper.style": "custom"/"wallpaper.style": "penrose"/' "$XDG_CONFIG_HOME/penrose/settings.json"; sleep 2
+  theme toggle; sleep 2; saved poster; [ "$(theme get)" = light ] || { echo "FAIL: theme get"; exit 1; }
+  grim "$OUT/theme-light.png"
+  quickshell -p "$S" ipc call settings page appearance >/dev/null 2>&1; sleep 2; grim "$OUT/theme-settings-light.png"
+  theme toggle; sleep 2; saved amber; grim "$OUT/theme-settings-dark.png"
+  quickshell -p "$S" ipc call settings hide >/dev/null 2>&1 || true; sleep 1; grim "$OUT/theme-dark.png"
+  # A mashed key: the second switch inside one second is ignored.
+  theme toggle; theme toggle; theme toggle; sleep 2; saved poster
+  theme set dark; sleep 2; saved amber
   # Login screen (greeter) in mock mode: its own process, full-screen overlay.
   kill $QS 2>/dev/null || true; wait $QS 2>/dev/null || true
   PENROSE_GREETER_MOCK=1 quickshell -p "$HERE/quickshell/penrose/greeter.qml" >"$OUT/greeter.log" 2>&1 & QS=$!

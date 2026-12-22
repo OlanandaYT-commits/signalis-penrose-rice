@@ -71,7 +71,7 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 
 - First the Penrose lock screen is started; Noctalia only stops once it answers. If it does not, nothing changes.
 - `config.kdl` is copied to `~/.local/state/signalis-penrose/config.kdl.before-noctalia-off`; the only change in it is the `spawn-at-startup "noctalia"` line, which is commented out.
-- Keys that started Noctalia actions are pointed at Penrose in `penrose-shell.kdl` with their own options: launcher, lock, session menu, settings, clipboard, screenshots, sound, microphone, music (`playerctl`) and brightness. Keys with no Penrose counterpart (wallpaper panel, light/dark switch) stay as they are.
+- Keys that started Noctalia actions are pointed at Penrose in `penrose-shell.kdl` with their own options: launcher, lock, session menu, settings, clipboard, screenshots, light/dark theme, sound, microphone, music (`playerctl`) and brightness. Keys with no Penrose counterpart (wallpaper panel) stay as they are.
 - Closing the lid locks and then sleeps (`penrose-session suspend`), but only when the old lid action went through Noctalia.
 - The colour theme picked in the logo menu is remembered in `~/.local/state/signalis-penrose/palette`.
 
@@ -215,3 +215,5 @@ Without Claude Code running, the shell also asks Anthropic every 5 minutes (`pen
 ## Colour profiles
 
 Five profiles: Penrose (default, unchanged), Medbay (cold teal), Amber (CRT terminal), Poster (light, cream and red) and Frost (light, cold grey-white). Red is the accent in all of them and still means only "current or selected". Switch in the quick panel, the logo menu («Цветовая тема») or the settings window; the bar, the lock screen and the wallpaper change at once, and kitty, btop, GTK and Qt programs follow if `themes/apply.sh install` was run. Colours live in `tools/profiles.py`; `tools/build-themes.py` checks contrast (text 4.5:1 or more, main text 7:1) and writes `config/Profiles.qml`, `themes/<profile>/` and `noctalia/palettes/`; `tools/build-wallpapers.py` recolours the wallpapers. Preview: `docs/profiles-preview.png`.
+
+**Light and dark.** `qs -c penrose ipc call theme toggle` switches between the dark and the light profile you used last (at first Penrose and Poster); `theme set dark`, `theme set light` and `theme get` exist too. The settings window has the same choice under «Вид» → «Тема». On niri the old picture cross-fades into the new one, and at most one dark/light switch a second is accepted, so a held key cannot make the screen flash. A key that ran `noctalia msg theme-mode-toggle` is pointed at this by `penrose-shell noctalia off` and by every later `penrose-shell on`.
