@@ -3,13 +3,28 @@ import Quickshell
 import qs.config
 import qs.services
 import qs.popups
+import qs.ui
 
 // Wallpaper choice: built-in styles (drawn in the colours of the current
-// profile) and the user's own pictures. Click a tile to set it.
+// profile) and the user's own pictures. Pick where it goes (all screens, one
+// monitor, the lock screen), then click a tile.
 Column {
     id: root
 
     spacing: 10
+
+    // "" every screen, "@lock" the lock screen, else a monitor name.
+    property string target: ""
+    readonly property var screenNames: Quickshell.screens.map(s => s.name)
+    // A monitor that is unplugged while chosen falls back to all screens.
+    onScreenNamesChanged: if (target !== "" && target !== "@lock" && screenNames.indexOf(target) < 0) target = ""
+
+    readonly property bool monitorTarget: target !== "" && target !== "@lock"
+    // What is chosen for the target now; "" = a monitor that follows the rest.
+    readonly property string chosen: target === "" ? Wallpapers.commonChoice
+        : target === "@lock" ? Wallpapers.lockChoice
+        : (Wallpapers.outputs[target] ?? "")
+    readonly property var overridden: screenNames.filter(n => (Wallpapers.outputs[n] ?? "") !== "")
 
     component Tile: Rectangle {
         id: tile
@@ -66,6 +81,7 @@ Column {
             anchors.bottom: parent.bottom
             color: removeMouse.containsMouse ? Theme.hover : "transparent"
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: "×"
                 color: Theme.fgVariant
@@ -91,6 +107,44 @@ Column {
         font.pixelSize: 12
     }
 
+    Segmented {
+        model: [["", Strings.t("Все экраны", "All screens")]]
+            .concat(root.screenNames.length > 1 || root.overridden.length > 0 ? root.screenNames.map(n => [n, n]) : [])
+            .concat([["@lock", Strings.t("Блокировка", "Lock screen")]])
+        current: root.target
+        compact: true
+        textSize: 12
+        onPicked: value => root.target = value
+    }
+
+    Row {
+        spacing: 6
+        visible: root.target === "" && root.overridden.length > 0
+        Text {
+            textFormat: Text.PlainText
+            anchors.verticalCenter: parent.verticalCenter
+            text: Strings.t("Своя картинка у: ", "Own picture on: ") + root.overridden.join(", ")
+            color: Theme.fgVariant
+            font.family: Theme.fontSans
+            font.pixelSize: 12
+        }
+        FlatButton {
+            text: Strings.t("Везде одинаково", "Same everywhere")
+            onClicked: Settings.set("wallpaper.outputs", ({}))
+        }
+    }
+
+    Row {
+        spacing: 6
+        visible: root.target !== ""
+        FlatButton {
+            text: root.target === "@lock" ? Strings.t("Как на рабочем столе", "Same as the desktop")
+                                          : Strings.t("Как на всех экранах", "Same as all screens")
+            selected: root.chosen === (root.target === "@lock" ? "desktop" : "")
+            onClicked: Wallpapers.choose(root.target, root.target === "@lock" ? "desktop" : "")
+        }
+    }
+
     Flow {
         width: parent.width
         spacing: 8
@@ -102,8 +156,8 @@ Column {
                 required property var modelData
                 source: Wallpapers.builtinUrl(modelData.id, Theme.profile, "")
                 label: Strings.t(modelData.ru, modelData.en)
-                current: Wallpapers.style === modelData.id
-                onClicked: Wallpapers.setStyle(modelData.id)
+                current: root.chosen === modelData.id
+                onClicked: Wallpapers.choose(root.target, modelData.id)
             }
         }
     }
@@ -132,8 +186,8 @@ Column {
                 source: "file://" + encodeURI(filePath)
                 label: fileName
                 removable: true
-                current: Wallpapers.style === "custom" && Wallpapers.custom === filePath
-                onClicked: Wallpapers.setCustom(filePath)
+                current: root.chosen === "custom:" + filePath
+                onClicked: Wallpapers.choose(root.target, "custom:" + filePath)
                 onRemoveRequested: Wallpapers.removePicture(filePath)
             }
         }
@@ -143,7 +197,7 @@ Column {
         spacing: 6
         FlatButton {
             text: Strings.t("Добавить картинку…", "Add a picture…")
-            onClicked: Wallpapers.addPicture()
+            onClicked: Wallpapers.addPicture(root.target)
         }
         FlatButton {
             text: Strings.t("Открыть папку", "Open folder")

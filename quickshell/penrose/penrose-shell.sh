@@ -113,7 +113,7 @@ pick_wallpaper() {
     if [[ -n "$w" && -n "$h" && "$h" -gt 0 ]] && (( w * 10 / h < 16 )); then
         suffix="-2160x1440"   # 3:2
     fi
-    case "$style" in grid|radar|scan|plain)
+    case "$style" in grid|radar|scan|plain|orbit|tower|bulkhead|tribar)
         echo "$src/assets/wallpapers/$style-$prof$suffix.png"
         return ;;
     esac
