@@ -31,6 +31,9 @@ Singleton {
         "appearance.reduceMotion": false,
         "appearance.language": "auto",        // "auto" | "ru" | "en"
 
+        "wallpaper.style": "penrose",         // penrose | grid | radar | scan | plain | custom
+        "wallpaper.custom": "",               // picture path, used when style is "custom"
+
         "module.music": true,
         "module.tray": true,
         "module.layout": true,

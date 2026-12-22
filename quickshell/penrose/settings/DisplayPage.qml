@@ -40,11 +40,15 @@ Column {
     }
     SettingRow {
         title: Strings.t("Обои", "Wallpaper")
-        description: Strings.t("Картинка рабочего стола меняется вместе с цветовым профилем: выбери профиль на странице «Вид». Пока Penrose работает вместе с Noctalia, обои рисует Noctalia.", "The desktop picture follows the colour profile: pick one on the Appearance page. While Penrose runs next to Noctalia, Noctalia draws the wallpaper.")
+        description: Strings.t("Выбери картинку или добавь свою. Пока Penrose работает вместе с Noctalia, обои рисует Noctalia (картинка передаётся ей).", "Pick a picture or add your own. While Penrose runs next to Noctalia, Noctalia draws the wallpaper (it is handed the picture).")
         FlatButton {
-            text: Strings.t("Выбрать профиль", "Pick profile")
+            text: Strings.t("Профиль цветов", "Colour profile")
             onClicked: Settings.requestedPage = "appearance"
         }
+    }
+    WallpaperPicker {
+        width: parent.width - 4
+        bottomPadding: 14
     }
     SettingRow {
         title: Strings.t("Мониторы и масштаб", "Monitors and scale")
