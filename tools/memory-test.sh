@@ -51,7 +51,7 @@ quickshell -p "$L" >"$OUT/lock.log" 2>&1 & LK=$!
 # MB of one field of a process, from the kernel's own sum
 mb() { awk -v f="$2:" '$1 == f { printf "%.0f", $2 / 1024 }' "/proc/$1/smaps_rollup"; }
 row() {
-  kill -0 $QS 2>/dev/null && kill -0 $LK 2>/dev/null || { echo "FAIL: Penrose stopped (see $OUT)"; exit 1; }
+  if ! kill -0 $QS 2>/dev/null || ! kill -0 $LK 2>/dev/null; then echo "FAIL: Penrose stopped (see $OUT)"; exit 1; fi
   SHELL_MB=$(mb $QS Pss) LOCK_MB=$(mb $LK Pss)
   printf '%-22s shell PSS %4s (own %4s)   lock PSS %4s (own %4s)\n' \
     "$1" "$SHELL_MB" "$(mb $QS Private_Dirty)" "$LOCK_MB" "$(mb $LK Private_Dirty)"
