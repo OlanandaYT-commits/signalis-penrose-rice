@@ -1,0 +1,49 @@
+name: "Suggest an idea"
+description: "Something to add or make easier"
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you! Plain words are fine, no programming needed. Everything you write here is public."
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What do you suggest?"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why is it useful?"
+      description: "What is awkward or missing now."
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: "What is it about?"
+      options:
+        - "Bar"
+        - "Launcher"
+        - "Lock screen"
+        - "Settings"
+        - "Wallpapers and colours"
+        - "Plugin"
+        - "Something else"
+    validations:
+      required: false
+  - type: textarea
+    id: example
+    attributes:
+      label: "Example or picture"
+      description: "A link or a sketch. Attach other people's pictures only with the author's permission, otherwise link to them."
+    validations:
+      required: false
+  - type: checkboxes
+    id: check
+    attributes:
+      label: "Before sending"
+      options:
+        - label: "There are no passwords or personal data here"
+          required: true

@@ -122,6 +122,10 @@ command changes nothing. If `penrose-update` is not installed yet, run
 
 The same palette for programs other than the bar: kitty, btop, GTK 3/4 apps, Qt apps (qt6ct) and KDE apps such as Dolphin. `./install.sh --apps` (or `themes/apply.sh install`) adds them; `--uninstall` puts your own config files back exactly as they were. Every file it touches is copied to `~/.local/state/signalis-penrose/apps/` first, and your own settings stay: it only adds an include or an import line, or changes the colour setting. The files in `themes/` are generated from the palette by `tools/build-themes.py`. For Qt, set `QT_QPA_PLATFORMTHEME=qt6ct` in your session; for GTK 4 apps with libadwaita the colours apply after a restart.
 
+## Ideas and bugs
+
+[Suggest an idea](https://github.com/OlanandaYT-commits/signalis-penrose-rice/issues/new?template=3-idea-en.yml) or [report a bug](https://github.com/OlanandaYT-commits/signalis-penrose-rice/issues/new?template=4-bug-en.yml). Code, plugins and wallpapers: see [CONTRIBUTING](CONTRIBUTING.md#english). Security problems go privately, as [SECURITY.md](SECURITY.md) says.
+
 ## AI assistance and license
 
 This rice was created primarily with AI assistance. An estimated 3% was written by hand.
