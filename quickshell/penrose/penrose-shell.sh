@@ -275,7 +275,7 @@ add_window_list_bind() {
         say "Key $key is already yours, the window list has no key (use: qs -c penrose ipc call windows toggle)" >&2
         return 0
     fi
-    bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "All windows" "Все окна")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"windows\" \"toggle\"; }")
+    bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "Window list" "Список окон")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"windows\" \"toggle\"; }")
 }
 
 add_shot_binds() {

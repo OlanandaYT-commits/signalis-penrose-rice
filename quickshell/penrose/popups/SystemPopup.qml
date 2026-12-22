@@ -133,7 +133,7 @@ Card {
             onClicked: root.page = "folders"
         }
         MenuRow {
-            text: Strings.t("Все окна", "All windows")
+            text: Strings.t("Список окон", "Window list")
             onClicked: root.ipc("windows", "open")
         }
         MenuRow {

@@ -198,11 +198,11 @@ Missing programs are reported in the menu and in the result card with this comma
 **Keys.** `penrose-shell on` adds `Mod+Print` (menu), `Mod+Shift+Print` (area), `Mod+Ctrl+Print` (read text) and `Mod+Alt+Print` (read QR code), but only those that no `.kdl` in your niri folder uses already. `Print`, `Ctrl+Print`, `Alt+Print` and `Mod+Shift+S` keep doing whatever they do now; to use the Penrose tool there, point them at `qs -c penrose ipc call shot region` yourself. The helper `bin/penrose-shot` can be used alone (`penrose-shot ocr picture.png`).
 Some features follow ideas from other SIGNALIS desktop projects: the drawn key cheatsheet and the power menu from [kasasagi-os](https://github.com/wgibs0n/kasasagi-os); the OSD, the polkit window and the separate lock process with auto-lock from [signalis-shell](https://github.com/anna-oake/nixos-config/tree/main/packages/signalis-shell) by anna-oake. No code, assets or fonts were copied; everything here is written from scratch. See [CREDITS.md](../../CREDITS.md).
 
-## All windows
+## Window list
 
 ![All windows](../../docs/window-list.png)
 
-`qs -c penrose ipc call windows toggle`, **Mod+Alt+Tab** (added by `penrose-shell on` when that key is free) or "All windows" in the logo menu shows every open window, one row per workspace, wider windows as wider cards. Type to search by title or program. Arrows and Tab select, Enter goes to the window, Delete or Ctrl+W closes it, Esc leaves. With the mouse: click goes, the cross or the middle button closes. It opens on the window you used before the current one. niri's own overview (Mod+Tab) is unchanged.
+`qs -c penrose ipc call windows toggle`, **Mod+Alt+Tab** (added by `penrose-shell on` when that key is free) or "Window list" in the logo menu shows every open window, one row per workspace, wider windows as wider cards. Type to search by title or program. Arrows and Tab select, Enter goes to the window, Delete or Ctrl+W closes it, Esc leaves. With the mouse: click goes, the cross or the middle button closes. It opens on the window you used before the current one. niri's own overview (Mod+Tab) is unchanged.
 
 There are no pictures of the windows: niri 26.04 gives other programs no way to capture a single window. (niri's own Alt+Tab switcher does show pictures.) The list exists only while it is open.
 

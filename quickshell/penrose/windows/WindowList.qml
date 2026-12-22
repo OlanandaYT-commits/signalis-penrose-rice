@@ -18,6 +18,7 @@ Scope {
     // The window that had the focus when the list was opened (the list itself
     // takes the keyboard, so niri reports no focused window after that).
     property var cameFrom: null
+    onOpenChanged: Sounds.play(open ? "open" : "close")
 
     function show() {
         if (root.open)
