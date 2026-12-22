@@ -39,6 +39,7 @@ Rectangle {
         { id: "widgets", title: Strings.t("Виджеты", "Widgets") },
         { id: "plugins", title: Strings.t("Плагины", "Plugins") },
         { id: "keys", title: Strings.t("Клавиши", "Keys") },
+        { id: "transfer", title: Strings.t("Перенос настроек", "Move settings") },
         { id: "about", title: Strings.t("О программе", "About") }
     ]
 
@@ -245,6 +246,7 @@ Rectangle {
             }
 
             // System pages (own files)
+            TransferPage { visible: root.page === "transfer"; width: parent.width }
             HomePage { visible: root.page === "home"; width: parent.width; onGo: id => root.goto(id) }
             SoundPage { visible: root.page === "sound"; width: parent.width }
             DisplayPage { visible: root.page === "display"; width: parent.width }
@@ -291,6 +293,11 @@ Rectangle {
                         width: parent.width
                         showMood: true
                     }
+                }
+                SwitchRow {
+                    key: "appearance.themeFromWallpaper"
+                    title: Strings.t("Цвета из обоев", "Colours from the wallpaper")
+                    description: Strings.t("Penrose подбирает один из этих профилей под вашу картинку, когда вы её меняете. Со встроенными обоями ничего не делает. Выключите, и вернётся прежний профиль.", "Penrose picks one of these profiles to suit your own picture when you change it. Does nothing with the built-in wallpapers. Switch off to get your previous profile back.")
                 }
                 SwitchRow {
                     custom: true

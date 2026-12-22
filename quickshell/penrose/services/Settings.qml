@@ -28,6 +28,10 @@ Singleton {
     // Defaults for every key. The type of the default is the type of the key.
     readonly property var defaults: ({
         "appearance.theme": "penrose",        // colour profile: penrose | medbay | amber | poster | frost
+        "appearance.themeFromWallpaper": false, // profile picked after the user's own picture
+        "appearance.themeBefore": "",         // profile to go back to when that is switched off
+        "appearance.themePicked": "",         // profile it picked last
+        "appearance.themeSource": "",         // picture it looked at last
         "appearance.lastDark": "penrose",     // what "dark" and "light" switch to
         "appearance.lastLight": "poster",
         "appearance.reduceMotion": false,
@@ -156,6 +160,23 @@ Singleton {
             return;
         const next = Object.assign({}, root._data);
         next[key] = newValue;
+        root._data = next;
+        root._save();
+    }
+
+    // Saves several settings with one write.
+    function setMany(values) {
+        const next = Object.assign({}, root._data);
+        let changed = false;
+        for (const key in values) {
+            const v = values[key];
+            if (root.defaults[key] === undefined || typeof v !== typeof root.defaults[key] || next[key] === v)
+                continue;
+            next[key] = v;
+            changed = true;
+        }
+        if (!changed)
+            return;
         root._data = next;
         root._save();
     }

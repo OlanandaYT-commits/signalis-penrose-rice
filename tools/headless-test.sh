@@ -31,7 +31,7 @@ setup() {
   echo "setup done"
 }
 
-run() {
+build_vptr() {
   local B=$OPT/vptr
   if [ ! -x "$B/vptr" ]; then
     mkdir -p "$B"
@@ -40,6 +40,11 @@ run() {
     # shellcheck disable=SC2046  # several flags
     gcc -I"$B" "$HERE/tools/headless/vptr.c" "$B/vp.c" -o "$B/vptr" $(pkg-config --cflags --libs wayland-client)
   fi
+}
+
+run() {
+  local B=$OPT/vptr
+  build_vptr
   XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
   export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
   export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=C.UTF-8
@@ -305,6 +310,79 @@ CONF
   echo "OK: shots in $OUT"
 }
 
+# "Colours from the wallpaper" and moving settings to a file, in the running
+# shell: a warm own picture turns the profile amber, switching off brings the
+# old one back; a loaded file is followed live. Prints the shell's memory.
+transfer() {
+  local B=$OPT/vptr
+  build_vptr
+  XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; export XDG_RUNTIME_DIR
+  export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+  export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software LANG=ru_RU.UTF-8
+  export LD_LIBRARY_PATH=$QT/lib QT_PLUGIN_PATH=$QT/lib/qt6/plugins QML_IMPORT_PATH=$QT/lib/qt6/qml
+  export PATH=$OPT/qs/bin:$PATH
+  OUT=$OUT/transfer; mkdir -p "$OUT"; cp /dev/null "$OUT/qs.log"
+  T=$(mktemp -d); export HOME=$T XDG_CONFIG_HOME=$T/conf XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache XDG_STATE_HOME=$T/state
+  mkdir -p "$XDG_CONFIG_HOME/penrose"
+  local cfg=$XDG_CONFIG_HOME/penrose/settings.json W=$HERE/quickshell/penrose/assets/wallpapers
+  cp "$W/amber.png" "$T/my warm #1.png"; cp "$W/frost.png" "$T/my-cold.png"
+  echo '{"appearance.theme":"medbay"}' > "$cfg"
+  echo 'output HEADLESS-1 resolution 1920x1080' > "$XDG_RUNTIME_DIR/sway.conf"
+  sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$OUT/sway.log" 2>&1 & SWAY=$!
+  trap 'kill ${QS:-} $SWAY 2>/dev/null || true' EXIT
+  for _ in $(seq 20); do [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break; sleep 0.5; done
+  export WAYLAND_DISPLAY=wayland-1
+  local S=$HERE/quickshell/penrose/shell.qml
+  quickshell -p "$S" >"$OUT/qs.log" 2>&1 & QS=$!
+  sleep 12
+  has() { grep -q "\"$1\": $2" "$cfg" || { echo "FAIL: $3 ($(tr -d '\n' < "$cfg"))"; exit 1; }; }
+  put() {  # key value: change settings.json by hand, the shell follows
+    python3 -I -c 'import json,sys; p,k,v=sys.argv[1:]; d=json.load(open(p)); d[k]=json.loads(v); open(p,"w").write(json.dumps(d,indent=2))' "$cfg" "$1" "$2"
+    sleep 4
+  }
+  mem() { echo "memory $1: $(awk '/^Pss:/ {print int($2/1024)}' /proc/$QS/smaps_rollup) MB PSS"; }
+  mem "shell started, feature off"
+  put wallpaper.custom "\"$T/my warm #1.png\""; put wallpaper.style '"custom"'
+  has appearance.theme '"medbay"' "profile changed while the feature is off"
+  mem "own wallpaper, feature off"
+  put appearance.themeFromWallpaper true
+  has appearance.theme '"amber"' "warm picture did not give amber"
+  mem "after looking at the picture"
+  put wallpaper.custom "\"$T/my-cold.png\""
+  has appearance.theme '"frost"' "cold light picture did not give frost"
+  put appearance.theme '"poster"'; put module.cpu false
+  has appearance.theme '"poster"' "a profile chosen by hand was taken back"
+  put wallpaper.custom "\"$T/my warm #1.png\""
+  has appearance.theme '"amber"' "new picture was not looked at"
+  put appearance.themeFromWallpaper false
+  has appearance.theme '"medbay"' "switching off did not bring the old profile back"
+  quickshell -p "$S" ipc call settings page appearance >/dev/null 2>&1; sleep 2; grim "$OUT/appearance.png"
+  # A file from "another computer" loaded while the shell runs.
+  echo '{"penrose-settings":1,"settings":{"appearance.theme":"poster","module.memory":false,"appearance.language":"ru"}}' > "$T/in.json"
+  "$HERE/quickshell/penrose/bin/penrose-settings" import "$T/in.json"; sleep 4
+  quickshell -p "$S" ipc call settings page transfer >/dev/null 2>&1; sleep 3; grim "$OUT/transfer.png"
+  has module.memory false "loaded settings were overwritten"
+  # The buttons themselves. Without a dialog program the file is
+  # ~/penrose-settings.json: save, change something, load it back.
+  press() { "$B/vptr" abs "$1" "$2" sleep 300 down sleep 100 up sleep 2500 || true; }
+  press 1833 148
+  grep -q '"penrose-settings": 1' "$T/penrose-settings.json" 2>/dev/null || { echo "FAIL: Save button wrote no file"; exit 1; }
+  grim "$OUT/transfer-saved.png"
+  put module.cpu true
+  press 1820 202; grim "$OUT/transfer-confirm.png"
+  has module.cpu true "choosing a file already changed the settings"
+  press 1752 256; sleep 2
+  has module.cpu false "Apply did not load the file"
+  grim "$OUT/transfer-done.png"
+  mem "settings window open, after transfer"
+  quickshell -p "$S" ipc call settings hide >/dev/null 2>&1 || true; sleep 2
+  if sed 's/\x1b\[[0-9;]*m//g' "$OUT/qs.log" | grep -E "ERROR|TypeError|ReferenceError|is not installed|unavailable|Binding loop" \
+      | grep -vE "pipewire.loop|Failed to create pipewire context"; then
+    echo "FAIL: QML errors above"; exit 1
+  fi
+  echo "OK: shots in $OUT"
+}
+
 # Mouse on the desktop widgets: a virtual pointer drags the clock card and
 # presses outside any card (must do nothing). Guards the input mask.
 widgets() {
@@ -339,4 +417,4 @@ widgets() {
   echo "OK: widgets take the mouse, the empty desktop does not"
 }
 
-case ${1:-run} in setup) setup;; run) run;; multi) multi;; widgets) widgets;; search) search;; windows) windows;; *) echo "usage: $0 setup|run|multi|widgets|search|windows"; exit 2;; esac
+case ${1:-run} in setup) setup;; run) run;; multi) multi;; widgets) widgets;; search) search;; windows) windows;; transfer) transfer;; *) echo "usage: $0 setup|run|multi|widgets|search|windows|transfer"; exit 2;; esac
