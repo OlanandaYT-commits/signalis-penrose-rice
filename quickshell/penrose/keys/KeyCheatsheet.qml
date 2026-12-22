@@ -8,7 +8,7 @@ import qs.services
 // Keyboard cheatsheet: a drawn keyboard with the niri binds of one
 // modifier layer. Open with
 //   qs -c penrose ipc call keys toggle
-// (Mod+F1 in the README binds).
+// (penrose-shell binds it to Mod+F1 when that key is free).
 Scope {
     id: root
 
@@ -60,6 +60,7 @@ Scope {
 
             KeysPanel {
                 anchors.centerIn: parent
+                maxHeight: parent.height - 48
                 onCloseRequested: root.open = false
             }
         }

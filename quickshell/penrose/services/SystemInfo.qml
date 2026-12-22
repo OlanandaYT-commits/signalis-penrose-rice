@@ -10,6 +10,14 @@ Singleton {
     id: root
 
     property var info: ({})
+    // The release number, from the VERSION file next to shell.qml.
+    readonly property string version: versionFile.text().trim()
+    FileView {
+        id: versionFile
+        path: Quickshell.shellPath("VERSION")
+        blockLoading: true
+        printErrors: false
+    }
     readonly property string user: Quickshell.env("USER") ?? ""
     // Installed helpers: { pavucontrol: true, ... }
     property var apps: ({})

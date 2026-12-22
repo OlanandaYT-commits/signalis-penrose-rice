@@ -1,4 +1,4 @@
-# Penrose shell (Quickshell), beta
+# Penrose shell (Quickshell) 1.0
 
 A custom [Quickshell](https://quickshell.org) shell for the Penrose rice, meant to replace Noctalia piece by piece. Written for Quickshell 0.3 and Niri 26.04. Visual style: "Протокол" for the bar and launcher, "Досье" for the lock screen.
 
@@ -65,7 +65,7 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 
 ## Turn it on in place of the Noctalia bar
 
-`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps the lock screen, its launcher and the password window; notifications move to Penrose. `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
+`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps the lock screen, its launcher and the password window; notifications move to Penrose. It also adds keys you have free: Mod+F1 (cheatsheet), Mod+Alt+Tab (window list), Mod+Alt+F and Mod+Alt+G (focus, game mode), Mod+Print and friends (screenshots). `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
 
 ## Without Noctalia
 

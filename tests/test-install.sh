@@ -53,6 +53,21 @@ for lang in en_US.UTF-8 ru_RU.UTF-8; do
     rm -rf "$home/.local/state"
 done
 
+echo "== without Noctalia, next to niri's stock waybar line"
+rm "$tmp/bin/noctalia"
+printf 'spawn-at-startup "waybar"\n' >> "$home/.config/niri/config.kdl"
+cp "$home/.config/niri/config.kdl" "$tmp/config.before"
+# Stub lock screen: answers once niri was asked to start it.
+printf '#!/bin/sh\necho "niri $*" >> "%s/calls"\ncase "$*" in *lock.qml*) touch "%s/lock-up" ;; esac\nexit 0\n' "$tmp" "$tmp" > "$tmp/bin/niri"
+printf '#!/bin/sh\ncase "$*" in\n"list --all") [ -f "%s/lock-up" ] && echo "  Config path: %s/.config/quickshell/penrose/lock.qml" ;;\n*"ipc show") echo "target lock" ;;\n*kill*) rm -f "%s/lock-up" ;;\nesac\nexit 0\n' "$tmp" "$home" "$tmp" > "$tmp/bin/qs"
+run en_US.UTF-8 --yes --shell > "$tmp/out" 2>&1 || { cat "$tmp/out"; fail "install without Noctalia failed"; }
+[[ -f "$home/.local/state/signalis-penrose/noctalia-off" ]] || { cat "$tmp/out"; fail "Penrose was not set up to work without Noctalia"; }
+grep -q 'lock.qml' "$home/.config/niri/penrose-shell.kdl" || fail "lock screen is not started at login"
+grep -q 'two bars' "$tmp/out" || fail "no warning about waybar"
+run en_US.UTF-8 --uninstall --yes > "$tmp/out" 2>&1 || { cat "$tmp/out"; fail "uninstall without Noctalia failed"; }
+cmp -s "$tmp/config.before" "$home/.config/niri/config.kdl" || fail "config.kdl differs after uninstall without Noctalia"
+[[ ! -e "$home/.config/niri/penrose-shell.kdl" && ! -e "$home/.local/bin/penrose-shell" ]] || fail "leftovers without Noctalia"
+
 echo "== dry run changes nothing"
 run en_US.UTF-8 --dry-run --yes > "$tmp/out" 2>&1 || { cat "$tmp/out"; fail "dry run failed"; }
 cmp -s "$tmp/config.before" "$home/.config/niri/config.kdl" || fail "dry run changed config.kdl"
