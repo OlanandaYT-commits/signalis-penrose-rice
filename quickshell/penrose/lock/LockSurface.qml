@@ -56,7 +56,18 @@ Item {
         readonly property string suffix: parent.width * 10 < parent.height * 16 ? "-2160x1440" : ""
         readonly property string choice: Wallpapers.lockChoiceFor(Screen.name)
         property string broken: ""
-        source: Wallpapers.urlFor(choice, suffix, choice === broken)
+        readonly property url picture: width > 0 && height > 0 ? Wallpapers.urlFor(choice, suffix, choice === broken) : ""
+        readonly property size want: Wallpapers.decodeSize(picture, width * Screen.devicePixelRatio,
+                                                           height * Screen.devicePixelRatio)
+        // The size must be set before the file is read. Loading is
+        // synchronous, so there is no empty frame in between.
+        function load() {
+            source = "";
+            sourceSize = want;
+            source = picture;
+        }
+        onPictureChanged: Qt.callLater(load)
+        onWantChanged: Qt.callLater(load)
         fillMode: Image.PreserveAspectCrop
         smooth: true
         onStatusChanged: if (status === Image.Error && Wallpapers.customPath(choice) !== "") broken = choice
