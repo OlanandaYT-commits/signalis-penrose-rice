@@ -292,6 +292,26 @@ add_shot_binds() {
     (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
 }
 
+# Focus and game mode keys, added only when your configs leave them free.
+mode_keys=(
+    "Mod+Alt+F|toggleFocus|Focus (25 min)|Фокус (25 мин)"
+    "Mod+Alt+G|toggleGame|Game mode|Игровой режим"
+)
+
+add_mode_binds() {
+    local entry key action en ru added=()
+    for entry in "${mode_keys[@]}"; do
+        IFS='|' read -r key action en ru <<< "$entry"
+        if key_taken "$key"; then
+            say "Key $key is already yours, '$en' has no key (use: qs -c penrose ipc call modes $action)" >&2
+            continue
+        fi
+        bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "$en" "$ru")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"modes\" \"$action\"; }")
+        added+=("$key")
+    done
+    (( ${#added[@]} == 0 )) || say "Focus and game mode keys: ${added[*]}"
+}
+
 # True while the Penrose lock screen holds the session locked. Killing the
 # lock process then leaves niri locked with nothing to type a password into,
 # and niri starts no programs while locked: nothing may be restarted.
@@ -442,6 +462,7 @@ turn_on() {
     fi
     add_window_list_bind
     add_shot_binds
+    add_mode_binds
     if noctalia_off; then
         add_noctalia_binds
         write_lid

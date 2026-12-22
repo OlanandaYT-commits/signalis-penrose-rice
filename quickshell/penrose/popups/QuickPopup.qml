@@ -68,6 +68,11 @@ Card {
         }
     }
 
+    // Focus and game mode.
+    ModeSection {
+        width: parent.width
+    }
+
     // Sound.
     Column {
         visible: root.sink !== null && root.sink.audio !== null

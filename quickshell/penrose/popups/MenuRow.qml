@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import qs.services
 
 // One row of a Penrose menu: text on the left, a hint (key, value or ›)
 // on the right. `armed` marks a row that waits for a second click.
@@ -60,6 +61,9 @@ Rectangle {
         enabled: root.enabled
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: {
+            Sounds.play("click");
+            root.clicked();
+        }
     }
 }
