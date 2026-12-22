@@ -71,6 +71,7 @@ window keys keys toggle -- keys toggle
 for p in battery sound calendar system quick; do window "popup $p" popup toggle $p -- popup toggle $p; done
 window clipboard clipboard toggle -- clipboard toggle
 window plugins plugins toggle -- plugins toggle
+window "window list" windows toggle -- windows toggle
 ipc settings open; sleep 3; row "settings open"
 for p in display appearance keys about; do ipc settings page $p; sleep 2; row "settings $p"; done
 ipc settings hide; sleep 3; row "settings closed"
