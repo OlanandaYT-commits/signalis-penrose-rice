@@ -25,6 +25,8 @@ Singleton {
     readonly property string keyboardLayout: keyboardLayouts[keyboardLayoutIndex] ?? ""
 
     property bool overviewOpen: false
+    // stream_id -> niri Cast (screen sharing and recording), see services/Casts.qml
+    property var casts: ({})
     readonly property bool connected: stream.running
 
     function workspacesOn(outputName) {
@@ -139,8 +141,20 @@ Singleton {
             root.keyboardLayoutIndex = event.KeyboardLayoutSwitched.idx;
         } else if (event.OverviewOpenedOrClosed) {
             root.overviewOpen = event.OverviewOpenedOrClosed.is_open;
+        } else if (event.CastsChanged) {
+            const map = {};
+            for (const c of event.CastsChanged.casts)
+                map[c.stream_id] = c;
+            root.casts = map;
+        } else if (event.CastStartedOrChanged) {
+            const c = event.CastStartedOrChanged.cast;
+            root.casts = Object.assign({}, root.casts, { [c.stream_id]: c });
+        } else if (event.CastStopped) {
+            const map = Object.assign({}, root.casts);
+            delete map[event.CastStopped.stream_id];
+            root.casts = map;
         }
-        // Other events (window layouts, cast, config reload, ...) are ignored for now.
+        // Other events (window layouts, config reload, ...) are ignored for now.
     }
 
     Process {
@@ -161,8 +175,10 @@ Singleton {
         // Also covers the case where `niri` is not running or not installed:
         // the process then never starts, so `exited` alone is not enough.
         onRunningChanged: {
-            if (!running)
+            if (!running) {
+                root.casts = ({});
                 reconnect.restart();
+            }
         }
         onExited: (code, status) => console.warn("Niri: event stream exited with", code, "- reconnecting")
     }

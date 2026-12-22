@@ -31,11 +31,34 @@ Singleton {
         return Strings.t(Profiles.table[id].mood[0], Profiles.table[id].mood[1]);
     }
 
-    // Switch profile. Instant, no fade (nothing may flash). Programs that
-    // follow the profile (kitty, btop, GTK, Qt) are told after the shell.
+    // Switch profile. On niri the old picture cross-fades into the new one
+    // (never with "No animations"). Programs that follow the profile (kitty,
+    // btop, GTK, Qt) are told after the shell.
+    // Between dark and light at most one switch a second, so a held or mashed
+    // key cannot make the whole screen flash (photosensitivity).
     function setProfile(id) {
-        if (!Profiles.table[id] || id === root.profile)
+        if (!Profiles.table[id] || id === (switcher.pending || root.profile))
             return;
+        if (Profiles.table[id].mode !== Profiles.table[switcher.pending || root.profile].mode) {
+            if (modeCooldown.running)
+                return;
+            modeCooldown.start();
+        }
+        switcher.pending = id;
+        if (!root.motion)
+            root._applyProfile();
+        else if (!switcher.running)
+            switcher.running = true;
+    }
+
+    function _applyProfile() {
+        const id = switcher.pending;
+        switcher.pending = "";
+        if (!id || id === root.profile)
+            return;
+        // Remember the last dark and the last light profile for setMode().
+        root._rememberProfile(root.profile);
+        root._rememberProfile(id);
         Settings.set("appearance.theme", id);
         Quickshell.execDetached(["sh", "-c",
             "tool=$(cat \"${XDG_STATE_HOME:-$HOME/.local/state}/signalis-penrose/apps/apply-path\" 2>/dev/null); " +
@@ -43,6 +66,51 @@ Singleton {
             "command -v noctalia >/dev/null 2>&1 && noctalia msg color-scheme-set custom \"$2\"; " +
             "command -v penrose-shell >/dev/null 2>&1 && penrose-shell wallpaper \"$1\"; true",
             "sh", id, Profiles.table[id].name[1]]);
+    }
+
+    function _rememberProfile(id) {
+        Settings.set(Profiles.table[id].mode === "light" ? "appearance.lastLight" : "appearance.lastDark", id);
+    }
+
+    // "dark" or "light": the profile last used in that mode.
+    function setMode(mode) {
+        const current = switcher.pending || root.profile;
+        if ((mode !== "dark" && mode !== "light") || Profiles.table[current].mode === mode)
+            return;
+        let id = Settings.value(mode === "light" ? "appearance.lastLight" : "appearance.lastDark");
+        if (!Profiles.table[id] || Profiles.table[id].mode !== mode)
+            id = mode === "light" ? "poster" : "penrose";
+        root.setProfile(id);
+    }
+    function toggleMode() {
+        root.setMode(Profiles.table[switcher.pending || root.profile].mode === "light" ? "dark" : "light");
+    }
+
+    // niri keeps the old frame on screen for the delay, then cross-fades.
+    Process {
+        id: switcher
+        property string pending: ""
+        command: ["sh", "-c", "niri msg action do-screen-transition --delay-ms 400 >/dev/null 2>&1; true"]
+        onExited: root._applyProfile()
+    }
+    Timer {
+        id: modeCooldown
+        interval: 1000
+    }
+
+    // qs -c penrose ipc call theme toggle     (or: theme set dark|light, theme get)
+    IpcHandler {
+        target: "theme"
+
+        function toggle(): void {
+            root.toggleMode();
+        }
+        function set(mode: string): void {
+            root.setMode(mode.toLowerCase());
+        }
+        function get(): string {
+            return root.profileColors.mode;
+        }
     }
 
     // PENROSE_PALETTE=file.json still loads a Noctalia-style palette over the
@@ -181,7 +249,7 @@ Singleton {
         return Qt.rgba(c.r, c.g, c.b, a);
     }
     // Surfaces, from deepest to highest.
-    readonly property color well: mix(surface, shadow, 0.35)            // inputs, tracks, sunken
+    readonly property color well: mix(surface, shadow, light ? 0.12 : 0.35) // inputs, tracks, sunken
     readonly property color panel: surfaceContainer                     // panels, popups
     readonly property color strip: mix(surfaceContainer, fg, 0.045)     // title strip of a panel
     readonly property color face: mix(surfaceContainer, fg, 0.06)       // buttons, keys

@@ -6,7 +6,7 @@ import qs.services
 
 // Top bar for one screen, design "Протокол": 40 px on the surface colour.
 //   left:  logo, workspaces
-//   right: Claude limits, music, tray, keyboard layout, Wi-Fi, sound, CPU, memory, battery, quick panel, notifications, clock
+//   right: screen capture sign, Claude limits, music, tray, keyboard layout, Wi-Fi, sound, CPU, memory, battery, quick panel, notifications, clock
 PanelWindow {
     id: bar
 
@@ -77,6 +77,10 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
+        ScreenCast {
+            anchors.verticalCenter: parent.verticalCenter
+            screenName: bar.myScreen
+        }
         PluginSlot {
             anchors.verticalCenter: parent.verticalCenter
             screenName: bar.myScreen
