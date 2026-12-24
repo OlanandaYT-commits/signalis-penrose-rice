@@ -278,6 +278,16 @@ add_window_list_bind() {
     bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "Window list" "Список окон")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"windows\" \"toggle\"; }")
 }
 
+# The key cheatsheet, on Mod+F1 when that key is free.
+add_cheatsheet_bind() {
+    local key="Mod+F1"
+    if key_taken "$key"; then
+        say "Key $key is already yours, the key cheatsheet has no key (use: qs -c penrose ipc call keys toggle)" >&2
+        return 0
+    fi
+    bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "Key cheatsheet" "Шпаргалка клавиш")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"keys\" \"toggle\"; }")
+}
+
 add_shot_binds() {
     local entry key action title added=()
     for entry in "${shot_keys[@]}"; do
@@ -289,7 +299,7 @@ add_shot_binds() {
         bind_lines+=("$(printf '%s repeat=false hotkey-overlay-title="%s" { spawn "qs" "-c" "penrose" "ipc" "call" "shot" "%s"; }' "$key" "$title" "$action")")
         added+=("$key")
     done
-    (( ${#added[@]} == 0 )) || say "Screenshot keys: ${added[*]}"
+    (( ${#added[@]} == 0 )) || say "$(msg "Screenshot keys: ${added[*]}" "Клавиши снимков экрана: ${added[*]}")"
 }
 
 # Focus and game mode keys, added only when your configs leave them free.
@@ -309,7 +319,7 @@ add_mode_binds() {
         bind_lines+=("$key repeat=false hotkey-overlay-title=\"$(msg "$en" "$ru")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"modes\" \"$action\"; }")
         added+=("$key")
     done
-    (( ${#added[@]} == 0 )) || say "Focus and game mode keys: ${added[*]}"
+    (( ${#added[@]} == 0 )) || say "$(msg "Focus and game mode keys: ${added[*]}" "Клавиши фокуса и игрового режима: ${added[*]}")"
 }
 
 # True while the Penrose lock screen holds the session locked. Killing the
@@ -421,6 +431,32 @@ start_bar() {
     niri msg action spawn -- env "$polkit_env" PENROSE_NOTIFICATIONS="$notif" ${clipboard_env:+"$clipboard_env"} ${clip_limit_env:+"$clip_limit_env"} ${wall_env:+"$wall_env"} QS_ICON_THEME="$icons" qs -n -c penrose >/dev/null
 }
 
+# Before 1.0 the shell asked Anthropic for the Claude limits by default. New
+# installs start with that off; where it was already working (an older copy and
+# a Claude Code sign-in) it stays on. A choice already in settings.json wins.
+keep_claude_fetch() {
+    [[ -f "$qs_dir/.penrose-shell" && ! -f "$qs_dir/VERSION" ]] || return 0
+    [[ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" ]] || return 0
+    python3 - "$cfg/penrose/settings.json" <<'PY' || true
+import json, os, sys
+path = sys.argv[1]
+try:
+    with open(path) as f:
+        data = json.load(f)
+except FileNotFoundError:
+    data = {}
+except (OSError, ValueError):
+    sys.exit(0)  # a file we cannot read is left as it is
+if not isinstance(data, dict) or "claude.fetch" in data:
+    sys.exit(0)
+data["claude.fetch"] = True
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path + ".tmp", "w") as f:
+    json.dump(data, f, indent=2)
+os.replace(path + ".tmp", path)
+PY
+}
+
 turn_on() {
     command -v qs >/dev/null || die "Quickshell (qs) is not installed"
     noctalia_off || command -v noctalia >/dev/null || die "Noctalia is not installed"
@@ -431,9 +467,11 @@ turn_on() {
     # the first-run window while this file exists and removes it on closing.
     [[ -e "$qs_dir" || -f "$cfg/penrose/settings.json" ]] || touch "$state/welcome-pending"
 
+    keep_claude_fetch   # before the old copy is replaced
+
     # Stop a running bar first: it watches its files and would reload half-copied ones.
     stop_bar
-    say "Copying the shell to $qs_dir"
+    say "$(msg "Copying the shell to $qs_dir" "Копирую оболочку в $qs_dir")"
     if [[ -e "$qs_dir" && ! -f "$qs_dir/.penrose-shell" ]]; then
         die "$qs_dir exists and was not made by this script; move it away first"
     fi
@@ -447,7 +485,7 @@ turn_on() {
     ln -sf "$qs_dir/bin/penrose-plugin" "$(dirname "$bin")/penrose-plugin"
     ln -sf "$qs_dir/bin/penrose-update" "$(dirname "$bin")/penrose-update"
 
-    say "Starting the bar with Niri"
+    say "$(msg "Starting the bar with Niri" "Запускаю панель вместе с Niri")"
     bar_env
     [[ -f "$niri_file" ]] && cp -p "$niri_file" "$state/penrose-shell.kdl.previous"
     printf '%s\n%s\n' "// Written by penrose-shell.sh; \"penrose-shell off\" removes it." \
@@ -461,6 +499,7 @@ turn_on() {
         bind_lines+=("Mod+V repeat=false hotkey-overlay-title=\"$(msg "Clipboard" "Буфер обмена")\" { spawn \"qs\" \"-c\" \"penrose\" \"ipc\" \"call\" \"clipboard\" \"toggle\"; }")
     fi
     add_window_list_bind
+    add_cheatsheet_bind
     add_shot_binds
     add_mode_binds
     if noctalia_off; then
@@ -483,7 +522,7 @@ turn_on() {
         die "niri does not accept the new config, the old one stays"
     fi
 
-    say "Hiding the Noctalia bar"
+    command -v noctalia >/dev/null && say "$(msg "Hiding the Noctalia bar" "Прячу панель Noctalia")"
     # Without Noctalia there may be no config folder for it at all.
     mkdir -p "$(dirname "$noctalia_file")"
     # Written in both modes, so "noctalia on" brings Noctalia back without its bar.
@@ -496,7 +535,7 @@ turn_on() {
     fi
     noctalia_off || noctalia msg config-reload >/dev/null 2>&1 || true
 
-    say "Setting the Penrose wallpaper"
+    say "$(msg "Setting the Penrose wallpaper" "Ставлю обои Penrose")"
     if [[ ! -f "$saved_wallpaper" ]] && ! noctalia_off; then
         noctalia msg wallpaper-get 2>/dev/null > "$saved_wallpaper" || true
     fi
@@ -511,7 +550,7 @@ turn_on() {
         stop_lock
         start_lock || say "The Penrose lock screen did not start; run: penrose-shell noctalia on"
     fi
-    say "Done. To go back to the Noctalia bar: penrose-shell off"
+    if command -v noctalia >/dev/null; then say "$(msg "Done. To go back to the Noctalia bar: penrose-shell off" "Готово. Вернуть панель Noctalia: penrose-shell off")"; else say "$(msg "Done. The Penrose bar is running." "Готово. Панель Penrose работает.")"; fi
 }
 
 turn_off() {
@@ -522,22 +561,22 @@ turn_off() {
     if noctalia_off; then
         noctalia_back
     fi
-    say "Stopping the Penrose bar"
+    say "$(msg "Stopping the Penrose bar" "Останавливаю панель Penrose")"
     stop_bar
     strip_include
     rm -f "$niri_file"
 
-    say "Showing the Noctalia bar"
+    if command -v noctalia >/dev/null; then say "$(msg "Showing the Noctalia bar" "Возвращаю панель Noctalia")"; fi
     rm -f "$noctalia_file"
     noctalia msg config-reload >/dev/null 2>&1 || true
 
     if [[ -s "$saved_wallpaper" ]]; then
-        say "Putting the old wallpaper back"
+        say "$(msg "Putting the old wallpaper back" "Возвращаю прежние обои")"
         noctalia msg wallpaper-set "$(head -n1 "$saved_wallpaper")" >/dev/null 2>&1 || true
     fi
     rm -f "$saved_wallpaper"
     [[ "${1:-}" == removing ]] && return 0
-    say "Done. The Penrose files stay in $qs_dir; \"penrose-shell on\" turns the bar on again."
+    say "$(msg "Done. The Penrose files stay in $qs_dir; \"penrose-shell on\" turns the bar on again." "Готово. Файлы Penrose остались в $qs_dir; \"penrose-shell on\" включит панель снова.")"
 }
 
 # Penrose takes over from Noctalia. The lock screen has to answer before
@@ -552,7 +591,7 @@ noctalia_away() {
         rm -f "$noctalia_off_mark"
         die "could not turn the Penrose bar on, Noctalia stays"
     fi
-    say "Starting the Penrose lock screen"
+    say "$(msg "Starting the Penrose lock screen" "Запускаю блокировку Penrose")"
     if ! start_lock; then
         rm -f "$noctalia_off_mark"
         ( turn_on ) || true
@@ -563,23 +602,28 @@ noctalia_away() {
         noctalia_spawn_show
         die "niri does not accept the config with Noctalia off; run: penrose-shell noctalia on"
     fi
-    say "Stopping Noctalia"
+    say "$(msg "Stopping Noctalia" "Останавливаю Noctalia")"
     pkill -x noctalia 2>/dev/null || true
     for _ in $(seq 1 10); do pgrep -x noctalia >/dev/null || break; sleep 0.5; done
     # Restart the bar: its password window could not register while
     # Noctalia's was still there.
     stop_bar
     start_bar
-    say "Done. Lock: Mod+Alt+L or the logo menu. To bring Noctalia back: penrose-shell noctalia on"
+    local back
+    back="$(msg "To bring Noctalia back: penrose-shell noctalia on" "Вернуть Noctalia: penrose-shell noctalia on")"
+    command -v noctalia >/dev/null || back="$(msg "To turn Penrose off: penrose-shell off" "Выключить Penrose: penrose-shell off")"
+    say "$(msg "Done. Lock: Mod+Alt+L or the logo menu. $back" "Готово. Блокировка: Mod+Alt+L или меню на логотипе. $back")"
 }
 
 noctalia_back() {
-    say "Bringing Noctalia back"
+    if command -v noctalia >/dev/null; then say "$(msg "Bringing Noctalia back" "Возвращаю Noctalia")"; fi
     rm -f "$noctalia_off_mark"
     noctalia_spawn_show
     # The bar's password window goes first, so Noctalia's can register.
     stop_bar
     stop_lock
+    # Never installed (Penrose was set up without it): nothing to start.
+    command -v noctalia >/dev/null || return 0
     pgrep -x noctalia >/dev/null || niri msg action spawn -- noctalia >/dev/null 2>&1 || true
     # Noctalia needs a moment before it answers messages.
     for _ in $(seq 1 20); do noctalia msg config-reload >/dev/null 2>&1 && break; sleep 0.5; done
@@ -592,6 +636,7 @@ case "${1:-}" in
             off) noctalia_away ;;
             on)
                 noctalia_off || { say "Noctalia is already on"; exit 0; }
+                command -v noctalia >/dev/null || die "Noctalia is not installed; to turn Penrose off: penrose-shell off"
                 noctalia_back
                 if [[ -f "$niri_file" ]]; then turn_on; else start_bar; fi
                 ;;
@@ -609,7 +654,7 @@ case "${1:-}" in
     remove)
         turn_off removing
         if [[ -f "$qs_dir/.penrose-shell" ]]; then
-            say "Removing $qs_dir and $bin"
+            say "$(msg "Removing $qs_dir and $bin" "Удаляю $qs_dir и $bin")"
             rm -rf "$qs_dir"
         fi
         rm -f "$state/welcome-pending"

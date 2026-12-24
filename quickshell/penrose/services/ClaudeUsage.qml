@@ -18,6 +18,14 @@ Singleton {
     }
 
     property var _data: ({})
+    // Claude Code has been used on this computer. Without it the bar cell
+    // has nothing to show and is hidden.
+    property bool installed: false
+    Process {
+        running: true
+        command: ["sh", "-c", "test -d \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}\""]
+        onExited: code => root.installed = code === 0
+    }
     // Seconds since epoch, refreshed once a minute so expired windows drop out.
     property real now: Date.now() / 1000
 

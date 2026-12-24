@@ -628,8 +628,8 @@ Rectangle {
                 visible: root.page === "about"
                 width: parent.width
                 SettingRow {
-                    title: "Penrose"
-                    description: Strings.t("Оболочка для Niri в стиле SIGNALIS. Бета.", "A SIGNALIS-style shell for Niri. Beta.")
+                    title: "Penrose " + SystemInfo.version
+                    description: Strings.t("Оболочка для Niri в стиле SIGNALIS.", "A SIGNALIS-style shell for Niri.")
                     FlatButton {
                         text: "GitHub"
                         onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/OlanandaYT-commits/signalis-penrose-rice"])

@@ -104,6 +104,7 @@ fetch_sha() {
 case "$mode" in
 status)
     installed_ok || die "Penrose shell is not installed" "панель Penrose не установлена"
+    [[ ! -f "$qs_dir/VERSION" ]] || echo "release: $(head -n1 "$qs_dir/VERSION")"
     echo "version: $(installed_version)"
     if [[ -d "$udir/previous" ]]; then echo "backup: $udir/previous"; else echo "backup: none"; fi
     exit 0 ;;

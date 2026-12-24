@@ -47,6 +47,25 @@ on old
 [[ ! -e "$flag" ]] || fail "window asked for although settings exist"
 cmp -s "$tmp/before" "$HOME/.config/penrose/settings.json" || fail "settings changed"
 
+echo "== Claude limits: kept on where an older copy asked for them, off when new"
+unset CLAUDE_CONFIG_DIR
+settings() { cat "$HOME/.config/penrose/settings.json" 2>/dev/null || true; }
+signed_in() { mkdir -p "$HOME/.claude"; echo '{}' > "$HOME/.claude/.credentials.json"; }
+new_home claude-new; signed_in
+on claude-new
+[[ "$(settings)" != *claude.fetch* ]] || fail "a new install turned the Claude request on"
+on claude-new-again
+[[ "$(settings)" != *claude.fetch* ]] || fail "running 1.0 again turned the Claude request on"
+new_home claude-old; signed_in; on claude-old
+rm "$HOME/.config/quickshell/penrose/VERSION"     # a copy from before 1.0
+on claude-update
+[[ "$(settings)" == *'"claude.fetch": true'* ]] || fail "update lost the working Claude limits"
+new_home claude-off; signed_in; on claude-off
+rm "$HOME/.config/quickshell/penrose/VERSION"
+mkdir -p "$HOME/.config/penrose"; echo '{"claude.fetch": false}' > "$HOME/.config/penrose/settings.json"
+on claude-off-update
+[[ "$(settings)" == '{"claude.fetch": false}' ]] || fail "a switched-off choice was changed"
+
 echo "== new install with Noctalia off and no noctalia folder"
 new_home off
 mkdir -p "$HOME/.local/state/signalis-penrose"; touch "$HOME/.local/state/signalis-penrose/noctalia-off"

@@ -90,12 +90,19 @@ Singleton {
     function _parse(text) {
         const lines = text.split("\n");
         const radio = lines.shift() ?? "";
+        // Nothing at all: no nmcli or NetworkManager is not running (iwd and
+        // others). The bar then has no Wi-Fi cell instead of saying "off".
+        if (radio.trim() === "") {
+            root.available = false;
+            root.networks = [];
+            return;
+        }
         root.enabled = radio.trim() === "enabled";
         const savedNames = [];
         const nets = {};
         for (const line of lines) {
             if (line.startsWith("SAVED:")) {
-                savedNames.push(line.slice(6));
+                savedNames.push(root._unescape(line.slice(6)));
                 continue;
             }
             // IN-USE:SSID:SIGNAL:SECURITY, colons in the SSID are escaped.

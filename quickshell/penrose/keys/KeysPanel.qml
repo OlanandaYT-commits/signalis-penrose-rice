@@ -18,6 +18,11 @@ Box {
     property int layerIndex: 0
     readonly property string currentLayer: layers[layerIndex]
     property string pointed: ""
+    // Room on the screen; a longer list of binds scrolls inside it.
+    property real maxHeight: 100000
+    readonly property bool overflowing: flick.contentHeight > flick.height
+
+    onLayerIndexChanged: flick.contentY = 0
 
     readonly property var layerBinds: KeyBinds.binds.filter(b => root.currentLayer === "" ? !root.layers.slice(0, 4).includes(b.layer) : b.layer === root.currentLayer)
 
@@ -52,6 +57,10 @@ Box {
     focus: true
     Component.onCompleted: forceActiveFocus()
 
+    function scrollBy(dy) {
+        flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, flick.contentY + dy));
+    }
+
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
             closeRequested();
@@ -61,6 +70,14 @@ Box {
             layerIndex = (layerIndex - 1 + layers.length) % layers.length;
         } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
             layerIndex = event.key - Qt.Key_1;
+        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+            scrollBy(event.key === Qt.Key_Down ? 36 : -36);
+            event.accepted = true;
+            return;
+        } else if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
+            scrollBy(event.key === Qt.Key_PageDown ? flick.height : -flick.height);
+            event.accepted = true;
+            return;
         } else {
             return;
         }
@@ -76,6 +93,7 @@ Box {
 
         // Title and layer tabs.
         Item {
+            id: header
             width: parent.width
             height: 52
 
@@ -140,6 +158,7 @@ Box {
 
         // The keyboard.
         Column {
+            id: keyboard
             spacing: root.gap
 
             Repeater {
@@ -200,86 +219,114 @@ Box {
             }
         }
 
-        // Bind list in two columns.
-        Grid {
-            id: list
+        // Bind list in two columns; whole rows only, the rest scrolls.
+        Item {
             width: parent.width
-            columns: 2
-            columnSpacing: 24
-            rowSpacing: 0
+            height: flick.height
 
-            Repeater {
-                model: root.layerBinds
+            Flickable {
+                id: flick
+                readonly property real room: root.maxHeight - header.height - keyboard.height - footer.height - 3 * column.spacing - 24
+                width: parent.width
+                height: Math.min(list.implicitHeight, Math.max(2, Math.floor(room / 36)) * 36)
+                contentWidth: width
+                contentHeight: list.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
 
-                Rectangle {
-                    id: bindRow
-                    required property var modelData
-                    readonly property bool isPointed: root.pointed !== "" && modelData.key.toLowerCase() === root.pointed.toLowerCase()
+                Grid {
+                    id: list
+                    width: flick.width
+                    columns: 2
+                    columnSpacing: 24
+                    rowSpacing: 0
 
-                    width: (list.width - list.columnSpacing) / 2
-                    required property int index
-                    height: 36
-                    radius: Theme.radiusSmall
-                    color: isPointed ? Theme.hover : "transparent"
+                    Repeater {
+                        model: root.layerBinds
 
-                    Rectangle {
-                        visible: bindRow.isPointed
-                        x: 4
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.pixel ? Theme.px * 2 : 3
-                        height: 18
-                        radius: Theme.pixel ? 0 : 1.5
-                        color: Theme.primary
-                    }
+                        Rectangle {
+                            id: bindRow
+                            required property var modelData
+                            readonly property bool isPointed: root.pointed !== "" && modelData.key.toLowerCase() === root.pointed.toLowerCase()
 
-                    Text {
-                        textFormat: Text.PlainText
-                        x: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - combo.width - 36
-                        elide: Text.ElideRight
-                        text: bindRow.modelData.title
-                        color: Theme.fg
-                        font.family: Theme.fontSans
-                        font.pixelSize: 14
-                        font.weight: bindRow.isPointed ? Font.DemiBold : Font.Normal
-                    }
+                            width: (list.width - list.columnSpacing) / 2
+                            required property int index
+                            height: 36
+                            radius: Theme.radiusSmall
+                            color: isPointed ? Theme.hover : "transparent"
 
-                    Row {
-                        id: combo
-                        anchors.right: parent.right
-                        anchors.rightMargin: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
+                            Rectangle {
+                                visible: bindRow.isPointed
+                                x: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Theme.pixel ? Theme.px * 2 : 3
+                                height: 18
+                                radius: Theme.pixel ? 0 : 1.5
+                                color: Theme.primary
+                            }
 
-                        Repeater {
-                            model: bindRow.modelData.mods.concat([bindRow.modelData.key])
-                            Keycap {
-                                required property string modelData
-                                text: modelData
+                            Text {
+                                textFormat: Text.PlainText
+                                x: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - combo.width - 36
+                                elide: Text.ElideRight
+                                text: bindRow.modelData.title
+                                color: Theme.fg
+                                font.family: Theme.fontSans
+                                font.pixelSize: 14
+                                font.weight: bindRow.isPointed ? Font.DemiBold : Font.Normal
+                            }
+
+                            Row {
+                                id: combo
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 3
+
+                                Repeater {
+                                    model: bindRow.modelData.mods.concat([bindRow.modelData.key])
+                                    Keycap {
+                                        required property string modelData
+                                        text: modelData
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                x: 0
+                                width: parent.width
+                                height: 1
+                                color: Theme.hover
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onEntered: root.pointed = bindRow.modelData.key
                             }
                         }
                     }
-
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        x: 0
-                        width: parent.width
-                        height: 1
-                        color: Theme.hover
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onEntered: root.pointed = bindRow.modelData.key
-                    }
                 }
+            }
+
+            // Position mark beside the list when it does not fit.
+            Rectangle {
+                visible: root.overflowing
+                x: parent.width + 9
+                y: flick.visibleArea.yPosition * flick.height
+                width: 3
+                height: flick.visibleArea.heightRatio * flick.height
+                radius: Theme.pixel ? 0 : 1.5
+                color: Theme.edge
             }
         }
 
         // Footer.
         Row {
+            id: footer
             spacing: 28
 
             Text {
@@ -298,6 +345,20 @@ Box {
                     textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: Strings.ru ? "Слой" : "Layer"
+                    color: Theme.fgVariant
+                    font.family: Theme.fontSans
+                    font.pixelSize: 13
+                }
+            }
+
+            Row {
+                visible: root.overflowing
+                spacing: 8
+                Keycap { anchors.verticalCenter: parent.verticalCenter; text: "↑ ↓" }
+                Text {
+                    textFormat: Text.PlainText
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Strings.ru ? "Прокрутка" : "Scroll"
                     color: Theme.fgVariant
                     font.family: Theme.fontSans
                     font.pixelSize: 13

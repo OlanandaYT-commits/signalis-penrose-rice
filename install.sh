@@ -8,7 +8,7 @@
 #   ./install.sh --uninstall     remove Penrose and restore what it replaced
 #   ./install.sh --yes           do not ask questions (language from $LANG)
 #   ./install.sh --penrose-keys  let Penrose keys replace yours (default: yours stay)
-#   ./install.sh --shell         also turn on the Penrose bar (beta, needs Quickshell)
+#   ./install.sh --shell         also turn on the Penrose bar (needs Quickshell)
 #   ./install.sh --no-shell      keep the Noctalia bar, do not ask
 #   ./install.sh --apps          also colour GTK, Qt/KDE, kitty and btop apps
 #   ./install.sh --no-apps       leave app colours alone, do not ask
@@ -140,6 +140,10 @@ check_tools() {
     for tool in niri noctalia; do
         if command -v "$tool" >/dev/null; then
             ok "$tool found" "$tool найден"
+        elif [[ "$tool" == noctalia && "$with_shell" != 0 ]] && command -v qs >/dev/null; then
+            # Not needed: the Penrose shell then does its job as well.
+            info "noctalia is not installed: the Penrose shell does its job" \
+                 "noctalia не установлена: всё, что делает она, возьмёт на себя Penrose"
         else
             warn "$tool is not installed" "$tool не установлен"
             missing_core=1
@@ -221,6 +225,12 @@ check_niri_config() {
             "$niri_cfg не найден. Запустите Niri один раз, чтобы он создал конфиг, и повторите."
     fi
     ok "$niri_cfg" "$niri_cfg"
+
+    # niri's default config starts waybar, which would sit on top of the Penrose bar.
+    if grep -Eq '^[[:space:]]*spawn-(sh-)?at-startup[[:space:]]+"waybar' "$niri_cfg"; then
+        warn "config.kdl starts waybar: put // in front of that line, or you get two bars" \
+             "config.kdl запускает waybar: поставьте // перед этой строкой, иначе будет две панели"
+    fi
 
     if grep -Eq "$include_re" "$niri_cfg"; then
         info "already includes penrose.kdl" "penrose.kdl уже подключён"
@@ -419,7 +429,7 @@ install_files() {
 
 install_shell() {
     [[ "$with_shell" == 0 ]] && return 0
-    step "Penrose bar (beta)" "Панель Penrose (бета)"
+    step "Penrose shell" "Оболочка Penrose"
     if ! command -v qs >/dev/null; then
         if [[ "$with_shell" == 1 ]]; then
             warn "Quickshell (qs) is not installed, the Noctalia bar stays" \
@@ -430,10 +440,18 @@ install_shell() {
         fi
         return 0
     fi
-    if [[ -z "$with_shell" ]] && ! ask_yes "Use the Penrose bar instead of the Noctalia bar?" \
-                                           "Поставить панель Penrose вместо панели Noctalia?"; then
-        info "later: quickshell/penrose/penrose-shell.sh on" \
-             "позже: quickshell/penrose/penrose-shell.sh on"
+    # Without Noctalia the Penrose shell also has to be the lock screen,
+    # launcher and wallpaper: that is "noctalia off" rather than "on".
+    local turn=(on) question_en="Use the Penrose bar instead of the Noctalia bar?" \
+          question_ru="Поставить панель Penrose вместо панели Noctalia?"
+    if ! command -v noctalia >/dev/null; then
+        turn=(noctalia off)
+        question_en="Turn on the Penrose shell (bar, launcher, lock screen)?"
+        question_ru="Включить оболочку Penrose (панель, лаунчер, блокировка)?"
+    fi
+    if [[ -z "$with_shell" ]] && ! ask_yes "$question_en" "$question_ru"; then
+        info "later: quickshell/penrose/penrose-shell.sh ${turn[*]}" \
+             "позже: quickshell/penrose/penrose-shell.sh ${turn[*]}"
         return 0
     fi
     if [[ -z "${NIRI_SOCKET:-}" ]]; then
@@ -442,15 +460,20 @@ install_shell() {
         return 0
     fi
     if (( dry_run )); then
-        run "$shell_tool" on
+        run "$shell_tool" "${turn[@]}"
         return 0
     fi
-    if "$shell_tool" on; then
-        ok "Penrose bar is on; penrose-shell off brings the Noctalia bar back" \
-           "панель Penrose включена; penrose-shell off вернёт панель Noctalia"
+    if "$shell_tool" "${turn[@]}"; then
+        if [[ "${turn[0]}" == on ]]; then
+            ok "Penrose bar is on; penrose-shell off brings the Noctalia bar back" \
+               "панель Penrose включена; penrose-shell off вернёт панель Noctalia"
+        else
+            ok "Penrose shell is on; penrose-shell off turns it off" \
+               "оболочка Penrose включена; penrose-shell off выключит её"
+        fi
     else
-        warn "the Penrose bar did not start, putting the Noctalia bar back" \
-             "панель Penrose не запустилась, возвращаю панель Noctalia"
+        warn "the Penrose bar did not start, undoing it" \
+             "панель Penrose не запустилась, отменяю"
         "$shell_tool" off || true
     fi
 }
@@ -467,7 +490,7 @@ uninstall_shell() {
     if (( dry_run )); then
         run "$tool" remove
     elif "$tool" remove; then
-        ok "the Noctalia bar is back" "панель Noctalia вернулась"
+        ok "the Penrose bar is removed" "панель Penrose убрана"
     else
         warn "could not remove the Penrose bar, run: $tool remove" \
              "не удалось убрать панель Penrose, выполните: $tool remove"
@@ -518,6 +541,12 @@ do_install() {
     reload
     install_shell
     install_apps
+    # penrose-shell and penrose-update live here; not every system looks there.
+    if [[ -x "$installed_shell_tool" && ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+        # shellcheck disable=SC2088  # shown to the user as typed, not expanded
+        warn "~/.local/bin is not in PATH: run these commands as ~/.local/bin/penrose-shell and ~/.local/bin/penrose-update, or add the folder to PATH" \
+             "папки ~/.local/bin нет в PATH: запускайте команды как ~/.local/bin/penrose-shell и ~/.local/bin/penrose-update или добавьте папку в PATH"
+    fi
     printf '\n'
     if (( dry_run )); then
         step "Dry run finished, nothing was changed." "Пробный запуск завершён, ничего не изменено."

@@ -26,6 +26,10 @@ Row {
             readonly property bool urgent: modelData.is_urgent
             readonly property int windows: Niri.windowCount(modelData.id)
 
+            // niri always keeps one empty unnamed workspace at the end; it
+            // is only shown while you are on it.
+            visible: !!modelData.name || active || windows > 0
+
             width: labelText.implicitWidth + 20
             height: Theme.barHeight
 

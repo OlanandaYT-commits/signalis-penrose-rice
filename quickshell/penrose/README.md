@@ -1,4 +1,4 @@
-# Penrose shell (Quickshell), beta
+# Penrose shell (Quickshell) 1.0
 
 A custom [Quickshell](https://quickshell.org) shell for the Penrose rice, meant to replace Noctalia piece by piece. Written for Quickshell 0.3 and Niri 26.04. Visual style: "Протокол" for the bar and launcher, "Досье" for the lock screen.
 
@@ -65,7 +65,7 @@ If the lock process dies while the screen is locked, niri keeps the screen locke
 
 ## Turn it on in place of the Noctalia bar
 
-`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps the lock screen, its launcher and the password window; notifications move to Penrose. `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
+`./penrose-shell.sh on` (or `./install.sh --shell` from the top of the repo) copies the shell to `~/.config/quickshell/penrose`, hides the Noctalia bar and its sound/brightness popup, starts the Penrose bar with niri and sets the Penrose wallpaper. Noctalia keeps the lock screen, its launcher and the password window; notifications move to Penrose. It also adds keys you have free: Mod+F1 (cheatsheet), Mod+Alt+Tab (window list), Mod+Alt+F and Mod+Alt+G (focus, game mode), Mod+Print and friends (screenshots). `penrose-shell off` puts everything back, `penrose-shell remove` also deletes the installed copy.
 
 ## Without Noctalia
 
@@ -224,7 +224,7 @@ A new install (`penrose-shell on` with no earlier copy of the shell and no `sett
 
 The "Claude 5ч 23% нед 41%" cell shows the 5-hour and 7-day usage of your Claude plan. The numbers come only from Claude Code itself: it passes `rate_limits` to its status line command, and `bin/penrose-claude-usage` saves them to `~/.cache/penrose/claude-usage.json`. Run `bin/penrose-claude-usage install` once (it backs up `~/.claude/settings.json` and keeps your old status line working); undo with `uninstall`. The numbers appear for claude.ai Pro/Max plans after the first answer in a session and refresh while Claude Code runs; a window whose reset time has passed is dropped. Turn the cell off in settings (`module.claude`).
 
-Without Claude Code running, the shell also asks Anthropic every 5 minutes (`penrose-claude-usage fetch`), using the sign-in Claude Code keeps in `~/.claude/.credentials.json`. The token goes only to api.anthropic.com and is never saved. This endpoint is not in Anthropic's public docs and may change; the status line route above stays as the documented fallback. Switch it off with `claude.fetch` in settings.
+If you switch on "Claude limits: ask Anthropic" in settings (off in a new install; it stays on where an older copy already used it), the shell also asks Anthropic every 5 minutes, even without Claude Code running (`penrose-claude-usage fetch`), using the sign-in Claude Code keeps in `~/.claude/.credentials.json`. The token goes only to api.anthropic.com and is never saved. This endpoint is not in Anthropic's public docs and may change; the status line route above stays as the documented fallback. The setting is `claude.fetch`.
 
 ## Colour profiles
 
